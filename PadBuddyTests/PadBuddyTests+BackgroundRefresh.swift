@@ -46,15 +46,13 @@ struct BackgroundRefreshSnapshotTests {
         let queued = gate.begin()
         #expect(started)
         #expect(!queued)
-        #expect(gate.isInFlight)
-        #expect(gate.hasPendingRequest)
+        #expect(gate.state == .runningWithFollowUp)
         let continued = gate.finish()
         #expect(continued)
-        #expect(gate.isInFlight)
-        #expect(!gate.hasPendingRequest)
+        #expect(gate.state == .running)
         let finished = gate.finish()
         #expect(!finished)
-        #expect(!gate.isInFlight)
+        #expect(gate.state == .idle)
     }
 
     @Test func `multiple retry requests collapse into one follow-up sweep`() {

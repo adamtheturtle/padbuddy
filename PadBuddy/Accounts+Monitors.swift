@@ -248,27 +248,34 @@ final class AccountHealthMonitor {
 @Observable
 final class PadsBackgroundRefresher {
     nonisolated struct SweepGate {
-        private(set) var isInFlight = false
-        private(set) var hasPendingRequest = false
+        enum State {
+            case idle
+            case running
+            case runningWithFollowUp
+        }
+
+        private(set) var state: State = .idle
 
         mutating func begin() -> Bool {
-            guard !isInFlight else {
-                hasPendingRequest = true
+            switch state {
+            case .idle:
+                state = .running
+                return true
+            case .running, .runningWithFollowUp:
+                state = .runningWithFollowUp
                 return false
             }
-
-            isInFlight = true
-            return true
         }
 
         mutating func finish() -> Bool {
-            guard hasPendingRequest else {
-                isInFlight = false
+            switch state {
+            case .runningWithFollowUp:
+                state = .running
+                return true
+            case .idle, .running:
+                state = .idle
                 return false
             }
-
-            hasPendingRequest = false
-            return true
         }
     }
 
