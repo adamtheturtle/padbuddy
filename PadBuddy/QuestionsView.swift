@@ -57,13 +57,20 @@ struct QuestionsView: View {
     /// Questions queued for a multi-row delete, awaiting the confirmation dialog, plus
     /// the error from a failed delete. Single-row delete is delegated to the detail
     /// view, but a bulk delete needs its own confirmation + API loop here.
-    @State var questionsPendingBulkDelete: [Question]?
-    @State var pendingBulkDeleteUndo: PendingBulkDelete<Question>?
-    @State var bulkDeleteUndoTask: Task<Void, Never>?
-    /// Progress through a committed batch, shown in place of the undo banner once the
-    /// grace period is over. Before this a long batch looked like nothing was
-    /// happening and could not be stopped partway (#2347).
-    @State var bulkDeleteProgress: BulkDeleteProgress?
+    @State var bulkDeleteState = BulkDeleteState<Question>()
+    var questionsPendingBulkDelete: [Question]? {
+        get { bulkDeleteState.confirmation }
+        nonmutating set { bulkDeleteState.confirmation = newValue }
+    }
+
+    var pendingBulkDeleteUndo: PendingBulkDelete<Question>? {
+        bulkDeleteState.pending
+    }
+
+    var bulkDeleteProgress: BulkDeleteProgress? {
+        bulkDeleteState.progress
+    }
+
     @State var bulkDeleteError: String?
     /// Owned by `MainSplit` so the `.searchable` field can live on the split view
     /// (trailing window toolbar) rather than this content column. All the filter,

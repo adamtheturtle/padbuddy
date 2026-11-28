@@ -99,13 +99,20 @@ struct MergedQuestionsView: View {
     /// Rows queued for a multi-row delete (carrying their source account, so each
     /// deletes against the right client), awaiting the confirmation dialog, plus the
     /// error from a failed delete. Single-row delete is delegated to the detail view.
-    @State var rowsPendingBulkDelete: [MergedQuestionRow]?
-    @State var pendingBulkDeleteUndo: PendingBulkDelete<MergedQuestionRow>?
-    @State var bulkDeleteUndoTask: Task<Void, Never>?
-    /// Progress through a committed batch, shown in place of the undo banner once the
-    /// grace period is over. Before this a long batch looked like nothing was
-    /// happening and could not be stopped partway (#2347).
-    @State var bulkDeleteProgress: BulkDeleteProgress?
+    @State var bulkDeleteState = BulkDeleteState<MergedQuestionRow>()
+    var rowsPendingBulkDelete: [MergedQuestionRow]? {
+        get { bulkDeleteState.confirmation }
+        nonmutating set { bulkDeleteState.confirmation = newValue }
+    }
+
+    var pendingBulkDeleteUndo: PendingBulkDelete<MergedQuestionRow>? {
+        bulkDeleteState.pending
+    }
+
+    var bulkDeleteProgress: BulkDeleteProgress? {
+        bulkDeleteState.progress
+    }
+
     @State var bulkDeleteError: String?
     @Binding var search: String
 

@@ -376,12 +376,12 @@ extension MergedQuestionsView {
     /// uses so every list drops the row and the selection follows. Failures are
     /// aggregated into one report naming the questions that remain, rather than each
     /// failure overwriting the previous one (#1208).
-    func bulkDelete(_ rows: [MergedQuestionRow]) async {
+    func bulkDelete(_ rows: [MergedQuestionRow], batchID: UUID) async {
         let live = accounts
         let outcome = await BulkDeleteRunner.run(
             rows,
             title: \.item.displayTitle,
-            onProgress: { bulkDeleteProgress = $0 },
+            onProgress: { bulkDeleteState.updateProgress($0, id: batchID) },
             delete: { row in
                 // The undo grace period can outlive an account change: a row whose
                 // account was removed or re-keyed meanwhile must not fire a
@@ -402,7 +402,6 @@ extension MergedQuestionsView {
                 }
             }
         )
-        bulkDeleteProgress = nil
         bulkDeleteError = BulkDeleteUndo.report(outcome, total: rows.count, kind: .questions)
     }
 

@@ -9,24 +9,113 @@
 
 import SwiftUI
 
+struct BulkDeleteState<Item> {
+    private enum Phase {
+        case idle
+        case undo(PendingBulkDelete<Item>, Task<Void, Never>)
+        case running(UUID, Task<Void, Never>, BulkDeleteProgress?)
+        case stopping(UUID)
+    }
+
+    var confirmation: [Item]?
+    private var phase = Phase.idle
+
+    var canSchedule: Bool {
+        switch phase {
+        case .idle, .undo: true
+        case .running, .stopping: false
+        }
+    }
+
+    var pending: PendingBulkDelete<Item>? {
+        if case let .undo(pending, _) = phase {
+            return pending
+        }
+        return nil
+    }
+
+    var progress: BulkDeleteProgress? {
+        if case let .running(_, _, progress) = phase {
+            return progress
+        }
+        return nil
+    }
+
+    mutating func schedule(_ pending: PendingBulkDelete<Item>, task: Task<Void, Never>) {
+        if case let .undo(_, existingTask) = phase {
+            existingTask.cancel()
+        }
+        phase = .undo(pending, task)
+    }
+
+    mutating func commit(_ id: UUID) -> Bool {
+        guard case let .undo(pending, task) = phase, pending.id == id else { return false }
+
+        phase = .running(id, task, nil)
+        return true
+    }
+
+    mutating func updateProgress(_ progress: BulkDeleteProgress, id: UUID) {
+        guard case let .running(active, task, _) = phase, active == id else { return }
+
+        phase = .running(active, task, progress)
+    }
+
+    mutating func finish(_ id: UUID) {
+        switch phase {
+        case let .undo(pending, _) where pending.id == id:
+            phase = .idle
+        case let .running(active, _, _) where active == id,
+             let .stopping(active) where active == id:
+            phase = .idle
+        default:
+            break
+        }
+    }
+
+    /// Returns the items to reselect only when undo wins before the runner starts.
+    mutating func cancel() -> [Item] {
+        switch phase {
+        case let .undo(pending, task):
+            phase = .idle
+            task.cancel()
+            return pending.items
+
+        case let .running(id, task, _):
+            phase = .stopping(id)
+            task.cancel()
+
+        case .idle, .stopping:
+            break
+        }
+        return []
+    }
+}
+
 extension PadsView {
+    var padsPendingBulkDelete: [Pad]? {
+        get { bulkDeleteState.confirmation }
+        nonmutating set { bulkDeleteState.confirmation = newValue }
+    }
+
+    var pendingBulkDeleteUndo: PendingBulkDelete<Pad>? {
+        bulkDeleteState.pending
+    }
+
+    var bulkDeleteProgress: BulkDeleteProgress? {
+        bulkDeleteState.progress
+    }
+
     func scheduleBulkDelete(_ pads: [Pad]) {
-        guard !pads.isEmpty, BulkDeleteUndo.canScheduleBatch(progress: bulkDeleteProgress) else { return }
+        guard !pads.isEmpty, bulkDeleteState.canSchedule else { return }
 
         padsPendingBulkDelete = nil
         let items = BulkDeleteUndo.mergedItems(existing: pendingBulkDeleteUndo?.items ?? [], adding: pads)
-        // Cancel only a grace timer still waiting to fire. A batch already past its
-        // undo window is committed: a new batch must not silently abort its
-        // remaining deletes (it has its own cancellation boundary, #1257).
-        if pendingBulkDeleteUndo != nil {
-            bulkDeleteUndoTask?.cancel()
-        }
         let summary = BulkDeleteUndo.summary(of: items.map(\.title))
         let pending = PendingBulkDelete(
             items: items,
             message: String(localized: "Deleting ^[\(items.count) pads](inflect: true): \(summary)")
         )
-        pendingBulkDeleteUndo = pending
         // The doomed rows leave the list (see `filtered`) and the selection for the
         // grace period, so they can't be opened, edited, or re-selected while the
         // timer runs; Undo brings them straight back (#1262, #2348).
@@ -39,7 +128,8 @@ extension PadsView {
         let credentialsPreflight: @MainActor @Sendable () -> (any Error)? = {
             BulkDeleteUndo.credentialsError(owningAccount, in: accounts)
         }
-        bulkDeleteUndoTask = Task { @MainActor in
+        let task = Task { @MainActor in
+            defer { bulkDeleteState.finish(pending.id) }
             do {
                 try await BulkDeleteUndo.waitForGrace()
             } catch is CancellationError {
@@ -48,9 +138,7 @@ extension PadsView {
                 assertionFailure("Pad bulk-delete grace timer failed: \(error)")
                 return
             }
-            guard pendingBulkDeleteUndo?.id == pending.id else { return }
-
-            pendingBulkDeleteUndo = nil
+            guard bulkDeleteState.commit(pending.id) else { return }
             guard credentialsPreflight() == nil else {
                 deleteError = BulkDeleteUndo.credentialsChangedReport
                 return
@@ -60,12 +148,12 @@ extension PadsView {
                 items,
                 title: \.title,
                 preflight: credentialsPreflight,
-                onProgress: { bulkDeleteProgress = $0 },
+                onProgress: { bulkDeleteState.updateProgress($0, id: pending.id) },
                 delete: { await deletePad($0, account: owningAccount, preflight: credentialsPreflight) }
             )
-            bulkDeleteProgress = nil
             deleteError = BulkDeleteUndo.report(outcome, total: items.count, kind: .pads)
         }
+        bulkDeleteState.schedule(pending, task: task)
     }
 
     private func deletePad(
@@ -87,15 +175,7 @@ extension PadsView {
     }
 
     func cancelBulkDelete() {
-        bulkDeleteUndoTask?.cancel()
-        bulkDeleteUndoTask = nil
-        // Undo puts the selection back the way it was, so the user can adjust it and
-        // try again instead of hunting down and re-picking every row (#2348).
-        if let pending = pendingBulkDeleteUndo {
-            selectedIDs.formUnion(pending.items.map(\.id))
-        }
-        pendingBulkDeleteUndo = nil
-        bulkDeleteProgress = nil
+        selectedIDs.formUnion(bulkDeleteState.cancel().map(\.id))
     }
 
     @ViewBuilder
@@ -112,23 +192,19 @@ extension MergedPadsView {
     /// Takes account-scoped rows rather than bare `Pad`s so each delete routes to
     /// its own row's account client, never a slug-matched guess (#758).
     func scheduleBulkDelete(_ rows: [AccountScoped<Account, Pad>]) {
-        guard !rows.isEmpty, BulkDeleteUndo.canScheduleBatch(progress: bulkDeleteProgress) else { return }
+        guard !rows.isEmpty, bulkDeleteState.canSchedule else { return }
 
         padsPendingBulkDelete = nil
         let items = BulkDeleteUndo.mergedItems(existing: pendingBulkDeleteUndo?.items ?? [], adding: rows)
-        // Cancel only a grace timer still waiting to fire; see `PadsView`'s note.
-        if pendingBulkDeleteUndo != nil {
-            bulkDeleteUndoTask?.cancel()
-        }
         let summary = BulkDeleteUndo.summary(of: items.map(\.item.title))
         let pending = PendingBulkDelete(
             items: items,
             message: String(localized: "Deleting ^[\(items.count) pads](inflect: true): \(summary)")
         )
-        pendingBulkDeleteUndo = pending
         // Doomed rows leave the list and selection for the grace period (#1262).
         selectedIDs.subtract(items.map(\.id))
-        bulkDeleteUndoTask = Task { @MainActor in
+        let task = Task { @MainActor in
+            defer { bulkDeleteState.finish(pending.id) }
             do {
                 try await BulkDeleteUndo.waitForGrace()
             } catch is CancellationError {
@@ -137,14 +213,13 @@ extension MergedPadsView {
                 assertionFailure("Merged pad bulk-delete grace timer failed: \(error)")
                 return
             }
-            guard pendingBulkDeleteUndo?.id == pending.id else { return }
+            guard bulkDeleteState.commit(pending.id) else { return }
 
-            pendingBulkDeleteUndo = nil
             let live = accounts
             let outcome = await BulkDeleteRunner.run(
                 items,
                 title: \.item.title,
-                onProgress: { bulkDeleteProgress = $0 },
+                onProgress: { bulkDeleteState.updateProgress($0, id: pending.id) },
                 delete: { row in
                     // The grace period can outlive an account change: a row whose
                     // account was removed or re-keyed meanwhile must not fire a
@@ -165,20 +240,13 @@ extension MergedPadsView {
                     }
                 }
             )
-            bulkDeleteProgress = nil
             deleteError = BulkDeleteUndo.report(outcome, total: items.count, kind: .pads)
         }
+        bulkDeleteState.schedule(pending, task: task)
     }
 
     func cancelBulkDelete() {
-        bulkDeleteUndoTask?.cancel()
-        bulkDeleteUndoTask = nil
-        // Undo restores the selection it took away (#2348).
-        if let pending = pendingBulkDeleteUndo {
-            selectedIDs.formUnion(pending.items.map(\.id))
-        }
-        pendingBulkDeleteUndo = nil
-        bulkDeleteProgress = nil
+        selectedIDs.formUnion(bulkDeleteState.cancel().map(\.id))
     }
 
     @ViewBuilder
