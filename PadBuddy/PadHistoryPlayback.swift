@@ -56,18 +56,36 @@ struct HistoryPlaybackView: View {
     /// but kept while the play loop advances, so watching one file during a
     /// replay isn't overridden on every tick (#1877).
     @State var manualFileID: String?
-    @State var isPlaying = false
+    struct PlaybackRun {
+        let id: UUID
+        var seek: UUID
+        let task: Task<Void, Never>
+    }
+
+    enum PlaybackPhase {
+        case stopped
+        case playing(PlaybackRun)
+
+        var run: PlaybackRun? {
+            if case let .playing(run) = self {
+                return run
+            }
+            return nil
+        }
+    }
+
+    enum TimelinePhase: Equatable {
+        case ready
+        case rebuilding(UUID)
+    }
+
+    @State var playbackPhase = PlaybackPhase.stopped
+    @State var timelinePhase = TimelinePhase.ready
     @State var groupedEditCount = 0
-    @State var playbackTask: Task<Void, Never>?
-    /// Identifies the newest timeline rebuild, so a slower off-main rebuild for
-    /// an older histories value can't overwrite a newer one (#1870).
-    @State var rebuildGeneration = 0
-    /// Identifies the current playback session, so a cancelled older task can't
-    /// switch off a newer session's `isPlaying` indicator on its way out (#1168).
-    @State var playbackGeneration = 0
-    /// Invalidates a frame the play loop prepared before the user manually moved
-    /// the playhead. Without this, a skip can briefly publish the old destination.
-    @State var playbackSeekGeneration = 0
+    var isPlaying: Bool {
+        playbackPhase.run != nil
+    }
+
     /// The scrubber's code-run markers, held rather than derived in `body`: they
     /// change only with the events or the timeline, while `body` re-runs on every
     /// playback tick (#2090).
@@ -166,8 +184,8 @@ extension HistoryPlaybackView {
     }
 
     var displayedSnapshot: PadHistorySnapshot? {
-        guard let displayedFile else { return nil }
-        guard let index = timeline.snapshotIndex(of: displayedFile.id, at: position),
+        guard let displayedFile,
+              let index = timeline.snapshotIndex(of: displayedFile.id, at: position),
               displayedFile.snapshots.indices.contains(index) else { return nil }
 
         return displayedFile.snapshots[index]
