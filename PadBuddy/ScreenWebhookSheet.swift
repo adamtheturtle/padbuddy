@@ -9,34 +9,34 @@
 
 import SwiftUI
 
+private enum WebhookLoadPhase {
+    case pending
+    case loading(Int, ScreenWebhookContext)
+    case settled
+}
+
+private enum WebhookMutationPhase {
+    case idle
+    case testingDelivery
+    case saving
+    case preparingRemoval
+    case removing
+
+    var wasIssued: Bool { self == .saving || self == .removing }
+}
+
 struct ScreenWebhookSheet: View {
     let client: ScreenClient
     let accountID: UUID
     @Environment(\.dismiss) private var dismiss
 
-    private enum LoadPhase {
-        case pending
-        case loading(Int, ScreenWebhookContext)
-        case settled
-    }
-
-    private enum MutationPhase {
-        case idle
-        case testingDelivery
-        case saving
-        case preparingRemoval
-        case removing
-
-        var wasIssued: Bool { self == .saving || self == .removing }
-    }
-
     @State private var url = ""
     @State private var draftRevision = 0
     /// The webhook URL as loaded, so Remove can be offered only when one is configured.
     @State private var existingURL: String?
-    @State private var loadPhase = LoadPhase.pending
+    @State private var loadPhase = WebhookLoadPhase.pending
     @State private var nextLoadGeneration = 0
-    @State private var mutationPhase = MutationPhase.idle
+    @State private var mutationPhase = WebhookMutationPhase.idle
     @State private var error: String?
     @State private var confirmRemove = false
     @State private var isValidHTTPS = false
@@ -268,7 +268,7 @@ struct ScreenWebhookSheet: View {
     /// Replacing `mutationTask` also used to abandon the task it replaced, so
     /// `onDisappear` cancelled only the last one.
     private func startMutation(
-        _ phase: MutationPhase, operation: @escaping @MainActor () async -> Void
+        _ phase: WebhookMutationPhase, operation: @escaping @MainActor () async -> Void
     ) {
         guard !isSaving else { return }
 
