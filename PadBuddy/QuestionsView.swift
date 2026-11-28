@@ -40,9 +40,15 @@ struct QuestionsView: View {
     /// Internal, not private: the selection helpers live in QuestionsView+Selection.
     @State var questionIDIndex: (revision: Int, ids: Set<Int>) = (-1, [])
 
-    @State var isLoading = false
-    @State var error: (any Error)?
-    @State var reloadGeneration = 0
+    @State var reloadState = ForegroundListReload.idle
+    var isLoading: Bool {
+        reloadState.isLoading
+    }
+
+    var error: (any Error)? {
+        reloadState.error
+    }
+
     @Binding var selection: Question?
     /// The list selects by question *id*, not the whole `Question`. `.tag(question)`
     /// makes SwiftUI hash/compare every tag to maintain its selection model, and
@@ -408,18 +414,12 @@ struct QuestionsView: View {
     func reload(force _: Bool = false) async {
         guard !client.apiKey.isEmpty else { return }
 
-        reloadGeneration &+= 1
-        let generation = reloadGeneration
+        let request = UUID()
         let owningID = accounts.account(matching: client)?.id ?? accounts.currentAccountID
         guard let owningID, let cacheLoad = cache.beginLoad(owningID, via: client) else { return }
 
-        isLoading = true
-        error = nil
-        defer {
-            if generation == reloadGeneration {
-                isLoading = false
-            }
-        }
+        reloadState = .awaitingFirstSnapshot(request)
+        defer { reloadState.finish(request) }
         do {
             // Foreground lists must paint page 1 immediately. Waiting for the shared
             // complete-list read leaves large organizations blank until every page
@@ -428,11 +428,9 @@ struct QuestionsView: View {
             var publication = SnapshotPublicationGate()
             var fetched: [Question] = []
             for try await snapshot in RetainedListStream.bounded(client.listQuestionsIncrementally()) {
-                guard generation == reloadGeneration, !Task.isCancelled else { return }
+                guard reloadState.owns(request), !Task.isCancelled else { return }
 
-                if isLoading {
-                    isLoading = false
-                }
+                reloadState.receivedSnapshot(request)
                 fetched = snapshot
                 if isInitialLoad, publication.shouldPublish() {
                     questions = snapshot
@@ -441,7 +439,7 @@ struct QuestionsView: View {
                               persist: false, accepting: cacheLoad)
                 }
             }
-            guard generation == reloadGeneration, !Task.isCancelled else { return }
+            guard reloadState.owns(request), !Task.isCancelled else { return }
 
             questions = fetched
             questionsRevision += 1
@@ -451,11 +449,11 @@ struct QuestionsView: View {
             // enough list is a no-op (#2501).
             restoreSelectedQuestionIfNeeded(loadComplete: RetainedListStream.isComplete(fetched.count))
         } catch {
-            guard generation == reloadGeneration else { return }
+            guard reloadState.owns(request) else { return }
 
             // Keep whatever is already on screen; the error view only takes over when
             // there's nothing loaded (gated on `questions.isEmpty`).
-            self.error = error
+            reloadState = .failed(error)
         }
     }
 }
