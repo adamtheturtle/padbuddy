@@ -247,20 +247,21 @@ final class AccountHealthMonitor {
 @MainActor
 @Observable
 final class PadsBackgroundRefresher {
-    nonisolated struct SweepGate {
-        enum State {
-            case idle
-            case running
-            case runningWithFollowUp
-        }
+    nonisolated enum SweepState {
+        case idle
+        case running
+        case runningWithFollowUp
+    }
 
-        private(set) var state: State = .idle
+    nonisolated struct SweepGate {
+        private(set) var state: SweepState = .idle
 
         mutating func begin() -> Bool {
             switch state {
             case .idle:
                 state = .running
                 return true
+
             case .running, .runningWithFollowUp:
                 state = .runningWithFollowUp
                 return false
@@ -272,6 +273,7 @@ final class PadsBackgroundRefresher {
             case .runningWithFollowUp:
                 state = .running
                 return true
+
             case .idle, .running:
                 state = .idle
                 return false
