@@ -22,7 +22,9 @@ private enum WebhookMutationPhase {
     case preparingRemoval
     case removing
 
-    var wasIssued: Bool { self == .saving || self == .removing }
+    var wasIssued: Bool {
+        self == .saving || self == .removing
+    }
 }
 
 struct ScreenWebhookSheet: View {
@@ -43,11 +45,15 @@ struct ScreenWebhookSheet: View {
     @State private var mutationTask: Task<Void, Never>?
 
     private var isLoading: Bool {
-        if case .settled = loadPhase { return false }
+        if case .settled = loadPhase {
+            return false
+        }
         return true
     }
 
-    private var isSaving: Bool { mutationPhase != .idle }
+    private var isSaving: Bool {
+        mutationPhase != .idle
+    }
 
     private var savingLabel: String {
         mutationPhase == .saving ? String(localized: "Saving…") : String(localized: "Testing delivery…")
@@ -79,7 +85,6 @@ struct ScreenWebhookSheet: View {
             }
     }
 
-    @ViewBuilder
     private var sheetContent: some View {
         #if os(iOS)
             NavigationStack {
@@ -221,7 +226,9 @@ struct ScreenWebhookSheet: View {
 
         loadPhase = .loading(generation, requestedContext)
         defer {
-            if ownsLoad(generation) { loadPhase = .settled }
+            if ownsLoad(generation) {
+                loadPhase = .settled
+            }
         }
         do {
             let current = try await client.webhookURL()
@@ -249,6 +256,7 @@ struct ScreenWebhookSheet: View {
 
     private func ownsLoad(_ generation: Int) -> Bool {
         guard case let .loading(current, requestedContext) = loadPhase else { return false }
+
         return ScreenWebhookLoadIdentity.isCurrent(
             generation, currentGeneration: current,
             requestedContext: requestedContext, currentContext: context
@@ -280,6 +288,7 @@ struct ScreenWebhookSheet: View {
                 mutationPhase = .idle
             }
             guard !Task.isCancelled, requestedContext == context, isCurrentContext else { return }
+
             await operation()
         }
     }
