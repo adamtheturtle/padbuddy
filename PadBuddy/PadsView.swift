@@ -8,7 +8,6 @@
 #endif
 import AsyncAlgorithms
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct PadsView: View {
     let client: CoderPadClient

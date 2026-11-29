@@ -6,7 +6,7 @@
 //  the selection/favorite/delete helpers for the questions list moved here.
 //
 
-import SwiftUI
+import Foundation
 
 extension QuestionsView {
     /// The question to select after the question with `id` is deleted: the next
