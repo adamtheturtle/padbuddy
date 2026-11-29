@@ -9,6 +9,24 @@
 
 import SwiftUI
 
+private enum WebhookLoadPhase {
+    case pending
+    case loading(Int, ScreenWebhookContext)
+    case settled
+}
+
+private enum WebhookMutationPhase {
+    case idle
+    case testingDelivery
+    case saving
+    case preparingRemoval
+    case removing
+
+    var wasIssued: Bool {
+        self == .saving || self == .removing
+    }
+}
+
 struct ScreenWebhookSheet: View {
     let client: ScreenClient
     let accountID: UUID
@@ -18,19 +36,13 @@ struct ScreenWebhookSheet: View {
     @State private var draftRevision = 0
     /// The webhook URL as loaded, so Remove can be offered only when one is configured.
     @State private var existingURL: String?
-    @State private var isLoading = true
-    @State private var loadGeneration = 0
-    @State private var isSaving = false
-    @State private var savingLabel = String(localized: "Testing delivery…")
+    @State private var loadPhase = WebhookLoadPhase.pending
+    @State private var nextLoadGeneration = 0
+    @State private var mutationPhase = WebhookMutationPhase.idle
     @State private var error: String?
     @State private var confirmRemove = false
     @State private var isValidHTTPS = false
-    /// The in-flight save/remove. Programmatic teardown may cancel its reversible
-    /// preflight, but never a Screen mutation that has already been issued.
     @State private var mutationTask: Task<Void, Never>?
-    /// Once the Screen write has been issued, cancellation cannot roll it back.
-    /// Let that request settle even if programmatic teardown removes the sheet.
-    @State private var mutationWasIssued = false
 
     var body: some View {
         sheetContent
@@ -40,14 +52,14 @@ struct ScreenWebhookSheet: View {
             .task(id: context) { await load() }
             .onDisappear {
                 if ScreenWebhookMutationLifetime.shouldCancelOnDisappear(
-                    mutationWasIssued: mutationWasIssued
+                    mutationWasIssued: mutationPhase.wasIssued
                 ) {
                     mutationTask?.cancel()
                 }
             }
             .alert("Remove the webhook?", isPresented: $confirmRemove) {
                 Button("Cancel", role: .cancel) {}
-                Button("Remove Webhook", role: .destructive) { startMutation { await remove() } }
+                Button("Remove Webhook", role: .destructive) { startMutation(.preparingRemoval) { await remove() } }
             } message: {
                 // Name the endpoint being removed, so the confirmation is about a
                 // URL the user actually reviewed (#1851).
@@ -58,7 +70,6 @@ struct ScreenWebhookSheet: View {
             }
     }
 
-    @ViewBuilder
     private var sheetContent: some View {
         #if os(iOS)
             NavigationStack {
@@ -113,7 +124,7 @@ struct ScreenWebhookSheet: View {
                 // Save alone doesn't fire while the field has focus.
                 .onSubmit {
                     if isValidHTTPS, !isSaving {
-                        startMutation { await save() }
+                        startMutation(.testingDelivery) { await save() }
                     }
                 }
 
@@ -155,7 +166,7 @@ struct ScreenWebhookSheet: View {
 
     private var saveButton: some View {
         Button {
-            startMutation { await save() }
+            startMutation(.testingDelivery) { await save() }
         } label: {
             if isSaving {
                 HStack(spacing: 6) {
@@ -189,8 +200,8 @@ struct ScreenWebhookSheet: View {
     }
 
     private func load() async {
-        loadGeneration &+= 1
-        let generation = loadGeneration
+        nextLoadGeneration &+= 1
+        let generation = nextLoadGeneration
         let requestedContext = context
         let requestedDraft = (revision: draftRevision, value: url, baseline: existingURL ?? "")
         guard isCurrentContext else {
@@ -198,26 +209,16 @@ struct ScreenWebhookSheet: View {
             return
         }
 
-        isLoading = true
+        loadPhase = .loading(generation, requestedContext)
         defer {
-            if ScreenWebhookLoadIdentity.isCurrent(
-                generation,
-                currentGeneration: loadGeneration,
-                requestedContext: requestedContext,
-                currentContext: context
-            ) {
-                isLoading = false
+            if ownsLoad(generation) {
+                loadPhase = .settled
             }
         }
         do {
             let current = try await client.webhookURL()
             guard !Task.isCancelled, isCurrentContext,
-                  ScreenWebhookLoadIdentity.isCurrent(
-                      generation,
-                      currentGeneration: loadGeneration,
-                      requestedContext: requestedContext,
-                      currentContext: context
-                  ) else { return }
+                  ownsLoad(generation) else { return }
 
             error = nil
             existingURL = current
@@ -232,15 +233,19 @@ struct ScreenWebhookSheet: View {
             }
         } catch {
             guard !Task.isCancelled, isCurrentContext,
-                  ScreenWebhookLoadIdentity.isCurrent(
-                      generation,
-                      currentGeneration: loadGeneration,
-                      requestedContext: requestedContext,
-                      currentContext: context
-                  ) else { return }
+                  ownsLoad(generation) else { return }
 
             self.error = Self.presentableError(error)
         }
+    }
+
+    private func ownsLoad(_ generation: Int) -> Bool {
+        guard case let .loading(current, requestedContext) = loadPhase else { return false }
+
+        return ScreenWebhookLoadIdentity.isCurrent(
+            generation, currentGeneration: current,
+            requestedContext: requestedContext, currentContext: context
+        )
     }
 
     /// Bounded so long or sensitive server diagnostics can't flood the sheet (#1849).
@@ -255,16 +260,21 @@ struct ScreenWebhookSheet: View {
     /// once the task body began running, leaving the button enabled in between (#4751).
     /// Replacing `mutationTask` also used to abandon the task it replaced, so
     /// `onDisappear` cancelled only the last one.
-    private func startMutation(_ operation: @escaping @MainActor () async -> Void) {
+    private func startMutation(
+        _ phase: WebhookMutationPhase, operation: @escaping @MainActor () async -> Void
+    ) {
         guard !isSaving else { return }
 
-        isSaving = true
-        mutationWasIssued = false
-        mutationTask?.cancel()
+        let requestedContext = context
+        mutationPhase = phase
         mutationTask = Task {
+            defer {
+                mutationTask = nil
+                mutationPhase = .idle
+            }
+            guard !Task.isCancelled, requestedContext == context, isCurrentContext else { return }
+
             await operation()
-            isSaving = false
-            mutationWasIssued = false
         }
     }
 
@@ -276,18 +286,16 @@ struct ScreenWebhookSheet: View {
 
         do {
             let proposedURL = url.trimmingCharacters(in: .whitespacesAndNewlines)
-            savingLabel = String(localized: "Testing delivery…")
             try await ScreenWebhookDeliveryTest.send(to: proposedURL)
             guard !Task.isCancelled, isCurrentContext else { return }
 
-            savingLabel = String(localized: "Saving…")
-            mutationWasIssued = true
+            mutationPhase = .saving
             try await client.setWebhookURL(proposedURL)
             guard isCurrentContext else { return }
 
             dismiss()
         } catch {
-            guard !Task.isCancelled || mutationWasIssued, isCurrentContext else { return }
+            guard !Task.isCancelled || mutationPhase.wasIssued, isCurrentContext else { return }
 
             self.error = Self.presentableError(error)
         }
@@ -300,16 +308,33 @@ struct ScreenWebhookSheet: View {
         }
 
         do {
-            mutationWasIssued = true
+            mutationPhase = .removing
             try await client.deleteWebhook()
             guard isCurrentContext else { return }
 
             dismiss()
         } catch {
-            guard !Task.isCancelled || mutationWasIssued, isCurrentContext else { return }
+            guard !Task.isCancelled || mutationPhase.wasIssued, isCurrentContext else { return }
 
             self.error = Self.presentableError(error)
         }
+    }
+}
+
+private extension ScreenWebhookSheet {
+    var isLoading: Bool {
+        if case .settled = loadPhase {
+            return false
+        }
+        return true
+    }
+
+    var isSaving: Bool {
+        mutationPhase != .idle
+    }
+
+    var savingLabel: String {
+        mutationPhase == .saving ? String(localized: "Saving…") : String(localized: "Testing delivery…")
     }
 }
 
