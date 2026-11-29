@@ -372,10 +372,20 @@ struct BulkDeleteRunnerTests {
         #expect(!BulkDeleteUndo.accountStillUsable(nil, in: AccountsStore.shared))
     }
 
-    @Test
-    func `a committed runner blocks scheduling another batch`() {
-        #expect(BulkDeleteUndo.canScheduleBatch(progress: nil))
-        #expect(!BulkDeleteUndo.canScheduleBatch(progress: BulkDeleteProgress(completed: 1, total: 4)))
+    @Test func `a committed bulk delete owns the slot until it finishes`() {
+        var state = BulkDeleteState<Int>()
+        let pending = PendingBulkDelete(items: [1], message: "Delete")
+        state.schedule(pending, task: Task {})
+        #expect(state.canSchedule)
+
+        let committed = state.commit(pending.id)
+        #expect(committed)
+        #expect(!state.canSchedule)
+        let restored = state.cancel()
+        #expect(restored.isEmpty)
+        #expect(!state.canSchedule)
+        state.finish(pending.id)
+        #expect(state.canSchedule)
     }
 
     @Test

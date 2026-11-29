@@ -6,7 +6,7 @@
 //  the selection/favorite/delete helpers for the questions list moved here.
 //
 
-import SwiftUI
+import Foundation
 
 extension QuestionsView {
     /// The question to select after the question with `id` is deleted: the next
@@ -79,7 +79,7 @@ extension QuestionsView {
     /// time (#1013, #1209). Failures are aggregated into one report naming the
     /// questions that remain, rather than each failure overwriting the previous
     /// one (#1208).
-    func bulkDelete(_ questions: [Question], account: Account?) async {
+    func bulkDelete(_ questions: [Question], account: Account?, batchID: UUID) async {
         // Stop before issuing anything if the owning account was removed or re-keyed
         // during the undo window: its captured client would fire destructive deletes
         // through credentials the user just revoked or replaced (#1209, #2344).
@@ -92,7 +92,7 @@ extension QuestionsView {
             questions,
             title: \.displayTitle,
             preflight: { BulkDeleteUndo.credentialsError(account, in: accounts) },
-            onProgress: { bulkDeleteProgress = $0 },
+            onProgress: { bulkDeleteState.updateProgress($0, id: batchID) },
             delete: { question in
                 guard BulkDeleteUndo.accountStillUsable(account, in: accounts) else {
                     return BulkDeleteUndo.CredentialsChangedError.accountRemovedOrRekeyed
@@ -107,7 +107,6 @@ extension QuestionsView {
                 }
             }
         )
-        bulkDeleteProgress = nil
         bulkDeleteError = BulkDeleteUndo.report(outcome, total: questions.count, kind: .questions)
     }
 

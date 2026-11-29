@@ -8,7 +8,6 @@
 #endif
 import AsyncAlgorithms
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct PadsView: View {
     let client: CoderPadClient
@@ -51,13 +50,7 @@ struct PadsView: View {
     @State var selectedIDs: Set<String> = []
     /// Pads queued for a multi-row delete, awaiting the confirmation dialog. Separate
     /// from `padPendingDelete` (the single swipe/context delete) so the two don't clash.
-    @State var padsPendingBulkDelete: [Pad]?
-    @State var pendingBulkDeleteUndo: PendingBulkDelete<Pad>?
-    @State var bulkDeleteUndoTask: Task<Void, Never>?
-    /// Progress through a committed batch, shown in place of the undo banner once the
-    /// grace period is over. Before this a long batch looked like nothing was
-    /// happening and could not be stopped partway (#2347).
-    @State var bulkDeleteProgress: BulkDeleteProgress?
+    @State var bulkDeleteState = BulkDeleteState<Pad>()
     /// Owned by `MainSplit` so the `.searchable` field can live on the split view
     /// (trailing window toolbar) rather than this content column. All the filter,
     /// saved-search, and persistence logic here still reads and writes it.
