@@ -30,6 +30,14 @@ nonisolated enum PadLiveFilterPersistence {
 }
 
 extension PadsView {
+    var isLoading: Bool {
+        reloadState.isLoading
+    }
+
+    var error: (any Error)? {
+        reloadState.error ?? filterPersistenceError
+    }
+
     /// Delete a pad reached via swipe action. Broadcasts via `AppRouter.padDeleted`
     /// so this list — and any other open window — drops the row, matching the detail
     /// view's own delete path.
@@ -260,7 +268,7 @@ extension PadsView {
                     store: { UserDefaults.standard.set($0, forKey: Self.liveFilterKey(account)) }
                 )
             } catch {
-                self.error = error
+                filterPersistenceError = error
             }
         }
     }
@@ -293,7 +301,6 @@ extension PadsView {
     /// (they're meaningless against a different org) then load that account's own.
     func restoreFiltersForAccountChange() {
         // Retire any request owned by the previous account before clearing its rows.
-        reloadGeneration &+= 1
         let warm = accounts.currentAccountID.map { cache.cached($0) } ?? []
         pads = warm
         padsRevision &+= 1
@@ -302,8 +309,8 @@ extension PadsView {
         selection = nil
         pendingSelectPadID = nil
         pendingScrollToID = nil
-        error = nil
-        isLoading = warm.isEmpty && accounts.currentAccountID != nil
+        filterPersistenceError = nil
+        reloadState = warm.isEmpty && accounts.currentAccountID != nil ? .awaitingAccountRows : .idle
 
         didRestoreFilters = false
         search = ""
@@ -323,32 +330,27 @@ extension PadsView {
         // data (#1201). The owning account is captured before any await: reading
         // currentAccountID after awaiting could store this account's pads under a
         // newly selected account (#1200).
-        reloadGeneration &+= 1
-        let generation = reloadGeneration
+        let request = UUID()
         let owningID = accounts.account(matching: client)?.id ?? accounts.currentAccountID
         guard let owningID else { return }
 
         let cacheLoad = cache.beginLoad(owningID, via: client)
 
-        isLoading = true
-        error = nil
-        defer {
-            if generation == reloadGeneration {
-                isLoading = false
-            }
-        }
+        filterPersistenceError = nil
+        reloadState = .awaitingFirstSnapshot(request)
+        defer { reloadState.finish(request) }
         do {
             guard let fetched = try await streamPads(
-                generation: generation, owningID: owningID, cacheLoad: cacheLoad
-            ), generation == reloadGeneration else { return }
+                request: request, owningID: owningID, cacheLoad: cacheLoad
+            ), reloadState.owns(request), !Task.isCancelled else { return }
 
             pads = fetched
             padsRevision += 1
             finalize(fetched: fetched, account: owningID, cacheLoad: cacheLoad)
         } catch {
-            guard generation == reloadGeneration else { return }
+            guard reloadState.owns(request), !Task.isCancelled else { return }
 
-            self.error = error
+            reloadState = .failed(error)
         }
     }
 
@@ -359,7 +361,7 @@ extension PadsView {
     /// with the empty default would wipe valid rows and run deletion/activity
     /// bookkeeping over a phantom result (#1203); a genuinely empty org still
     /// emits its (empty) page 1.
-    private func streamPads(generation: Int, owningID: UUID?, cacheLoad: Int?) async throws -> [Pad]? {
+    private func streamPads(request: UUID, owningID: UUID?, cacheLoad: Int?) async throws -> [Pad]? {
         // Render page 1 the moment it lands, then keep growing the list as the
         // remaining pages stream in. Snapshots arrive sorted updated_at,desc from the
         // server, so each one only appends below — no reshuffle as the list fills in.
@@ -367,15 +369,13 @@ extension PadsView {
         var publication = SnapshotPublicationGate()
         var fetched: [Pad]?
         for try await snapshot in RetainedListStream.bounded(client.listPadsIncrementally()) {
-            guard generation == reloadGeneration else { return nil }
+            guard reloadState.owns(request), !Task.isCancelled else { return nil }
 
             // The first snapshot is page 1 — the most-recently-updated pads, already
             // usable. Drop the blocking spinner now and let the rest stream in
             // silently behind the already-visible list, rather than spinning until
             // the last page lands.
-            if isLoading {
-                isLoading = false
-            }
+            reloadState.receivedSnapshot(request)
             fetched = snapshot
             // Paint progressively on the first load; on a refresh keep the current
             // list until the full result is in, so a later page failing can't
