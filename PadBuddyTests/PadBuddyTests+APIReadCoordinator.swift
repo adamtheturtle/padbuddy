@@ -78,17 +78,21 @@ nonisolated struct APIReadCoordinatorTests {
         #expect(await fetch.count == 1)
     }
 
-    @Test func `late waiter cannot clear a newer task generation`() {
-        var generations = FreshRequestGenerations<String>()
-        generations.begin(1, for: "pads")
-        generations.begin(2, for: "pads")
+    @Test @concurrent func `late waiter cannot clear a newer in-flight request`() async throws {
+        let coalescer = FreshRequestCoalescer<String, Int>(freshness: 60)
+        let fetch = ControlledFetch()
+        let older = Task { try await coalescer.value(for: "pads") { await fetch.next() } }
+        await fetch.waitForCount(1)
+        let newer = Task { try await coalescer.value(for: "pads", force: true) { await fetch.next() } }
+        await fetch.waitForCount(2)
 
-        let staleCompleted = generations.complete(1, for: "pads")
-        #expect(!staleCompleted)
-        #expect(generations.active["pads"] == 2)
-        let currentCompleted = generations.complete(2, for: "pads")
-        #expect(currentCompleted)
-        #expect(generations.active["pads"] == nil)
+        await fetch.release(0, value: 1)
+        #expect(try await older.value == 1)
+        await fetch.release(1, value: 2)
+        #expect(try await newer.value == 2)
+
+        let cached = try await coalescer.value(for: "pads") { 3 }
+        #expect(cached == 2)
     }
 
     @Test @concurrent func `simultaneous readers share one in-flight fetch`() async throws {

@@ -23,14 +23,24 @@ actor FreshRequestCoalescer<Key: Hashable & Sendable, Value: Sendable> {
         let task: Task<Value, any Error>
     }
 
+    private enum Request {
+        case fetching(InFlight)
+        case invalidated(InFlight)
+
+        var fetch: InFlight {
+            switch self {
+            case let .fetching(fetch), let .invalidated(fetch): fetch
+            }
+        }
+    }
+
     private var nextGeneration: UInt64 = 0
     /// Per-key mutation fences. Every waiter captures the revision of the fetch
     /// it joined, so invalidation can reject its eventual value even if another
     /// waiter already completed the shared task's bookkeeping (#5129).
     private var invalidationRevisions: [Key: UInt64] = [:]
     private var nextAccess: UInt64 = 0
-    private var generations = FreshRequestGenerations<Key>()
-    private var tasks: [Key: InFlight] = [:]
+    private var requests: [Key: Request] = [:]
     private var values: [Key: Fresh] = [:]
 
     init(
@@ -46,8 +56,7 @@ actor FreshRequestCoalescer<Key: Hashable & Sendable, Value: Sendable> {
         for key: Key, force: Bool = false, cacheSuccessfulResult: Bool = true,
         fetch: @escaping @Sendable () async throws -> Value
     ) async throws -> Value {
-        if let inFlight = tasks[key],
-           invalidationRevisions[key, default: 0] == inFlight.invalidationRevision,
+        if case let .fetching(inFlight) = requests[key],
            !force || inFlight.isForced {
             let value = try await cancellableValue(of: inFlight.task)
             try rejectIfInvalidated(key, revision: inFlight.invalidationRevision)
@@ -76,14 +85,13 @@ actor FreshRequestCoalescer<Key: Hashable & Sendable, Value: Sendable> {
         nextGeneration &+= 1
         let generation = nextGeneration
         let invalidationRevision = invalidationRevisions[key, default: 0]
-        generations.begin(generation, for: key)
-        tasks[key] = InFlight(
+        requests[key] = .fetching(InFlight(
             generation: generation,
             invalidationRevision: invalidationRevision,
             cachesSuccessfulResult: cacheSuccessfulResult,
             isForced: force,
             task: task
-        )
+        ))
         Task { [weak self] in
             let result = await task.result
             await self?.finish(
@@ -106,9 +114,9 @@ actor FreshRequestCoalescer<Key: Hashable & Sendable, Value: Sendable> {
         _ result: Result<Value, any Error>, for key: Key, generation: UInt64,
         invalidationRevision: UInt64, cacheSuccessfulResult: Bool
     ) {
-        guard clearTaskIfCurrent(for: key, generation: generation) else { return }
-        guard invalidationRevisions[key, default: 0] == invalidationRevision else { return }
-        guard cacheSuccessfulResult else { return }
+        let wasCurrent = clearTaskIfCurrent(for: key, generation: generation)
+        let validRevision = invalidationRevisions[key, default: 0] == invalidationRevision
+        guard wasCurrent, validRevision, cacheSuccessfulResult else { return }
 
         if case let .success(value) = result {
             nextAccess &+= 1
@@ -118,15 +126,11 @@ actor FreshRequestCoalescer<Key: Hashable & Sendable, Value: Sendable> {
     }
 
     func remove(where shouldRemove: @Sendable (Key) -> Bool) {
-        let cachedKeys = values.keys.filter(shouldRemove)
-        for key in cachedKeys {
+        let matchingKeys = Set(values.keys.filter(shouldRemove) + requests.keys.filter(shouldRemove))
+        for key in matchingKeys {
             values[key] = nil
-        }
-        let inFlightKeys = tasks.keys.filter(shouldRemove)
-        for key in inFlightKeys {
             invalidationRevisions[key, default: 0] &+= 1
-            tasks.removeValue(forKey: key)?.task.cancel()
-            generations.remove(for: key)
+            requests.removeValue(forKey: key)?.fetch.task.cancel()
         }
     }
 
@@ -135,10 +139,13 @@ actor FreshRequestCoalescer<Key: Hashable & Sendable, Value: Sendable> {
     /// waiter receives cancellation rather than publishing a pre-mutation row
     /// set into a mounted view (#5129).
     func invalidateCached(where shouldRemove: @Sendable (Key) -> Bool) {
-        let matchingKeys = Set(values.keys.filter(shouldRemove) + tasks.keys.filter(shouldRemove))
+        let matchingKeys = Set(values.keys.filter(shouldRemove) + requests.keys.filter(shouldRemove))
         for key in matchingKeys {
             values[key] = nil
             invalidationRevisions[key, default: 0] &+= 1
+            if let request = requests[key] {
+                requests[key] = .invalidated(request.fetch)
+            }
         }
     }
 
@@ -156,30 +163,10 @@ actor FreshRequestCoalescer<Key: Hashable & Sendable, Value: Sendable> {
     }
 
     private func clearTaskIfCurrent(for key: Key, generation: UInt64) -> Bool {
-        guard tasks[key]?.generation == generation,
-              generations.complete(generation, for: key) else { return false }
+        guard requests[key]?.fetch.generation == generation else { return false }
 
-        tasks[key] = nil
+        requests[key] = nil
         return true
-    }
-}
-
-nonisolated struct FreshRequestGenerations<Key: Hashable> {
-    private(set) var active: [Key: UInt64] = [:]
-
-    mutating func begin(_ generation: UInt64, for key: Key) {
-        active[key] = generation
-    }
-
-    mutating func complete(_ generation: UInt64, for key: Key) -> Bool {
-        guard active[key] == generation else { return false }
-
-        active[key] = nil
-        return true
-    }
-
-    mutating func remove(for key: Key) {
-        active[key] = nil
     }
 }
 
