@@ -9,7 +9,6 @@
 //
 
 import Foundation
-import SwiftUI
 
 private struct PreparedPlaybackCode {
     let fileID: String
@@ -50,13 +49,15 @@ extension HistoryPlaybackView {
     func userStepPosition(by delta: Int) {
         groupedEditCount = 0
         manualFileID = nil
-        if isPlaying {
-            playbackSeekGeneration &+= 1
+        if var run = playbackPhase.run {
+            run.seek = UUID()
+            playbackPhase = .playing(run)
             setPosition(position + delta * Self.playingStepJump)
-            let generation = playbackGeneration
-            let seekGeneration = playbackSeekGeneration
+            let target = position
+            let generation = run.id
+            let seekGeneration = run.seek
             Task {
-                await prepareFrame(at: position, generation: generation, seekGeneration: seekGeneration)
+                await prepareFrame(at: target, generation: generation, seekGeneration: seekGeneration)
             }
         } else {
             setPosition(position + delta)
@@ -76,32 +77,28 @@ extension HistoryPlaybackView {
     /// fighting it.
     func startPlayback() {
         stopPlayback()
-        guard timeline.items.count > 1 else { return }
+        guard timelinePhase == .ready, timeline.items.count > 1 else { return }
 
         let startPosition = position >= timeline.items.count - 1 ? 0 : position
-        isPlaying = true
-        playbackGeneration &+= 1
-        let generation = playbackGeneration
-        playbackTask = Task {
-            if startPosition != position {
-                await prepareFrame(
-                    at: startPosition,
-                    generation: generation,
-                    seekGeneration: playbackSeekGeneration
-                )
-                guard !Task.isCancelled, generation == playbackGeneration else { return }
-
-                setPosition(startPosition)
-            } else {
-                await prepareFrame(
-                    at: position,
-                    generation: generation,
-                    seekGeneration: playbackSeekGeneration
-                )
+        let generation = UUID()
+        let initialSeek = UUID()
+        let task = Task {
+            defer {
+                if playbackPhase.run?.id == generation {
+                    playbackPhase = .stopped
+                }
             }
 
-            while !Task.isCancelled, position < timeline.items.count - 1 {
-                let seekGeneration = playbackSeekGeneration
+            await prepareFrame(at: startPosition, generation: generation, seekGeneration: initialSeek)
+            guard !Task.isCancelled, playbackPhase.run?.id == generation else { return }
+
+            if playbackPhase.run?.seek == initialSeek, startPosition != position {
+                setPosition(startPosition)
+            }
+
+            while !Task.isCancelled, position < timeline.items.count - 1,
+                  let active = playbackPhase.run, active.id == generation {
+                let seekGeneration = active.seek
                 let advance = Self.playbackAdvance(timeline: timeline, from: position)
                 async let slept: Void = Task.sleep(for: .seconds(advance.delay))
                 let prepared = await frame(at: advance.position)
@@ -110,20 +107,15 @@ extension HistoryPlaybackView {
                 } catch {
                     break
                 }
-                guard !Task.isCancelled, generation == playbackGeneration else { break }
-                guard seekGeneration == playbackSeekGeneration else { continue }
+                guard !Task.isCancelled, playbackPhase.run?.id == generation else { break }
+                guard seekGeneration == playbackPhase.run?.seek else { continue }
 
                 publishPreparedFrame(prepared)
                 groupedEditCount = max(0, advance.position - position - 1)
                 setPosition(advance.position)
             }
-            // Only this session may switch its own indicator off: a cancelled
-            // older task reaching here must not turn off the UI of the session
-            // that replaced it (#1168).
-            if generation == playbackGeneration {
-                isPlaying = false
-            }
         }
+        playbackPhase = .playing(PlaybackRun(id: generation, seek: initialSeek, task: task))
     }
 
     /// The next rendered playhead and its delay. Edits closer together than one
@@ -148,9 +140,9 @@ extension HistoryPlaybackView {
     }
 
     func stopPlayback() {
-        playbackTask?.cancel()
-        playbackTask = nil
-        isPlaying = false
+        let previous = playbackPhase
+        playbackPhase = .stopped
+        previous.run?.task.cancel()
     }
 
     /// Materialize and highlight a bounded window around the future playhead.
@@ -165,16 +157,16 @@ extension HistoryPlaybackView {
         return PreparedPlaybackFrame(code: code, highlightedText: highlighted, dark: dark)
     }
 
-    private func prepareFrame(at position: Int, generation: Int, seekGeneration: Int) async {
+    private func prepareFrame(at position: Int, generation: UUID, seekGeneration: UUID) async {
         guard let code = await playbackCode(at: position) else {
-            guard !Task.isCancelled, generation == playbackGeneration,
-                  seekGeneration == playbackSeekGeneration else { return }
+            guard !Task.isCancelled, generation == playbackPhase.run?.id,
+                  seekGeneration == playbackPhase.run?.seek else { return }
 
             publishPreparedFrame(nil)
             return
         }
-        guard !Task.isCancelled, generation == playbackGeneration,
-              seekGeneration == playbackSeekGeneration else { return }
+        guard !Task.isCancelled, generation == playbackPhase.run?.id,
+              seekGeneration == playbackPhase.run?.seek else { return }
 
         // Publish the clipped playback window before syntax highlighting finishes,
         // so starting playback after scrubbing never waits on Highlightr to replace
@@ -184,8 +176,8 @@ extension HistoryPlaybackView {
         let highlighted = await SyntaxHighlighter.highlight(
             code.contents, language: code.language, dark: dark
         )
-        guard !Task.isCancelled, generation == playbackGeneration,
-              seekGeneration == playbackSeekGeneration else { return }
+        guard !Task.isCancelled, generation == playbackPhase.run?.id,
+              seekGeneration == playbackPhase.run?.seek else { return }
 
         publishPreparedFrame(PreparedPlaybackFrame(code: code, highlightedText: highlighted, dark: dark))
     }
@@ -307,14 +299,16 @@ extension HistoryPlaybackView {
         // Merging and sorting every snapshot is O(n log n) over the whole
         // session; done off the main actor so a large history refresh can't
         // stall scrolling (#1870).
-        rebuildGeneration &+= 1
-        let generation = rebuildGeneration
+        let generation = UUID()
+        timelinePhase = .rebuilding(generation)
         let histories = histories
         Task {
             let rebuilt = await Task.detached { PadPlaybackTimeline(histories: histories) }.value
             // A slower rebuild of an older histories value must not overwrite a
             // newer one (#1870).
-            guard generation == rebuildGeneration else { return }
+            guard timelinePhase == .rebuilding(generation) else { return }
+
+            timelinePhase = .ready
 
             timeline = rebuilt
             resolvedParticipantNames = Self.participantNameMap(
