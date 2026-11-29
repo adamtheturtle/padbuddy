@@ -44,21 +44,6 @@ struct ScreenWebhookSheet: View {
     @State private var isValidHTTPS = false
     @State private var mutationTask: Task<Void, Never>?
 
-    private var isLoading: Bool {
-        if case .settled = loadPhase {
-            return false
-        }
-        return true
-    }
-
-    private var isSaving: Bool {
-        mutationPhase != .idle
-    }
-
-    private var savingLabel: String {
-        mutationPhase == .saving ? String(localized: "Saving…") : String(localized: "Testing delivery…")
-    }
-
     var body: some View {
         sheetContent
             // A save/remove in flight must not be dismissible: the mutation would
@@ -333,6 +318,23 @@ struct ScreenWebhookSheet: View {
 
             self.error = Self.presentableError(error)
         }
+    }
+}
+
+private extension ScreenWebhookSheet {
+    var isLoading: Bool {
+        if case .settled = loadPhase {
+            return false
+        }
+        return true
+    }
+
+    var isSaving: Bool {
+        mutationPhase != .idle
+    }
+
+    var savingLabel: String {
+        mutationPhase == .saving ? String(localized: "Saving…") : String(localized: "Testing delivery…")
     }
 }
 
