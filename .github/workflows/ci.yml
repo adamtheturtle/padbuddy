@@ -60,6 +60,11 @@ jobs:
       - name: Run shellcheck
         run: shellcheck scripts/*.sh ci_scripts/*.sh
 
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+
+      - name: Check Python tuple returns
+        run: uvx --python 3.14 prek==0.5.12 run no-tuple-returns --all-files
+
   # Swift style gate. Runs on every push/PR (and nightly) so a SwiftLint or
   # SwiftFormat regression is caught before it lands on main, rather than only
   # surfacing in the nightly build. It runs on a 1x Linux runner (see the
