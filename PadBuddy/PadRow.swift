@@ -42,7 +42,7 @@ private struct PadRowInfo: View, Equatable {
                 metadata
                 Text(presentation.owner)
                     .font(.caption)
-                    .foregroundStyle(Color.fastListRowSecondaryLabel.opacity(metadataOpacity))
+                    .foregroundStyle(Color.fastListRowSecondaryLabel)
                     .lineLimit(expandsForDynamicType ? 2 : 1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -53,14 +53,6 @@ private struct PadRowInfo: View, Equatable {
         // star stays its own action.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(presentation.accessibilityLabel)
-    }
-
-    private var metadataOpacity: Double {
-        #if os(visionOS)
-            0.96
-        #else
-            0.88
-        #endif
     }
 
     @ViewBuilder
@@ -102,7 +94,7 @@ private struct PadRowDateLabel: View {
                 let labels = RelativeDateLabel.labels(for: updated)
                 Text(labels.relative)
                     .font(.caption)
-                    .foregroundStyle(Color.fastListRowSecondaryLabel.opacity(dateOpacity))
+                    .foregroundStyle(Color.fastListRowSecondaryLabel)
                     .lineLimit(1)
                     .fixedSize()
                     .help("Updated \(labels.tooltip)")
@@ -119,14 +111,6 @@ private struct PadRowDateLabel: View {
         }
         .layoutPriority(1)
         .allowsHitTesting(false)
-    }
-
-    private var dateOpacity: Double {
-        #if os(visionOS)
-            0.96
-        #else
-            0.88
-        #endif
     }
 }
 

@@ -90,7 +90,7 @@ struct DetailSelectionPlaceholder: View {
                     .foregroundStyle(.primary)
                 Text(kind.description)
                     .font(.body)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary)
                     .multilineTextAlignment(.center)
                     .lineSpacing(2)
                     .frame(maxWidth: 430)
@@ -134,7 +134,7 @@ struct DetailSelectionPlaceholder: View {
         ForEach(Array(kind.features.enumerated()), id: \.offset) { _, feature in
             Label(feature.0, systemImage: feature.1)
                 .font(.callout.weight(.medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .background(.secondary.opacity(0.08), in: Capsule())
@@ -150,7 +150,7 @@ struct DetailSelectionPlaceholder: View {
             #endif
         }
         .font(.caption)
-        .foregroundStyle(.tertiary)
+        .foregroundStyle(.primary)
     }
 
     private var cardBackground: AnyShapeStyle {

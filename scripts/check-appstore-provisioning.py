@@ -5,6 +5,7 @@ import datetime
 import pathlib
 import plistlib
 import subprocess
+import tempfile
 
 
 def validate_profile(profile, entitlements, team, bundle, now=None):
@@ -42,36 +43,66 @@ def command(*arguments):
     return result
 
 
+def single_product(products):
+    candidates = list(products)
+    if len(candidates) != 1:
+        raise ValueError("Expected exactly one exported application or package")
+    return candidates[0]
+
+
+def exported_app(path, temporary):
+    """Locate the main app without selecting nested extensions or helpers."""
+    if path.suffix == ".xcarchive":
+        return single_product((path / "Products/Applications").glob("*.app"))
+    if path.is_dir() and path.suffix != ".app":
+        path = single_product(
+            item for item in path.iterdir() if item.suffix in {".pkg", ".ipa", ".app"}
+        )
+    if path.suffix == ".app":
+        return path
+    if path.suffix == ".ipa":
+        command("ditto", "-x", "-k", str(path), str(temporary))
+        return single_product((temporary / "Payload").glob("*.app"))
+    if path.suffix == ".pkg":
+        expanded = temporary / "package"
+        command("pkgutil", "--expand-full", str(path), str(expanded))
+        return single_product(expanded.rglob("Payload/*.app"))
+    raise ValueError("Expected a signed app, archive, IPA or installer package")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("archive", type=pathlib.Path, help="A signed .xcarchive or .app")
+    parser.add_argument("archive", type=pathlib.Path, help="Signed app, archive or App Store export")
     parser.add_argument("--team", required=True, help="Expected paid Apple Developer team identifier")
+    parser.add_argument("--bundle", help="Expected application bundle identifier")
     args = parser.parse_args()
     try:
-        apps = [args.archive] if args.archive.suffix == ".app" else list(
-            (args.archive / "Products/Applications").glob("*.app")
-        )
-        if len(apps) != 1:
-            raise ValueError("Expected exactly one archived application")
-        app = apps[0]
-        contents = app / "Contents" if (app / "Contents").is_dir() else app
-        with (contents / "Info.plist").open("rb") as stream:
-            bundle = plistlib.load(stream)["CFBundleIdentifier"]
-        command("codesign", "--verify", "--deep", "--strict", str(app))
-        signature = command("codesign", "-dvv", str(app)).stderr.decode(errors="replace")
-        authorities = ("Authority=Apple Distribution:", "Authority=3rd Party Mac Developer Application:")
-        if not any(line.startswith(authorities) for line in signature.splitlines()):
-            raise ValueError("The app needs an App Store distribution signature, not a development or ad hoc signature")
-        entitlements = plistlib.loads(command("codesign", "-d", "--entitlements", ":-", str(app)).stdout)
-        profiles = [contents / "embedded.provisionprofile", contents / "embedded.mobileprovision"]
-        profile_path = next((path for path in profiles if path.is_file()), None)
-        if profile_path is None:
-            raise ValueError("The signed app has no embedded distribution provisioning profile")
-        profile = plistlib.loads(command("security", "cms", "-D", "-i", str(profile_path)).stdout)
-        validate_profile(profile, entitlements, args.team, bundle)
-        print(f"Verified offline App Store signing/profile checks for {bundle} and team {args.team}.")
+        with tempfile.TemporaryDirectory() as directory:
+            app = exported_app(args.archive, pathlib.Path(directory))
+            check_signature(app, args.team, args.bundle)
     except (ValueError, OSError, KeyError, plistlib.InvalidFileException) as error:
         parser.exit(1, f"App Store provisioning validation failed: {error}\n")
+
+
+def check_signature(app, team, expected_bundle):
+    contents = app / "Contents" if (app / "Contents").is_dir() else app
+    with (contents / "Info.plist").open("rb") as stream:
+        bundle = plistlib.load(stream)["CFBundleIdentifier"]
+    if expected_bundle and bundle != expected_bundle:
+        raise ValueError("Exported app has an unexpected bundle identifier")
+    command("codesign", "--verify", "--deep", "--strict", str(app))
+    signature = command("codesign", "-dvv", str(app)).stderr.decode(errors="replace")
+    authorities = ("Authority=Apple Distribution:", "Authority=3rd Party Mac Developer Application:")
+    if not any(line.startswith(authorities) for line in signature.splitlines()):
+        raise ValueError("The app needs an App Store distribution signature, not a development or ad hoc signature")
+    entitlements = plistlib.loads(command("codesign", "-d", "--entitlements", ":-", str(app)).stdout)
+    profiles = [contents / "embedded.provisionprofile", contents / "embedded.mobileprovision"]
+    profile_path = next((path for path in profiles if path.is_file()), None)
+    if profile_path is None:
+        raise ValueError("The signed app has no embedded distribution provisioning profile")
+    profile = plistlib.loads(command("security", "cms", "-D", "-i", str(profile_path)).stdout)
+    validate_profile(profile, entitlements, team, bundle)
+    print(f"Verified offline App Store signing/profile checks for {bundle} and team {team}.")
 
 
 if __name__ == "__main__":
