@@ -65,7 +65,6 @@ struct NewPadSheet: View {
     /// Set once the user picks a language themselves, so a late-arriving org
     /// default doesn't overwrite their choice.
     @State var languageEdited = false
-    @State var languageAutofilledFromQuestionID: Int?
     @State var ownerEmail = ""
     @State var isPrivate = false
     @State var executionEnabled = true
@@ -159,10 +158,6 @@ struct NewPadSheet: View {
                 Section {
                     Label("Creating in \(targetAccountName)", systemImage: "person.crop.circle")
                         .font(.callout.weight(.semibold))
-                } footer: {
-                    Text("Question, language availability, Owner, and Team are loaded from this account. "
-                        + "Switch accounts before creating if these choices belong elsewhere.")
-                        .foregroundStyle(.secondary)
                 }
 
                 TextField("Title", text: titleBinding, prompt: Text("Optional, e.g. \"Onsite: Jane Doe\""))
@@ -174,7 +169,7 @@ struct NewPadSheet: View {
                         .disabled(questions.isEmpty)
                 }
 
-                Section {
+                if selectedQuestionID == nil {
                     Picker("Language", selection: languageSelection) {
                         ForEach(CoderPadLanguages.pickerOptions, id: \.self) {
                             Text($0.coderPadLanguageDisplayName).tag($0)
@@ -183,10 +178,6 @@ struct NewPadSheet: View {
                             Text(language.coderPadLanguageDisplayName).tag(language)
                         }
                     }
-                } footer: {
-                    Text("Project environments start with their template files.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 }
 
                 LabeledContent("Owner") {
@@ -291,7 +282,6 @@ struct NewPadSheet: View {
         Binding(get: { language }, set: {
             language = $0
             languageEdited = true
-            languageAutofilledFromQuestionID = nil
         })
     }
 
@@ -318,21 +308,10 @@ struct NewPadSheet: View {
     /// chosen one. Driven by `OrgDirectory`, which is loaded app-wide.
     private func applyOrgDefaultLanguage() {
         guard !languageEdited,
-              languageAutofilledFromQuestionID == nil,
               let def = directory.defaultLanguage,
               CoderPadLanguages.canCreatePad(with: def)
         else { return }
 
         language = def
-    }
-
-    func resetQuestionAutofilledLanguage() {
-        languageAutofilledFromQuestionID = nil
-        if let def = directory.defaultLanguage,
-           CoderPadLanguages.canCreatePad(with: def) {
-            language = def
-        } else {
-            language = "python3"
-        }
     }
 }

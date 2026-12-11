@@ -28,7 +28,7 @@ struct NewPadRequestNormalizationTests {
 
         #expect(body.title == "Onsite: Jane")
         #expect(body.ownerEmail == "owner@example.com")
-        #expect(body.language == "python3")
+        #expect(body.language == nil)
         #expect(body.isPrivate == true)
         #expect(body.executionEnabled == false)
         #expect(body.questionID == 42)
@@ -50,6 +50,7 @@ struct NewPadRequestNormalizationTests {
         ))
 
         #expect(body.title == nil)
+        #expect(body.language == "python3")
         #expect(body.ownerEmail == nil)
     }
 

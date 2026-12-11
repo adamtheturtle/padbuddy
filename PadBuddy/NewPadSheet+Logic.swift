@@ -204,19 +204,16 @@ extension NewPadSheet {
         }
     }
 
-    /// Fills the title and language from the selected question, once it's available
+    /// Fills the title from the selected question, once it's available
     /// in the loaded list. Used both when the user picks a question and when the
     /// sheet opens pre-seeded with one (where the picker's `onChange` doesn't fire).
-    /// Doesn't clobber a title the user already typed or a language they chose.
+    /// Doesn't clobber a title the user already typed.
     func fillFromSelectedQuestion() {
         guard let id = selectedQuestionID else {
             if titleAutofilledFromQuestionID != nil {
                 title = ""
                 titleEdited = false
                 titleAutofilledFromQuestionID = nil
-            }
-            if languageAutofilledFromQuestionID != nil {
-                resetQuestionAutofilledLanguage()
             }
             return
         }
@@ -226,14 +223,6 @@ extension NewPadSheet {
             title = question.title
             titleEdited = false
             titleAutofilledFromQuestionID = id
-        }
-        if !languageEdited,
-           let lang = question.language,
-           CoderPadLanguages.canCreatePad(with: lang) {
-            language = lang
-            languageAutofilledFromQuestionID = id
-        } else if !languageEdited, languageAutofilledFromQuestionID != nil {
-            resetQuestionAutofilledLanguage()
         }
     }
 

@@ -142,7 +142,7 @@ struct DetailChipBar<Item: DetailChipItem>: View {
                     .accessibilityHidden(true)
             }
             .font(chipFont.weight(isSelected ? .semibold : .medium))
-            .foregroundStyle(isSelected ? Color.white : Color.primary.opacity(0.78))
+            .foregroundStyle(isSelected ? Color.primary : Color.primary.opacity(0.78))
             .padding(.horizontal, chipHorizontalPadding)
             .padding(.vertical, chipVerticalPadding)
             .contentShape(.rect(cornerRadius: 12))

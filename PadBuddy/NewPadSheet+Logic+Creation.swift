@@ -22,7 +22,7 @@ extension NewPadSheet {
     static func normalizedCreateBody(_ draft: CreateDraft) -> PadCreate {
         let body = PadCreate(
             title: trimmedOrNil(draft.title),
-            language: supportedLanguageOrNil(draft.language),
+            language: draft.questionID == nil ? supportedLanguageOrNil(draft.language) : nil,
             ownerEmail: trimmedOrNil(draft.ownerEmail),
             contents: draft.contents,
             notes: draft.notes,
