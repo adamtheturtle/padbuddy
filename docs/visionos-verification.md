@@ -39,3 +39,11 @@ A separate full spatial capture of the seeded narrow, larger-text window showed 
 This run found and repaired decorative glass layers intercepting content taps, a rail accessibility label hiding its individual controls, and Settings content being sized independently of its navigation container.
 No physical Vision Pro was connected, and this Xcode installation has no Simulator GUI for manual environment controls.
 Before release, verify accessibility and the supported environments on a physical device.
+
+## Simulator verification on 11 December 2026
+
+Five VisionUI tests passed with Xcode 27.2 on the visionOS 27.0 simulator at commit `81c9005`.
+That included the account editor, question description, narrow welcome screen and larger text at all three sizes in both app appearances.
+The 640×520 dark capture showed only part of the window.
+Use the spatial capture command above for layout review.
+The dark room, system Reduce Transparency setting and a physical Vision Pro still need verification.

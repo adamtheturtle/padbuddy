@@ -80,7 +80,7 @@ struct AccountMetaLabel: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
         }
-        .foregroundStyle(Color.fastListRowSecondaryLabel.opacity(0.88))
+        .foregroundStyle(Color.fastListRowSecondaryLabel)
     }
 }
 
@@ -112,9 +112,11 @@ extension Color {
 
     static var fastListRowSecondaryLabel: Color {
         #if os(iOS)
-            Color(platformColor: .secondaryLabel)
+            Color(platformColor: .secondaryLabel).opacity(0.88)
+        #elseif os(visionOS)
+            secondary.opacity(0.96)
         #else
-            .secondary
+            primary.opacity(0.8)
         #endif
     }
 }

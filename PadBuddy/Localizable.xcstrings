@@ -21107,16 +21107,6 @@
         }
       }
     },
-    "Project environments start with their template files." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Los entornos de proyecto se inician con los archivos de su plantilla."
-          }
-        }
-      }
-    },
     "Project question" : {
       "extractionState" : "manual",
       "localizations" : {

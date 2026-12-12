@@ -106,3 +106,12 @@ if [ "$archive_platform" = "macOS" ]; then
 fi
 
 echo "ci_post_xcodebuild: OK, $archive_platform archive is Sparkle-free and structurally valid."
+
+# Only the exported product carries the final distribution identity.
+if [ -n "${CI_APP_STORE_SIGNED_APP_PATH:-}" ]; then
+  script_dir=$(CDPATH='' cd -- "$(dirname "$0")" && pwd)
+  python3 "$script_dir/../scripts/check-appstore-provisioning.py" \
+    "$CI_APP_STORE_SIGNED_APP_PATH" --team 6L9H6Q8CUF --bundle com.adamdangoor.padbuddy
+else
+  echo "No App Store export supplied. Distribution signing remains unverified."
+fi

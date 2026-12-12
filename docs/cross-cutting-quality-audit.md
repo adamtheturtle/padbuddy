@@ -36,7 +36,8 @@ File disclosure controls expose their paths as explicit labels.
 The UI smoke flow also exposed incorrect activation coordinates in the simulated segmented detail control.
 The detail bars now expose their actual labeled buttons and selected traits, so accessibility activation matches the visible layout.
 The extended navigation smoke test passed, asserting that Code becomes selected and its numbered source is accessible.
-Inspector reran the critical surfaces above after both fixes; counts depend on scan order, duplicate detection, and background-window inclusion.
+Inspector checked the same screens again after both fixes.
+Counts depend on scan order, duplicate detection, and background-window inclusion.
 
 Manual checks covered the variant environment, starter-code choices, reference solution, file path/content, hidden/deletion switches, and Save/Cancel controls.
 An empty file path disabled Save and exposed its validation message.

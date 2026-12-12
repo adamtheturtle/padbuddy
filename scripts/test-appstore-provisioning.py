@@ -4,7 +4,11 @@ import copy
 import datetime
 import importlib.util
 import pathlib
+import shutil
+import subprocess
+import tempfile
 import unittest
+import zipfile
 
 spec = importlib.util.spec_from_file_location(
     "provisioning", pathlib.Path(__file__).with_name("check-appstore-provisioning.py")
@@ -64,6 +68,42 @@ class DistributionProfileTests(unittest.TestCase):
         self.entitlements["application-identifier"] = "TEAM.com.other.app"
         with self.assertRaises(ValueError):
             self.check()
+
+
+class ExportTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = pathlib.Path(directory.name)
+        self.output = self.root / "export"
+        self.output.mkdir()
+
+    def test_single_app_and_ambiguous_directory(self):
+        app = self.output / "PadBuddy.app"
+        app.mkdir()
+        self.assertEqual(validator.exported_app(self.output, self.root), app)
+        (self.output / "Other.app").mkdir()
+        with self.assertRaises(ValueError):
+            validator.exported_app(self.output, self.root)
+
+    @unittest.skipUnless(shutil.which("ditto"), "requires macOS archive tools")
+    def test_ipa_ignores_nested_apps(self):
+        with zipfile.ZipFile(self.output / "Test.ipa", "w") as archive:
+            archive.writestr("Payload/Test.app/Watch/Companion.app/Info.plist", "")
+        app = validator.exported_app(self.output, self.root)
+        self.assertEqual(app.name, "Test.app")
+
+    @unittest.skipUnless(shutil.which("pkgbuild"), "requires macOS package tools")
+    def test_installer_payload(self):
+        source = self.root / "source"
+        (source / "Test.app").mkdir(parents=True)
+        (source / "Test.app/example").write_text("fixture")
+        subprocess.run([
+            "pkgbuild", "--root", str(source), "--identifier", "com.example.test",
+            "--install-location", "/Applications", str(self.output / "Test.pkg"),
+        ], check=True, capture_output=True)
+        app = validator.exported_app(self.output, self.root)
+        self.assertEqual((app / "example").read_text(), "fixture")
 
 
 unittest.main()
