@@ -16,6 +16,8 @@
 #                            Info.plist's SUPublicEDKey.
 #
 # Optional environment:
+#   PADBUDDY_APP_PATH    Built app whose public key verifies the signed feed.
+#                        Defaults to DerivedData/Build/Products/Release/PadBuddy.app.
 #   SPARKLE_VERSION       Sparkle release whose `generate_appcast` tool to fetch.
 #                         Defaults to the version resolved for the app.
 #   GITHUB_SERVER_URL     GitHub base URL (default https://github.com).
@@ -121,7 +123,7 @@ trap cleanup EXIT
 # Fetch Sparkle's prebuilt tools, verify the release asset against the digest
 # published by the Sparkle project, and only then extract it.
 echo "Fetching Sparkle $SPARKLE_VERSION tools…"
-curl -fsSL \
+curl -fsSL --retry 5 --retry-delay 2 --connect-timeout 20 --max-time 180 \
     "https://github.com/sparkle-project/Sparkle/releases/download/${SPARKLE_VERSION}/Sparkle-${SPARKLE_VERSION}.tar.xz" \
     -o "$WORK/sparkle.tar.xz"
 ACTUAL_SHA256="$(shasum -a 256 "$WORK/sparkle.tar.xz" | awk '{print $1}')"
@@ -144,6 +146,12 @@ echo "Generating appcast for $ARCHIVE (download prefix: $DOWNLOAD_PREFIX)…"
     --ed-key-file "$KEY_FILE" \
     --download-url-prefix "$DOWNLOAD_PREFIX" \
     "$ARCHIVES_DIR"
+
+# A stale signing key produces a valid-looking feed installed clients reject.
+unset SPARKLE_PRIVATE_ED_KEY
+app="${PADBUDDY_APP_PATH:-DerivedData/Build/Products/Release/PadBuddy.app}"
+swift "$(dirname "$0")/check-appcast.swift" "$ARCHIVE" "$DOWNLOAD_PREFIX$ARCHIVE_NAME" \
+    "$app/Contents/Info.plist" "$ARCHIVES_DIR/appcast.xml"
 
 OUTPUT_TMP="$(mktemp ./appcast.xml.tmp.XXXXXX)"
 cp "$ARCHIVES_DIR/appcast.xml" "$OUTPUT_TMP"

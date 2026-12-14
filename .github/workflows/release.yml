@@ -223,6 +223,7 @@ jobs:
       - name: Generate Sparkle appcast
         if: env.SPARKLE_AVAILABLE == 'true' && env.SIGNING_AVAILABLE == 'true' && env.PUBLIC_RELEASE_AVAILABLE == 'true'
         env:
+          PADBUDDY_APP_PATH: ${{ steps.app.outputs.path }}
           SPARKLE_PRIVATE_ED_KEY: ${{ secrets.SPARKLE_PRIVATE_ED_KEY }}
         run: ./scripts/generate-appcast.sh "${GITHUB_REF_NAME}"
 
