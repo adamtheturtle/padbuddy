@@ -335,7 +335,7 @@ jobs:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     needs: swift-lint
     # Use stable Xcode 27.0 and Swift 6.4 for the current-toolchain lane.
-    # The separate macOS 15 job retains oldest-supported-OS coverage.
+    # The separate macOS 26 job retains oldest-supported-OS coverage.
     runs-on: xcode-27
     timeout-minutes: 20
     steps:
@@ -397,8 +397,8 @@ jobs:
             TestResults.xcresult
             FullTests.log
 
-  build-macos15-tests:
-    name: Build macOS 15 test products
+  build-macos26-tests:
+    name: Build macOS 26 test products
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     needs: swift-lint
     runs-on: xcode-27
@@ -418,21 +418,21 @@ jobs:
             -derivedDataPath DerivedData -onlyUsePackageVersionsFromResolvedFile \
             CODE_SIGNING_ALLOWED=NO
           # Preserve executable bits and framework symlinks across upload.
-          tar -czf macos15-tests.tar.gz -C DerivedData/Build/Products .
+          tar -czf macos26-tests.tar.gz -C DerivedData/Build/Products .
 
       - name: Upload test products
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: macos15-tests
-          path: macos15-tests.tar.gz
+          name: macos26-tests
+          path: macos26-tests.tar.gz
           compression-level: 0
           retention-days: 1
           if-no-files-found: error
 
-  test-macos15:
-    name: Build & Test (macOS 15)
-    needs: build-macos15-tests
-    runs-on: macos-15
+  test-macos26:
+    name: Build & Test (macOS 26)
+    needs: build-macos26-tests
+    runs-on: macos-26
     timeout-minutes: 25
     steps:
       - name: Checkout
@@ -441,47 +441,35 @@ jobs:
       - name: Download test products
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: macos15-tests
+          name: macos26-tests
 
-      # The macOS 15 image carries fewer Xcode releases than macOS 26. Select
-      # its newest Xcode 26 installation to run the compiled test bundles.
-      - name: Select Xcode
+      # Use the runner's default Xcode to execute the bundles. Xcode 26
+      # cannot resolve the Swift 6.4 packages or open the Xcode 27 project.
+      - name: Show test runtime
         run: |
-          set -euo pipefail
-          shopt -s nullglob
-          xcode_candidates=(/Applications/Xcode_26*.app)
-          if (( ${#xcode_candidates[@]} == 0 )); then
-            echo "::error::The macOS 15 runner has no Xcode 26 installation."
-            exit 1
-          fi
-          xcode_path="$(
-            printf '%s\n' "${xcode_candidates[@]}" |
-              sort -V |
-              tail -n 1
-          )"
-          sudo xcode-select -s "$xcode_path"
+          sw_vers
           xcodebuild -version
 
-      - name: Run Full plan on macOS 15
+      - name: Run Full plan on macOS 26
         run: |
           mkdir Products
-          tar -xzf macos15-tests.tar.gz -C Products
+          tar -xzf macos26-tests.tar.gz -C Products
           plans=(Products/*.xctestrun)
           [[ ${#plans[@]} == 1 && -f "${plans[0]}" ]]
-          scripts/run-xcodebuild.sh FullTests-macos15.log test-without-building \
+          scripts/run-xcodebuild.sh FullTests-macos26.log test-without-building \
             -quiet \
             -xctestrun "${plans[0]}" \
             -destination 'platform=macOS,arch=arm64' \
-            -resultBundlePath TestResults-macos15.xcresult
+            -resultBundlePath TestResults-macos26.xcresult
 
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: TestResults-macos15
+          name: TestResults-macos26
           path: |
-            TestResults-macos15.xcresult
-            FullTests-macos15.log
+            TestResults-macos26.xcresult
+            FullTests-macos26.log
 
   tsan:
     name: Thread Sanitizer
