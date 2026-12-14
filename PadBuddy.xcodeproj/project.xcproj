@@ -693,7 +693,6 @@
         "MARKETING_VERSION": "0.3.2",
         "PRODUCT_BUNDLE_IDENTIFIER": "com.adamdangoor.padbuddy$(PADBUDDY_TEST_BUNDLE_SUFFIX).RecentPadsWidget",
         "PRODUCT_NAME": "$(TARGET_NAME)",
-        "PROVISIONING_PROFILE_REQUIRED[config=AppStoreRelease][sdk=macosx*]": "YES",
         "REGISTER_APP_GROUPS": "YES",
         "SKIP_INSTALL": "YES",
         "STRING_CATALOG_GENERATE_SYMBOLS": "YES",
