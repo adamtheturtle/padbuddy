@@ -13,7 +13,8 @@ python3 scripts/check-appstore-provisioning.py /path/to/PadBuddy.pkg --team 6L9H
 
 The check verifies the code signature, distribution certificate type, embedded profile expiration, team and exact application identifier (including legacy prefixes), debugger restrictions, and Mac App Store sandbox entitlement.
 It rejects development, ad hoc and enterprise profiles.
-Run it separately for each platform's signed archive.
+With `--bundle`, it also checks the widget on both platforms and the Watch companion on iOS.
+Run it separately for each platform's signed export.
 An unsigned archive, a development build or a simulator build cannot satisfy this gate.
 
 Record the source commit, Xcode Cloud build URL, archive platform, team ID and successful command output in the release record before assigning the build to a TestFlight group.
@@ -34,3 +35,9 @@ The App Store profile for `com.adamdangoor.padbuddy` must include iCloud key-val
 The widget needs its own App Store profile for `com.adamdangoor.padbuddy.RecentPadsWidget` with access to that group.
 If the profiles predate those capabilities, refresh them before exporting again.
 Keep the app and widget entitlements intact.
+
+## If the iOS archive has no App Store export method
+
+Check that `Products/Applications` contains only the iOS app.
+The Watch target must use `SKIP_INSTALL = YES` so its app appears only inside the iOS app's `Watch` directory.
+The companion needs an App Store profile for `com.adamdangoor.padbuddy.watchkitapp` in addition to the app and widget profiles.

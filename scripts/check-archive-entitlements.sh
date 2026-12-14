@@ -86,13 +86,16 @@ check_group_and_kvstore "$app_entitlements"
 check_group_and_kvstore "$widget_entitlements"
 
 # The archive must actually contain the bundles those entitlements describe.
-app="$(find "$archive/Products/Applications" -maxdepth 1 -name '*.app' -print -quit)"
-[[ -n "$app" ]] || fail "archived app not found under $archive"
+# A second top-level app produces a generic archive that Xcode cannot export.
+apps=("$archive"/Products/Applications/*.app)
+[[ ${#apps[@]} == 1 && -d "${apps[0]}" ]] || fail "expected exactly one top-level app under $archive"
+app="${apps[0]}"
 
 if [[ "$platform" == "macos" ]]; then
   plugins="$app/Contents/PlugIns"
 else
   plugins="$app/PlugIns"
+  [[ -d "$app/Watch/PadBuddy Watch App.app" ]] || fail "iOS archive is missing its Watch companion"
 fi
 [[ -d "$plugins/RecentPadsWidgetExtension.appex" ]] \
   || fail "archived app does not contain RecentPadsWidgetExtension.appex"
