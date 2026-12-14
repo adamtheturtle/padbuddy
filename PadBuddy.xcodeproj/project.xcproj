@@ -84,7 +84,7 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/MCPKit/",
       "version": {
-        "version": "0.6.0",
+        "version": "0.6.1",
       },
     }, {
       "kind": "remote",
