@@ -417,6 +417,13 @@ jobs:
             -destination 'platform=macOS,arch=arm64' \
             -derivedDataPath DerivedData -onlyUsePackageVersionsFromResolvedFile \
             CODE_SIGNING_ALLOWED=NO
+          # The compiler emits calls to its own Swift Testing runtime. Xcode 26
+          # lacks some of those symbols. The generated test plan searches Debug
+          # first for both frameworks and dylibs, outside the shipping app.
+          platform="$(xcrun --sdk macosx --show-sdk-platform-path)/Developer"
+          debug=DerivedData/Build/Products/Debug
+          ditto "$platform/Library/Frameworks/Testing.framework" "$debug/Testing.framework"
+          cp "$platform/usr/lib/lib_TestingInterop.dylib" "$debug/"
           # Preserve executable bits and framework symlinks across upload.
           tar -czf macos26-tests.tar.gz -C DerivedData/Build/Products .
 
