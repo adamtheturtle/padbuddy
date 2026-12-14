@@ -25,7 +25,7 @@ if [[ "$compiler_log" != /* ]]; then
   compiler_log="$PWD/$compiler_log"
 fi
 swiftlint_bin="${SWIFTLINT_BIN:-swiftlint}"
-parallel_jobs="${SWIFTLINT_ANALYZER_JOBS:-4}"
+parallel_jobs="${SWIFTLINT_ANALYZER_JOBS-4}"
 # Validated up front: an empty, negative, non-numeric, or zero value reached `xargs` and
 # failed there with a tool-specific diagnostic, after the expensive whole-module analysis
 # had already run (issue #4626). `-P 0` means "unlimited" on GNU xargs and is an error on
@@ -57,6 +57,35 @@ fi
 if [[ ! -f "$baseline" ]]; then
   echo "error: SwiftLint analyzer baseline does not exist: $baseline" >&2
   exit 66
+fi
+
+diff_base=""
+if [[ "${SWIFTLINT_ANALYZE_ALL_IMPORTS:-0}" != "1" ]]; then
+  if [[ -n "${SWIFTLINT_ANALYZER_DIFF_BASE:-}" ]]; then
+    if ! git rev-parse --verify "${SWIFTLINT_ANALYZER_DIFF_BASE}^{commit}" >/dev/null 2>&1; then
+      echo "error: cannot resolve SWIFTLINT_ANALYZER_DIFF_BASE: $SWIFTLINT_ANALYZER_DIFF_BASE" >&2
+      exit 64
+    fi
+    if ! diff_base="$(git merge-base "$SWIFTLINT_ANALYZER_DIFF_BASE" HEAD)"; then
+      echo "error: analyzer base and HEAD have no common history" >&2
+      exit 64
+    fi
+  elif git rev-parse --verify HEAD^ >/dev/null 2>&1; then
+    diff_base="HEAD^"
+  fi
+fi
+
+rm -f "$repo_root/swiftlint-analyzer-findings.json"
+# Only an explicit CI comparison can skip the module scan. Compare all
+# shipping roots together, including deletions, configuration and dependencies.
+# Local runs without a base and full import audits always analyze the module.
+if [[ -n "$diff_base" && -n "${SWIFTLINT_ANALYZER_DIFF_BASE:-}" ]] &&
+    git diff --quiet "$diff_base" HEAD -- \
+      PadBuddy RecentPadsWidget WatchApp \
+      '*.xcconfig' '*.xcodeproj/*' '*.xcworkspace/*' 'Package.*' '*/Package.*' '*.plist' '*.entitlements' \
+      '.swiftlint*' .xcode-version .github/workflows/ci.yml scripts/run-swiftlint-analyzer.sh; then
+  echo "SwiftLint analyzer: shipping sources and analysis inputs are unchanged"
+  exit 0
 fi
 
 temporary_directory="$(mktemp -d)"
@@ -117,22 +146,12 @@ fi
 
 if [[ "${SWIFTLINT_ANALYZE_ALL_IMPORTS:-0}" == "1" ]]; then
   find "${analyzer_roots[@]}" -name '*.swift' -print0 > "$changed_files"
-elif [[ -n "${SWIFTLINT_ANALYZER_DIFF_BASE:-}" ]] &&
-    git rev-parse --verify "${SWIFTLINT_ANALYZER_DIFF_BASE}^{commit}" >/dev/null 2>&1; then
+elif [[ -n "$diff_base" ]]; then
   while IFS= read -r -d '' source_file; do
     if [[ "$source_file" == *.swift && -f "$source_file" ]]; then
       printf '%s\0' "$source_file"
     fi
-  done < <(
-    git diff --name-only --diff-filter=ACMR -z \
-      "$SWIFTLINT_ANALYZER_DIFF_BASE" HEAD -- "${analyzer_roots[@]}"
-  ) > "$changed_files"
-elif git rev-parse --verify HEAD^ >/dev/null 2>&1; then
-  while IFS= read -r -d '' source_file; do
-    if [[ "$source_file" == *.swift && -f "$source_file" ]]; then
-      printf '%s\0' "$source_file"
-    fi
-  done < <(git diff --name-only --diff-filter=ACMR -z HEAD^ HEAD -- "${analyzer_roots[@]}") > "$changed_files"
+  done < <(git diff --name-only --diff-filter=ACMR -z "$diff_base" HEAD -- "${analyzer_roots[@]}") > "$changed_files"
 else
   echo "warning: no parent commit is available; analyzing imports in every shipping source file" >&2
   find "${analyzer_roots[@]}" -name '*.swift' -print0 > "$changed_files"
@@ -146,10 +165,16 @@ fi
 export SWIFTLINT_ANALYZER_BIN="$swiftlint_bin"
 export SWIFTLINT_ANALYZER_COMPILER_LOG="$compiler_log"
 
+# Parse the compiler log once per batch, preserving exact input paths.
 # shellcheck disable=SC2016 # Variables expand in the nested bash process.
-xargs -0 -n 1 -P "$parallel_jobs" bash -c '
-  SCRIPT_INPUT_FILE_COUNT=1 SCRIPT_INPUT_FILE_0="$PWD/$1" \
-    "$SWIFTLINT_ANALYZER_BIN" analyze --use-script-input-files \
+xargs -0 -n 16 -P "$parallel_jobs" bash -c '
+  export SCRIPT_INPUT_FILE_COUNT="$#"
+  i=0
+  for file in "$@"; do
+    export "SCRIPT_INPUT_FILE_$i=$PWD/$file"
+    i=$((i + 1))
+  done
+  "$SWIFTLINT_ANALYZER_BIN" analyze --use-script-input-files \
     --only-rule unused_import \
     --strict \
     --compiler-log-path "$SWIFTLINT_ANALYZER_COMPILER_LOG" \
