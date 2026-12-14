@@ -80,8 +80,21 @@ def main():
         with tempfile.TemporaryDirectory() as directory:
             app = exported_app(args.archive, pathlib.Path(directory))
             check_signature(app, args.team, args.bundle)
+            if args.bundle:
+                for product, identifier in embedded_products(app, args.bundle):
+                    check_signature(product, args.team, identifier)
     except (ValueError, OSError, KeyError, plistlib.InvalidFileException) as error:
         parser.exit(1, f"App Store provisioning validation failed: {error}\n")
+
+
+def embedded_products(app, bundle):
+    """Every PadBuddy companion needs its own distribution profile."""
+    contents = app / "Contents" if (app / "Contents").is_dir() else app
+    widget = single_product((contents / "PlugIns").glob("*.appex"))
+    yield widget, f"{bundle}.RecentPadsWidget"
+    if contents == app:
+        watch = single_product((app / "Watch").glob("*.app"))
+        yield watch, f"{bundle}.watchkitapp"
 
 
 def check_signature(app, team, expected_bundle):

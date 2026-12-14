@@ -86,6 +86,25 @@ class ExportTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validator.exported_app(self.output, self.root)
 
+    def test_macos_widget_profile_required(self):
+        widget = self.output / "Contents/PlugIns/Widget.appex"
+        widget.mkdir(parents=True)
+        self.assertEqual(list(validator.embedded_products(self.output, "app")), [
+            (widget, "app.RecentPadsWidget"),
+        ])
+
+    def test_ios_needs_widget_and_watch_profiles(self):
+        widget = self.output / "PlugIns/Widget.appex"
+        watch = self.output / "Watch/Companion.app"
+        widget.mkdir(parents=True)
+        with self.assertRaises(ValueError):
+            list(validator.embedded_products(self.output, "app"))
+        watch.mkdir(parents=True)
+        self.assertEqual(list(validator.embedded_products(self.output, "app")), [
+            (widget, "app.RecentPadsWidget"),
+            (watch, "app.watchkitapp"),
+        ])
+
     @unittest.skipUnless(shutil.which("ditto"), "requires macOS archive tools")
     def test_ipa_ignores_nested_apps(self):
         with zipfile.ZipFile(self.output / "Test.ipa", "w") as archive:
