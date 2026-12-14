@@ -650,7 +650,7 @@ jobs:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     needs: swift-lint
     runs-on: xcode-27
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -665,19 +665,24 @@ jobs:
             echo "::error::No available Apple Vision Pro simulator was found."
             exit 1
           }
-          # Let xcodebuild boot the simulator after compilation. Running the
-          # visionOS desktop during the build exhausts the hosted runner.
           echo "VISION_SIMULATOR_ID=$simulator_id" >> "$GITHUB_ENV"
+
+      # A single test action can boot the simulator while Swift is compiling.
+      # Build for a generic destination first to avoid that memory pressure.
+      - name: Build spatial smoke tests
+        run: |
+          scripts/run-xcodebuild.sh VisionBuild.log build-for-testing \
+            -quiet -project PadBuddy.xcodeproj -scheme PadBuddy \
+            -testPlan VisionSmoke -onlyUsePackageVersionsFromResolvedFile \
+            -destination 'generic/platform=visionOS Simulator' \
+            -derivedDataPath DerivedData-vision
 
       - name: Run targeted spatial smoke
         run: |
-          set -o pipefail
-          scripts/run-xcodebuild.sh VisionSmoke.log test \
-            -quiet \
-            -showBuildTimingSummary \
-            -project PadBuddy.xcodeproj \
-            -scheme PadBuddy \
-            -testPlan VisionSmoke \
+          scripts/run-xcodebuild.sh VisionSmoke.log test-without-building \
+            -quiet -project PadBuddy.xcodeproj -scheme PadBuddy \
+            -testPlan VisionSmoke -onlyUsePackageVersionsFromResolvedFile \
+            -derivedDataPath DerivedData-vision \
             -destination "platform=visionOS Simulator,id=${VISION_SIMULATOR_ID}" \
             -resultBundlePath VisionSmoke.xcresult \
             -retry-tests-on-failure \
@@ -696,6 +701,7 @@ jobs:
           path: |
             VisionSmoke.xcresult
             VisionSmoke.log
+            VisionBuild.log
           if-no-files-found: warn
           retention-days: 14
 
