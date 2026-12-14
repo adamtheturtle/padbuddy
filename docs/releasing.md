@@ -59,5 +59,6 @@ Delete the bad release from `coderpad-macos-releases` so no one downloads it.
 
 - `.github/workflows/release.yml` — the pipeline (build → sign → notarize → appcast → publish).
 - `scripts/package-and-notarize.sh` — Developer-ID signing (incl. nested Sparkle code), entitlement-variable expansion, DMG packaging, notarization + stapling.
-- `scripts/generate-appcast.sh` — the signed Sparkle appcast. Before replacing the feed, the script verifies the public download URL, archive length and signature against the built app’s public key.
+- `scripts/generate-appcast.sh` — the signed Sparkle appcast.
+  Before replacing the feed, the script verifies the public download URL, archive length and signature against the built app’s public key.
 - One-time setup and the public-repo rationale: [sparkle-setup.md](sparkle-setup.md).

@@ -47,13 +47,6 @@ mkdir -p "$result_root"
 prune_result_bundles "$(dirname "$result_root")" "${PREFLIGHT_KEEP_RESULTS:-5}"
 cd "$repo_root"
 
-echo "==> Resolving pinned Swift packages"
-xcodebuild -resolvePackageDependencies \
-  -quiet \
-  -project PadBuddy.xcodeproj \
-  -scheme PadBuddy \
-  -onlyUsePackageVersionsFromResolvedFile
-
 echo "==> Running SwiftLint"
 swiftlint lint --strict --quiet
 
@@ -63,27 +56,15 @@ swiftformat . --lint
 echo "==> Checking appcast input and resolved tooling validation"
 scripts/test-generate-appcast-validation.sh
 
-echo "==> Building the macOS app"
-scripts/run-xcodebuild.sh "$result_root/Build.log" build \
-  -quiet \
-  -showBuildTimingSummary \
-  -project PadBuddy.xcodeproj \
-  -scheme PadBuddy \
-  -configuration Debug \
-  -destination "platform=macOS,arch=$architecture" \
-  -derivedDataPath "$derived_data" \
-  -resultBundlePath "$result_root/Build.xcresult" \
-  -onlyUsePackageVersionsFromResolvedFile \
-  CODE_SIGN_IDENTITY="-" \
-  CODE_SIGNING_REQUIRED=NO \
-  CODE_SIGNING_ALLOWED=NO
-
-echo "==> Running the Fast test plan"
+# The Fast plan builds the host app and resolves the pinned graph in the
+# same DerivedData directory. Avoid two extra Xcode project loads.
+echo "==> Building the macOS app and running the Fast test plan"
 scripts/run-xcodebuild.sh "$result_root/FastTests.log" test \
   -quiet \
   -showBuildTimingSummary \
   -project PadBuddy.xcodeproj \
   -scheme PadBuddy \
+  -configuration Debug \
   -testPlan Fast \
   -destination "platform=macOS,arch=$architecture" \
   -derivedDataPath "$derived_data" \
