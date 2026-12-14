@@ -80,6 +80,13 @@ if "$xcodebuild_bin" "$@" > "$log_path" 2>&1; then
         | sort -n | tail -1 || true)"
       executed="${executed:-0}"
     fi
+    if (( executed == 0 )) && [[ -d "$result_bundle" ]] && command -v jq >/dev/null 2>&1; then
+      # Quiet XCTest runs may emit neither per-case lines nor a text summary.
+      # Count completed tests in the result bundle, excluding skipped cases.
+      executed="$(xcrun xcresulttool get test-results summary --path "$result_bundle" 2>/dev/null \
+        | jq -er '(.totalTestCount - (.skippedTests // 0)) | select(. > 0)' 2>/dev/null || true)"
+      executed="${executed:-0}"
+    fi
     if (( executed == 0 )); then
       echo "error: xcodebuild reported success but ran no tests; full log: $log_path" >&2
       echo "       check the -only-testing selectors and test plan, or set" >&2

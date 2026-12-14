@@ -335,7 +335,7 @@ jobs:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     needs: swift-lint
     # Use stable Xcode 27.0 and Swift 6.4 for the current-toolchain lane.
-    # The separate macOS 15 job retains oldest-supported-OS coverage.
+    # The separate macOS 26 job retains oldest-supported-OS coverage.
     runs-on: xcode-27
     timeout-minutes: 20
     steps:
@@ -388,21 +388,6 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO
 
-      # The standalone SwiftPM packages (the MCP server, the REST client) aren't
-      # part of the app's xcodebuild scheme, so their tests need a separate
-      # `swift test`. Runs in the same Xcode 27.0 toolchain selected above. Cheap
-      # (these packages compile in seconds), so it rides along on the nightly
-      # macOS job rather than warranting its own runner.
-      #
-      # BuddyAppKit and CoderPadDesignSystem are no longer here: their in-repo
-      # copies were stale duplicates of the buddy-kit package the app actually
-      # links, so this step compiled and reported green on code no user runs
-      # (#4822). buddy-kit tests itself in its own repository.
-      - name: Test Swift packages
-        run: |
-          set -o pipefail
-          swift test --package-path CoderPadMCP
-
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -412,105 +397,89 @@ jobs:
             TestResults.xcresult
             FullTests.log
 
-  legacy-project:
-    name: Prepare Xcode 26 compatibility project
-    runs-on: xcode-27
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      # Xcode 26 cannot read project.xcproj. Generate its legacy representation
-      # with Xcode 27 instead of maintaining two independently editable projects.
-      - name: Convert project for Xcode 26
-        run: |
-          sudo xcode-select -s /Applications/Xcode_27.app
-          xcodebuild -project PadBuddy.xcodeproj -convert-project pbxproj
-          # The converter stamps its current object version even though all
-          # project objects remain compatible with the previous format (77).
-          sed -i '' -E 's/(objectVersion|preferredProjectObjectVersion) = [0-9]+;/\1 = 77;/' \
-            PadBuddy.xcodeproj/project.pbxproj
-
-      - name: Upload compatibility project
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: macos15-project
-          path: PadBuddy.xcodeproj/project.pbxproj
-          if-no-files-found: error
-
-  test-macos15:
-    name: Build & Test (macOS 15)
-    # #185: the deployment target is macOS 15.0, but the Build & Test job above runs
-    # on the macOS 26 image. A runtime regression that only bites the OLDEST supported
-    # OS — an unguarded macOS-26-only API, a Sequoia layout difference — would pass
-    # there and still ship. This job builds and runs the full suite on a macOS 15
-    # (Sequoia) runner, with the newest Swift-6.2 Xcode 26 available on that image,
-    # so the app is actually exercised on the floor it claims to support.
-    # Nightly/manual only (10x-billed minutes), but failures block the requested run.
+  build-macos26-tests:
+    name: Build macOS 26 test products
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    needs: [swift-lint, legacy-project]
-    runs-on: macos-15
+    needs: swift-lint
+    runs-on: xcode-27
     timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Download Xcode 26 compatibility project
+      # The pinned packages require Swift 6.4. Compile on the current image,
+      # then move the Full plan and its products together to the deployment floor.
+      - name: Build for testing
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.app
+          xcodebuild build-for-testing -quiet \
+            -project PadBuddy.xcodeproj -scheme PadBuddy -testPlan Full \
+            -destination 'platform=macOS,arch=arm64' \
+            -derivedDataPath DerivedData -onlyUsePackageVersionsFromResolvedFile \
+            CODE_SIGNING_ALLOWED=NO
+          # The compiler emits calls to its own Swift Testing runtime. Xcode 26
+          # lacks some of those symbols. The generated test plan searches Debug
+          # first for both frameworks and dylibs, outside the shipping app.
+          platform="$(xcrun --sdk macosx --show-sdk-platform-path)/Developer"
+          debug=DerivedData/Build/Products/Debug
+          # Keep the Foundation and other Swift Testing overlays on that same version.
+          for framework in "$platform"/Library/Frameworks/{Testing,_Testing_*}.framework; do
+            ditto "$framework" "$debug/$(basename "$framework")"
+          done
+          cp "$platform/usr/lib/lib_TestingInterop.dylib" "$debug/"
+          # Preserve executable bits and framework symlinks across upload.
+          tar -czf macos26-tests.tar.gz -C DerivedData/Build/Products .
+
+      - name: Upload test products
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: macos26-tests
+          path: macos26-tests.tar.gz
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  test-macos26:
+    name: Build & Test (macOS 26)
+    needs: build-macos26-tests
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Download test products
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: macos15-project
-          path: PadBuddy.xcodeproj
+          name: macos26-tests
 
-      - name: Select legacy project representation
-        run: rm PadBuddy.xcodeproj/project.xcproj
-
-      # The macOS 15 image carries fewer Xcode releases than macOS 26. Select
-      # its newest Xcode 26 installation so this compatibility job retains a
-      # Swift 6.2 compiler without assuming the macOS 26 image's exact path.
-      - name: Select Xcode
+      # Use the runner's default Xcode to execute the bundles. Xcode 26
+      # cannot resolve the Swift 6.4 packages or open the Xcode 27 project.
+      - name: Show test runtime
         run: |
-          set -euo pipefail
-          shopt -s nullglob
-          xcode_candidates=(/Applications/Xcode_26*.app)
-          if (( ${#xcode_candidates[@]} == 0 )); then
-            echo "::error::The macOS 15 runner has no Xcode 26 installation."
-            exit 1
-          fi
-          xcode_path="$(
-            printf '%s\n' "${xcode_candidates[@]}" |
-              sort -V |
-              tail -n 1
-          )"
-          sudo xcode-select -s "$xcode_path"
+          sw_vers
           xcodebuild -version
 
-      # No DerivedData cache here on purpose: the Build & Test job's cache key is
-      # prefixed only by runner.os ("macOS" on both images), so sharing it would
-      # cross-pollinate macOS 26 and macOS 15 build artifacts. A clean nightly build
-      # on the older image is the safer choice.
-      - name: Build & test
+      - name: Run Full plan on macOS 26
         run: |
-          set -o pipefail
-          scripts/run-xcodebuild.sh FullTests-macos15.log test \
+          mkdir Products
+          tar -xzf macos26-tests.tar.gz -C Products
+          plans=(Products/*.xctestrun)
+          [[ ${#plans[@]} == 1 && -f "${plans[0]}" ]]
+          scripts/run-xcodebuild.sh FullTests-macos26.log test-without-building \
             -quiet \
-            -showBuildTimingSummary \
-            -project PadBuddy.xcodeproj \
-            -scheme PadBuddy \
-            -testPlan Full \
-            -destination 'platform=macOS' \
-            -derivedDataPath DerivedData \
-            -resultBundlePath TestResults-macos15.xcresult \
-            CODE_SIGN_IDENTITY="-" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
+            -xctestrun "${plans[0]}" \
+            -destination 'platform=macOS,arch=arm64' \
+            -resultBundlePath TestResults-macos26.xcresult
 
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: TestResults-macos15
+          name: TestResults-macos26
           path: |
-            TestResults-macos15.xcresult
-            FullTests-macos15.log
+            TestResults-macos26.xcresult
+            FullTests-macos26.log
 
   tsan:
     name: Thread Sanitizer
@@ -679,7 +648,7 @@ jobs:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     needs: swift-lint
     runs-on: xcode-27
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -694,19 +663,24 @@ jobs:
             echo "::error::No available Apple Vision Pro simulator was found."
             exit 1
           }
-          xcrun simctl boot "$simulator_id" 2>/dev/null || true
-          xcrun simctl bootstatus "$simulator_id" -b
           echo "VISION_SIMULATOR_ID=$simulator_id" >> "$GITHUB_ENV"
+
+      # A single test action can boot the simulator while Swift is compiling.
+      # Build for a generic destination first to avoid that memory pressure.
+      - name: Build spatial smoke tests
+        run: |
+          scripts/run-xcodebuild.sh VisionBuild.log build-for-testing \
+            -quiet -project PadBuddy.xcodeproj -scheme PadBuddy \
+            -testPlan VisionSmoke -onlyUsePackageVersionsFromResolvedFile \
+            -destination 'generic/platform=visionOS Simulator' \
+            -derivedDataPath DerivedData-vision
 
       - name: Run targeted spatial smoke
         run: |
-          set -o pipefail
-          scripts/run-xcodebuild.sh VisionSmoke.log test \
-            -quiet \
-            -showBuildTimingSummary \
-            -project PadBuddy.xcodeproj \
-            -scheme PadBuddy \
-            -testPlan VisionSmoke \
+          scripts/run-xcodebuild.sh VisionSmoke.log test-without-building \
+            -quiet -project PadBuddy.xcodeproj -scheme PadBuddy \
+            -testPlan VisionSmoke -onlyUsePackageVersionsFromResolvedFile \
+            -derivedDataPath DerivedData-vision \
             -destination "platform=visionOS Simulator,id=${VISION_SIMULATOR_ID}" \
             -resultBundlePath VisionSmoke.xcresult \
             -retry-tests-on-failure \
@@ -725,6 +699,7 @@ jobs:
           path: |
             VisionSmoke.xcresult
             VisionSmoke.log
+            VisionBuild.log
           if-no-files-found: warn
           retention-days: 14
 

@@ -371,12 +371,18 @@ import XCTest
         func testLaunchPerformance() throws {
             try XCTSkipUnless(ProcessInfo.processInfo.environment["RUN_LAUNCH_PERF_TESTS"] != nil,
                               "Set RUN_LAUNCH_PERF_TESTS to run launch-performance metrics.")
+            let app = XCUIApplication()
+            // Measure a clean first launch. The companion 100-pad test measures
+            // account setup and loading data separately.
+            app.launchArguments = [
+                "-ApplePersistenceIgnoreState", "YES", "-uiTestingWindowSize", "1440x900",
+                "-uiTesting", "-uiTestingNoAccounts"
+            ]
             measure(metrics: [XCTApplicationLaunchMetric()]) {
-                let app = XCUIApplication()
-                app.launchArguments = ["-uiTesting", "-uiTestingSection", "pads"]
                 app.launch()
-                app.showPadBuddyMainWindow()
             }
+            app.showPadBuddyMainWindow()
+            XCTAssertTrue(app.buttons["Add CoderPad Account"].firstMatch.waitForExistence(timeout: 10))
         }
     }
 #endif

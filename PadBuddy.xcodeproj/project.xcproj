@@ -24,7 +24,7 @@
       "kind": "remote",
       "repository": "https://github.com/kean/Nuke.git",
       "version": {
-        "up-to-next-major-version": "13.0.6",
+        "up-to-next-major-version": "14.0.0",
       },
     }, {
       "kind": "remote",
@@ -36,7 +36,7 @@
       "kind": "remote",
       "repository": "https://github.com/sparkle-project/Sparkle",
       "version": {
-        "up-to-next-major-version": "2.10.1",
+        "up-to-next-major-version": "2.11.0",
       },
     }, {
       "kind": "remote",
@@ -48,13 +48,13 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/buddy-kit",
       "version": {
-        "version": "0.19.1",
+        "version": "0.19.2",
       },
     }, {
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/FastList",
       "version": {
-        "version": "0.10.1",
+        "version": "0.10.2",
       },
     }, {
       "kind": "remote",
@@ -66,7 +66,7 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/CommandPaletteKit",
       "version": {
-        "version": "0.3.0",
+        "version": "0.3.1",
       },
     }, {
       "kind": "remote",
@@ -78,19 +78,19 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/CoderPadKit.git",
       "version": {
-        "version": "0.7.2",
+        "version": "0.7.3",
       },
     }, {
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/MCPKit/",
       "version": {
-        "version": "0.5.1",
+        "version": "0.6.0",
       },
     }, {
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/MacPullToRefresh",
       "version": {
-        "version": "0.6.0",
+        "version": "0.6.1",
       },
     }, {
       "kind": "remote",
@@ -102,7 +102,7 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/PrintableView",
       "version": {
-        "up-to-next-major-version": "0.5.1",
+        "up-to-next-major-version": "0.5.2",
       },
     }, {
       "kind": "remote",
