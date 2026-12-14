@@ -73,19 +73,21 @@ if "$xcodebuild_bin" "$@" > "$log_path" 2>&1; then
     fi
   fi
   if [[ "$is_test_action" == "1" && "${RUN_XCODEBUILD_ALLOW_ZERO_TESTS:-0}" != "1" ]]; then
-    executed="$(grep -cE "Test case '.*' (passed|failed) on " "$log_path" || true)"
-    if [[ "$executed" == "0" ]]; then
-      # XCTest's own summary, for runs whose per-case lines are not in the log.
-      executed="$(grep -Eo 'Executed [0-9]+ test' "$log_path" | grep -Eo '[0-9]+' \
-        | sort -n | tail -1 || true)"
-      executed="${executed:-0}"
-    fi
-    if (( executed == 0 )) && [[ -d "$result_bundle" ]] && command -v jq >/dev/null 2>&1; then
-      # Quiet XCTest runs may emit neither per-case lines nor a text summary.
-      # Count completed tests in the result bundle, excluding skipped cases.
+    # Parameterized Swift tests can print several events per test. Prefer the
+    # bundle's count even for verbose runs. An explicit zero must stay zero.
+    executed=""
+    if [[ -d "$result_bundle" ]] && command -v jq >/dev/null 2>&1; then
       executed="$(xcrun xcresulttool get test-results summary --path "$result_bundle" 2>/dev/null \
-        | jq -er '(.totalTestCount - (.skippedTests // 0)) | select(. > 0)' 2>/dev/null || true)"
-      executed="${executed:-0}"
+        | jq -er 'select(.totalTestCount | type == "number") | .totalTestCount - (.skippedTests // 0)' 2>/dev/null || true)"
+    fi
+    if [[ -z "$executed" ]]; then
+      executed="$(grep -cE "Test case '.*' (passed|failed) on " "$log_path" || true)"
+      if [[ "$executed" == "0" ]]; then
+        # XCTest's own summary, for runs whose per-case lines are not in the log.
+        executed="$(grep -Eo 'Executed [0-9]+ test' "$log_path" | grep -Eo '[0-9]+' \
+          | sort -n | tail -1 || true)"
+        executed="${executed:-0}"
+      fi
     fi
     if (( executed == 0 )); then
       echo "error: xcodebuild reported success but ran no tests; full log: $log_path" >&2

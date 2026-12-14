@@ -43,10 +43,11 @@ The signing certificate, notarization credentials, the Sparkle EdDSA key, and th
 
 ## Verify a release
 
-- The release on `coderpad-macos-releases` is marked **Latest** (not pre-release) with both `coderpad-<tag>.dmg` and `appcast.xml` attached.
+- The release on `coderpad-macos-releases` is marked **Latest** (not pre-release) with both `padbuddy-<tag>.dmg` and `appcast.xml` attached.
 - The feed resolves over plain HTTPS, **unauthenticated**: `curl -sSL https://github.com/adamtheturtle/coderpad-macos-releases/releases/latest/download/appcast.xml` should return the appcast with the right `sparkle:version`.
 - **The DMG actually launches.**
-  Notarization does *not* catch every launch problem (e.g. provisioning-profile-required entitlements, unexpanded entitlement variables), so download it and confirm it opens on a real Mac — `open` returns 0, no "can't be opened".
+  Packaging launches the mounted app in isolated demo mode and waits for it to finish launching.
+  After publication, download the DMG and confirm the app opens on a real Mac.
   This is the step that caught the v0.1.x launch bug.
 
 ## Fixing a bad release
@@ -58,5 +59,6 @@ Delete the bad release from `coderpad-macos-releases` so no one downloads it.
 
 - `.github/workflows/release.yml` — the pipeline (build → sign → notarize → appcast → publish).
 - `scripts/package-and-notarize.sh` — Developer-ID signing (incl. nested Sparkle code), entitlement-variable expansion, DMG packaging, notarization + stapling.
-- `scripts/generate-appcast.sh` — the signed Sparkle appcast (enclosure URLs point at the public repo via `RELEASES_REPOSITORY`).
+- `scripts/generate-appcast.sh` — the signed Sparkle appcast.
+  Before replacing the feed, the script verifies the public download URL, archive length and signature against the built app’s public key.
 - One-time setup and the public-repo rationale: [sparkle-setup.md](sparkle-setup.md).

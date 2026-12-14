@@ -326,79 +326,8 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-  test:
-    name: Build & Test
-    # The full macOS build+test is expensive (10x-billed minutes), so it stays
-    # nightly/manual only — push and pull_request events skip it and rely on the
-    # swift-lint gate above. `needs` makes it wait for the style gate so a
-    # nightly run fails fast on style before paying for the compile.
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    needs: swift-lint
-    # Use stable Xcode 27.0 and Swift 6.4 for the current-toolchain lane.
-    # The separate macOS 26 job retains oldest-supported-OS coverage.
-    runs-on: xcode-27
-    timeout-minutes: 20
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      # Pin an explicit Xcode rather than the image default, which drifts as
-      # Apple ships updates. 27.0 is the stable compiler on the xcode-27 image.
-      - name: Select Xcode
-        run: |
-          sudo xcode-select -s /Applications/Xcode_27.app
-          xcodebuild -version
-
-      - name: Show available SDKs
-        run: xcodebuild -showsdks
-
-      # Cache DerivedData (build intermediates, module cache) to speed up
-      # incremental builds. Keyed on the project + sources so a same-commit
-      # re-run gets a legitimately warm tree.
-      #
-      # NO restore-keys prefix fallback (#478): the fallback restored a partial
-      # DerivedData from a DIFFERENT commit, and building the test target on top
-      # of those stale explicit-module artifacts broke `@testable import
-      # CoderPad` resolution ("Unable to resolve module dependency: 'CoderPad'").
-      # A clean build (the case when the exact key misses) resolves it fine — so
-      # we only ever restore an exact-source-match cache, never a cross-commit
-      # one. Builds are nightly/manual, so the occasional clean build is cheap
-      # insurance against a flaky stale cache.
-      - name: Cache DerivedData
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: DerivedData
-          key: deriveddata-${{ runner.os }}-${{ hashFiles('PadBuddy.xcodeproj/project.xcproj', '**/*.swift') }}
-
-      # The shared scheme defaults to the Fast plan (unit + render only) for quick
-      # local iteration; CI runs the Full plan so it keeps the UI-test coverage.
-      - name: Build & test
-        run: |
-          set -o pipefail
-          scripts/run-xcodebuild.sh FullTests.log test \
-            -quiet \
-            -showBuildTimingSummary \
-            -project PadBuddy.xcodeproj \
-            -scheme PadBuddy \
-            -testPlan Full \
-            -destination 'platform=macOS' \
-            -derivedDataPath DerivedData \
-            -resultBundlePath TestResults.xcresult \
-            CODE_SIGN_IDENTITY="-" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
-
-      - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: TestResults
-          path: |
-            TestResults.xcresult
-            FullTests.log
-
-  build-macos26-tests:
-    name: Build macOS 26 test products
+  build-full-tests:
+    name: Build Full test products
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     needs: swift-lint
     runs-on: xcode-27
@@ -408,7 +337,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # The pinned packages require Swift 6.4. Compile on the current image,
-      # then move the Full plan and its products together to the deployment floor.
+      # then run the same binaries on both supported test images.
       - name: Build for testing
         run: |
           sudo xcode-select -s /Applications/Xcode_27.app
@@ -428,58 +357,71 @@ jobs:
           done
           cp "$platform/usr/lib/lib_TestingInterop.dylib" "$debug/"
           # Preserve executable bits and framework symlinks across upload.
-          tar -czf macos26-tests.tar.gz -C DerivedData/Build/Products .
+          tar -czf full-test-products.tar.gz -C DerivedData/Build/Products .
 
       - name: Upload test products
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: macos26-tests
-          path: macos26-tests.tar.gz
+          name: full-test-products
+          path: full-test-products.tar.gz
           compression-level: 0
           retention-days: 1
           if-no-files-found: error
 
-  test-macos26:
-    name: Build & Test (macOS 26)
-    needs: build-macos26-tests
-    runs-on: macos-26
+  # Both check names are required by the branch rules. Keep them static
+  # so GitHub reports each skipped job on PRs before expanding any matrix.
+  test:
+    name: Build & Test
+    needs: build-full-tests
+    runs-on: xcode-27
     timeout-minutes: 25
-    steps:
+    steps: &run-full-tests
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Download test products
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: macos26-tests
+          name: full-test-products
 
-      # Use the runner's default Xcode to execute the bundles. Xcode 26
-      # cannot resolve the Swift 6.4 packages or open the Xcode 27 project.
+      # Use the build toolchain on the current image and the native test
+      # runner on the minimum OS, which cannot open the Xcode 27 project.
+      - name: Select Xcode 27
+        if: github.job == 'test'
+        run: sudo xcode-select -s /Applications/Xcode_27.app
+
       - name: Show test runtime
         run: |
           sw_vers
           xcodebuild -version
 
-      - name: Run Full plan on macOS 26
+      - name: Run Full plan
         run: |
           mkdir Products
-          tar -xzf macos26-tests.tar.gz -C Products
+          tar -xzf full-test-products.tar.gz -C Products
           plans=(Products/*.xctestrun)
           [[ ${#plans[@]} == 1 && -f "${plans[0]}" ]]
-          scripts/run-xcodebuild.sh FullTests-macos26.log test-without-building \
+          scripts/run-xcodebuild.sh FullTests.log test-without-building \
             -quiet \
             -xctestrun "${plans[0]}" \
             -destination 'platform=macOS,arch=arm64' \
-            -resultBundlePath TestResults-macos26.xcresult
+            -resultBundlePath TestResults.xcresult
 
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: TestResults-macos26
+          name: TestResults-${{ github.job }}
           path: |
-            TestResults-macos26.xcresult
-            FullTests-macos26.log
+            TestResults.xcresult
+            FullTests.log
+
+  test-macos26:
+    name: Build & Test (macOS 26)
+    needs: build-full-tests
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps: *run-full-tests
 
   tsan:
     name: Thread Sanitizer

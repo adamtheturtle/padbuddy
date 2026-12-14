@@ -91,10 +91,25 @@ ASC_KEY_DIR=""
 NOTARY_ARCHIVE=""
 MOUNT_POINT=""
 MOUNTED=0
+
+# Gatekeeper can keep the app open briefly after the demo instance exits.
+detach_image() {
+  local delay
+  for delay in 1 2 4 8 16; do
+    if hdiutil detach "$MOUNT_POINT" -quiet; then
+      MOUNTED=0
+      return 0
+    fi
+    sleep "$delay"
+  done
+  hdiutil detach "$MOUNT_POINT" -quiet || return 1
+  MOUNTED=0
+}
+
 cleanup() {
   local paths=()
   if (( MOUNTED )); then
-    hdiutil detach "$MOUNT_POINT" -quiet || true
+    detach_image || echo "Could not detach $MOUNT_POINT" >&2
   fi
   # A DMG that was created but not notarized, stapled, and assessed is not a shippable
   # artifact, and leaving one at the requested path let a failed run be mistaken for a
@@ -107,7 +122,9 @@ cleanup() {
   [ -n "$STAGING" ] && paths+=("$STAGING")
   [ -n "$ASC_KEY_DIR" ] && paths+=("$ASC_KEY_DIR")
   [ -n "$NOTARY_ARCHIVE" ] && paths+=("$NOTARY_ARCHIVE")
-  [ -n "$MOUNT_POINT" ] && paths+=("$MOUNT_POINT")
+  if (( ! MOUNTED )) && [ -n "$MOUNT_POINT" ]; then
+    rmdir "$MOUNT_POINT" || true
+  fi
   (( ${#paths[@]} == 0 )) || rm -rf -- "${paths[@]}"
 }
 DMG_COMPLETE=0
@@ -301,6 +318,7 @@ xcrun stapler staple "$DMG"
 
 echo "==> Validating"
 xcrun stapler validate "$DMG"
+codesign --verify --strict --verbose=2 "$DMG"
 # Gatekeeper assessment as an end user would experience it on first open.
 spctl --assess --type open --context context:primary-signature --verbose=2 "$DMG"
 
@@ -312,8 +330,9 @@ PACKAGED_APP="$MOUNT_POINT/$APP_NAME.app"
 [ -d "$PACKAGED_APP" ] || die "packaged app not found at $PACKAGED_APP"
 codesign --verify --deep --strict --verbose=2 "$PACKAGED_APP"
 spctl --assess --type execute --verbose=2 "$PACKAGED_APP"
-hdiutil detach "$MOUNT_POINT" -quiet
-MOUNTED=0
+unset ASC_KEY ASC_KEY_ID ASC_ISSUER_ID
+swift "$SCRIPT_DIR/check-dmg-launch.swift" "$PACKAGED_APP"
+detach_image
 rmdir "$MOUNT_POINT"
 MOUNT_POINT=""
 
