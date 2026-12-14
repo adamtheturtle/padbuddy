@@ -90,7 +90,7 @@ class ExportTests(unittest.TestCase):
         widget = self.output / "Contents/PlugIns/Widget.appex"
         widget.mkdir(parents=True)
         self.assertEqual(list(validator.embedded_products(self.output, "app")), [
-            (widget, "app.RecentPadsWidget"),
+            validator._EmbeddedProduct(widget, "app.RecentPadsWidget"),
         ])
 
     def test_ios_needs_widget_and_watch_profiles(self):
@@ -101,8 +101,8 @@ class ExportTests(unittest.TestCase):
             list(validator.embedded_products(self.output, "app"))
         watch.mkdir(parents=True)
         self.assertEqual(list(validator.embedded_products(self.output, "app")), [
-            (widget, "app.RecentPadsWidget"),
-            (watch, "app.watchkitapp"),
+            validator._EmbeddedProduct(widget, "app.RecentPadsWidget"),
+            validator._EmbeddedProduct(watch, "app.watchkitapp"),
         ])
 
     @unittest.skipUnless(shutil.which("ditto"), "requires macOS archive tools")

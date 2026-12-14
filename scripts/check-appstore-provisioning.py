@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Validate a signed App Store archive without accessing signing credentials."""
 import argparse
+import dataclasses
 import datetime
 import pathlib
 import plistlib
@@ -81,20 +82,26 @@ def main():
             app = exported_app(args.archive, pathlib.Path(directory))
             check_signature(app, args.team, args.bundle)
             if args.bundle:
-                for product, identifier in embedded_products(app, args.bundle):
-                    check_signature(product, args.team, identifier)
+                for product in embedded_products(app, args.bundle):
+                    check_signature(product.path, args.team, product.identifier)
     except (ValueError, OSError, KeyError, plistlib.InvalidFileException) as error:
         parser.exit(1, f"App Store provisioning validation failed: {error}\n")
+
+
+@dataclasses.dataclass(frozen=True)
+class _EmbeddedProduct:
+    path: pathlib.Path
+    identifier: str
 
 
 def embedded_products(app, bundle):
     """Every PadBuddy companion needs its own distribution profile."""
     contents = app / "Contents" if (app / "Contents").is_dir() else app
     widget = single_product((contents / "PlugIns").glob("*.appex"))
-    yield widget, f"{bundle}.RecentPadsWidget"
+    yield _EmbeddedProduct(widget, f"{bundle}.RecentPadsWidget")
     if contents == app:
         watch = single_product((app / "Watch").glob("*.app"))
-        yield watch, f"{bundle}.watchkitapp"
+        yield _EmbeddedProduct(watch, f"{bundle}.watchkitapp")
 
 
 def check_signature(app, team, expected_bundle):
