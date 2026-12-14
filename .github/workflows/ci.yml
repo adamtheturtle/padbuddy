@@ -368,16 +368,14 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  full-tests:
-    name: Full tests (${{ matrix.runner }})
+  # Both check names are required by the branch rules. Keep them static
+  # so GitHub reports each skipped job on PRs before expanding any matrix.
+  test:
+    name: Build & Test
     needs: build-full-tests
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [xcode-27, macos-26]
-    runs-on: ${{ matrix.runner }}
+    runs-on: xcode-27
     timeout-minutes: 25
-    steps:
+    steps: &run-full-tests
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -389,7 +387,7 @@ jobs:
       # Use the build toolchain on the current image and the native test
       # runner on the minimum OS, which cannot open the Xcode 27 project.
       - name: Select Xcode 27
-        if: matrix.runner == 'xcode-27'
+        if: github.job == 'test'
         run: sudo xcode-select -s /Applications/Xcode_27.app
 
       - name: Show test runtime
@@ -413,10 +411,17 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: TestResults-${{ matrix.runner }}
+          name: TestResults-${{ github.job }}
           path: |
             TestResults.xcresult
             FullTests.log
+
+  test-macos26:
+    name: Build & Test (macOS 26)
+    needs: build-full-tests
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps: *run-full-tests
 
   tsan:
     name: Thread Sanitizer
