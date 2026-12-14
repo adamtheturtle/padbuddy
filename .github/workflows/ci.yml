@@ -288,7 +288,7 @@ jobs:
     # Keep pull requests protected by deterministic unit and render-policy tests
     # without paying for the UI tests in the Full nightly plan (#4156).
     if: github.event_name == 'pull_request'
-    needs: swift-lint
+    needs: build-full-tests
     runs-on: xcode-27
     timeout-minutes: 20
     steps:
@@ -301,22 +301,27 @@ jobs:
           xcodebuild -version
           scripts/check-xcode-version.sh
 
+      - name: Download test products
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: full-test-products
+
       - name: Run Fast test plan
         run: |
-          set -o pipefail
-          scripts/run-xcodebuild.sh FastTests.log test \
-            -quiet \
-            -showBuildTimingSummary \
-            -project PadBuddy.xcodeproj \
-            -scheme PadBuddy \
-            -testPlan Fast \
-            -destination 'platform=macOS' \
-            -derivedDataPath DerivedData-fast \
+          # Fail if the Fast plan stops being exactly Full minus the UI target.
+          jq -e -s '
+            map(del(.configurations[].id)) |
+            .[0] == (.[1] | .testTargets |= map(select(.target.name == "PadBuddyTests")))
+          ' Fast.xctestplan Full.xctestplan
+          mkdir Products
+          tar -xzf full-test-products.tar.gz -C Products
+          plans=(Products/*.xctestrun)
+          [[ ${#plans[@]} == 1 && -f "${plans[0]}" ]]
+          scripts/run-xcodebuild.sh FastTests.log test-without-building \
+            -quiet -xctestrun "${plans[0]}" -only-testing:PadBuddyTests \
+            -destination 'platform=macOS,arch=arm64' \
             -resultBundlePath FastTestResults.xcresult \
-            -parallel-testing-worker-count 2 \
-            CODE_SIGN_IDENTITY="-" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
+            -parallel-testing-worker-count 2
 
       - name: Upload failed Fast test results
         if: failure()
@@ -330,8 +335,7 @@ jobs:
           retention-days: 14
 
   build-full-tests:
-    name: Build Full test products
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    name: Dead code (Periphery)
     needs: swift-lint
     runs-on: xcode-27
     timeout-minutes: 25
@@ -348,7 +352,11 @@ jobs:
             -project PadBuddy.xcodeproj -scheme PadBuddy -testPlan Full \
             -destination 'platform=macOS,arch=arm64' \
             -derivedDataPath DerivedData -onlyUsePackageVersionsFromResolvedFile \
-            CODE_SIGNING_ALLOWED=NO
+            COMPILER_INDEX_STORE_ENABLE=YES CODE_SIGNING_ALLOWED=NO
+
+      - name: Package test products
+        if: github.event_name != 'push'
+        run: |
           # The compiler emits calls to its own Swift Testing runtime. Xcode 26
           # lacks some of those symbols. The generated test plan searches Debug
           # first for both frameworks and dylibs, outside the shipping app.
@@ -363,6 +371,7 @@ jobs:
           tar -czf full-test-products.tar.gz -C DerivedData/Build/Products .
 
       - name: Upload test products
+        if: github.event_name != 'push'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: full-test-products
@@ -371,10 +380,37 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+      - name: Install Periphery
+        env:
+          PERIPHERY_VERSION: 3.8.0
+          PERIPHERY_SHA256: 07d4e286e31dd79164df39097e0b59f533c94badbe18158464a455ea88a166d7
+        run: |
+          set -euo pipefail
+          curl -fsSL \
+            "https://github.com/peripheryapp/periphery/releases/download/${PERIPHERY_VERSION}/periphery-${PERIPHERY_VERSION}.zip" \
+            -o periphery.zip
+          echo "${PERIPHERY_SHA256}  periphery.zip" | shasum -a 256 -c -
+          mkdir -p "${RUNNER_TEMP}/periphery/bin"
+          unzip -q periphery.zip -d "${RUNNER_TEMP}/periphery/bin"
+          echo "${RUNNER_TEMP}/periphery/bin" >> "$GITHUB_PATH"
+
+      # Periphery's XcodeProj parser requires the legacy representation.
+      # Convert only this disposable checkout before parsing and indexing it.
+      - name: Convert project for Periphery
+        run: xcodebuild -project PadBuddy.xcodeproj -convert-project pbxproj
+
+      # Use only this job's fresh Full build, including both test targets.
+      - name: Scan for dead code
+        run: |
+          index="$PWD/DerivedData/Index.noindex/DataStore"
+          compgen -G "$index/v*/units/*.o-*" > /dev/null
+          periphery scan --index-store-path "$index" --format github-actions --relative-results
+
   # Both check names are required by the branch rules. Keep them static
   # so GitHub reports each skipped job on PRs before expanding any matrix.
   test:
     name: Build & Test
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     needs: build-full-tests
     runs-on: xcode-27
     timeout-minutes: 25
@@ -421,6 +457,7 @@ jobs:
 
   test-macos26:
     name: Build & Test (macOS 26)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     needs: build-full-tests
     runs-on: macos-26
     timeout-minutes: 25
@@ -476,55 +513,6 @@ jobs:
           path: |
             TSanResults.xcresult
             TSanTests.log
-
-  periphery:
-    name: Dead code (Periphery)
-    # Periphery needs a full index build, so keep it behind the cheap style gate.
-    # The checked-in baseline filters known runtime/platform false positives;
-    # any newly introduced dead code fails CI. Configuration lives in
-    # .periphery.yml.
-    needs: swift-lint
-    runs-on: xcode-27
-    timeout-minutes: 25
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      # Pin an explicit Xcode rather than the image default, which drifts as
-      # Apple ships updates. 27.0 matches the rest of the macOS jobs — Periphery
-      # indexes via the selected Xcode's SourceKit, so it runs after this step.
-      - name: Select Xcode
-        run: |
-          sudo xcode-select -s /Applications/Xcode_27.app
-          xcodebuild -version
-
-      - name: Install Periphery
-        env:
-          PERIPHERY_VERSION: 3.8.0
-          PERIPHERY_SHA256: 07d4e286e31dd79164df39097e0b59f533c94badbe18158464a455ea88a166d7
-        run: |
-          set -euo pipefail
-          curl -fsSL \
-            "https://github.com/peripheryapp/periphery/releases/download/${PERIPHERY_VERSION}/periphery-${PERIPHERY_VERSION}.zip" \
-            -o periphery.zip
-          echo "${PERIPHERY_SHA256}  periphery.zip" | shasum -a 256 -c -
-          mkdir -p "${RUNNER_TEMP}/periphery/bin"
-          unzip -q periphery.zip -d "${RUNNER_TEMP}/periphery/bin"
-          echo "${RUNNER_TEMP}/periphery/bin" >> "$GITHUB_PATH"
-
-      # Periphery's XcodeProj parser requires the legacy representation.
-      # Convert only this disposable checkout before parsing and indexing it.
-      - name: Convert project for Periphery
-        run: xcodebuild -project PadBuddy.xcodeproj -convert-project pbxproj
-
-      # Reads .periphery.yml. --clean-build forces a fresh index so a cached
-      # build can't hide or stale a finding. github-actions formatting surfaces
-      # each unused symbol as an inline annotation in the run.
-      - name: Scan for dead code
-        # --relative-results is required by current Periphery when the
-        # github-actions formatter is used (it emits repo-relative paths so the
-        # inline annotations resolve).
-        run: periphery scan --clean-build --format github-actions --relative-results
 
   release-build:
     name: Release build
