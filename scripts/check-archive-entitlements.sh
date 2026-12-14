@@ -95,7 +95,14 @@ if [[ "$platform" == "macos" ]]; then
   plugins="$app/Contents/PlugIns"
 else
   plugins="$app/PlugIns"
-  [[ -d "$app/Watch/PadBuddy Watch App.app" ]] || fail "iOS archive is missing its Watch companion"
+  watch="$app/Watch/PadBuddy Watch App.app"
+  [[ -d "$watch" ]] || fail "iOS archive is missing its Watch companion"
+  # App Store Connect rejects an otherwise valid archive without a compiled
+  # Watch icon and its primary icon metadata (ITMS-90391 and ITMS-90713).
+  [[ -s "$watch/Assets.car" ]] || fail "Watch companion is missing its asset catalog"
+  icon="$(plutil -extract CFBundleIcons.CFBundlePrimaryIcon.CFBundleIconName raw -o - "$watch/Info.plist")" \
+    || fail "Watch companion is missing its primary icon name"
+  [[ "$icon" == "AppIcon" ]] || fail "Unexpected Watch app icon: $icon"
 fi
 [[ -d "$plugins/RecentPadsWidgetExtension.appex" ]] \
   || fail "archived app does not contain RecentPadsWidgetExtension.appex"
