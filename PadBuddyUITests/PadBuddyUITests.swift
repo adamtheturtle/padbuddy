@@ -371,9 +371,13 @@ import XCTest
         func testLaunchPerformance() throws {
             try XCTSkipUnless(ProcessInfo.processInfo.environment["RUN_LAUNCH_PERF_TESTS"] != nil,
                               "Set RUN_LAUNCH_PERF_TESTS to run launch-performance metrics.")
+            let app = XCUIApplication()
+            // Each sample must start with a fresh window, even after a prior UI test.
+            app.launchArguments = [
+                "-ApplePersistenceIgnoreState", "YES", "-uiTestingWindowSize", "1440x900",
+                "-uiTesting", "-uiTestingSection", "pads"
+            ]
             measure(metrics: [XCTApplicationLaunchMetric()]) {
-                let app = XCUIApplication()
-                app.launchArguments = ["-uiTesting", "-uiTestingSection", "pads"]
                 app.launch()
                 app.showPadBuddyMainWindow()
             }
