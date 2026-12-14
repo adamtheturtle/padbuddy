@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/buddy-kit",
       "state" : {
-        "revision" : "b998a008030d32e1581613679d1f20f908b8724b",
-        "version" : "0.19.1"
+        "revision" : "0291ff79f84f3a7422eed75d394e34dcabef3762",
+        "version" : "0.19.2"
       }
     },
     {
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/CoderPadKit.git",
       "state" : {
-        "revision" : "4793d7417aa073250c66aad47d73fc6824f49faf",
-        "version" : "0.7.2"
+        "revision" : "d7417f49fde9478a9858a9495c4a8802983b411e",
+        "version" : "0.7.3"
       }
     },
     {
@@ -42,8 +42,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/CommandPaletteKit",
       "state" : {
-        "revision" : "cf93b66c6f557677c70f95eed40374fa99c8034a",
-        "version" : "0.3.0"
+        "revision" : "c9b9cf2294ccd58a43ba0ccf77fe4f313d0e0db7",
+        "version" : "0.3.1"
       }
     },
     {
@@ -60,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/FastList",
       "state" : {
-        "revision" : "fd4a11804a29b719f4681b8b9375d6cb87f98771",
-        "version" : "0.10.1"
+        "revision" : "ef713bd685c2b7dd197ad947e66c1c28acaf06d6",
+        "version" : "0.10.2"
       }
     },
     {
@@ -78,8 +78,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/MacPullToRefresh",
       "state" : {
-        "revision" : "cec027d2131f599c567393775421f1e84e2d2c57",
-        "version" : "0.6.0"
+        "revision" : "4809990e21b0587eeb82dd32098ffbcb2069f152",
+        "version" : "0.6.1"
       }
     },
     {
@@ -96,8 +96,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/MCPKit/",
       "state" : {
-        "revision" : "2829ab57a7d672facd80f390371a0820ef028102",
-        "version" : "0.5.1"
+        "revision" : "c038b066c9dbf9132e4433984e02b4912291f5c1",
+        "version" : "0.6.0"
       }
     },
     {
@@ -123,8 +123,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/PrintableView",
       "state" : {
-        "revision" : "f33166ef17dcfc2336841152fd29af1eb41e6af2",
-        "version" : "0.5.1"
+        "revision" : "c5701967bfae4629f5a3b915d15173bcf4738853",
+        "version" : "0.5.2"
       }
     },
     {
@@ -141,8 +141,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/sparkle-project/Sparkle",
       "state" : {
-        "revision" : "ab7d71291238df6e0492143b120c9b696a35f603",
-        "version" : "2.10.1"
+        "revision" : "bef2743ccad93e1c04e70c44cd80252d90d2637f",
+        "version" : "2.11.0"
       }
     },
     {

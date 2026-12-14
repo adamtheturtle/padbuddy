@@ -126,7 +126,7 @@ final class WhiteboardImageCache {
     nonisolated static func request(url: URL, maxPixelSize: Int, revalidating: Bool = false) -> ImageRequest {
         var request = ImageRequest(url: url)
         request.imageID = cacheKey(url: url)
-        request.thumbnail = .init(maxPixelSize: Float(maxPixelSize))
+        request.thumbnail = .init(maxPixelSize: CGFloat(maxPixelSize))
         if revalidating {
             // Skip Nuke's decoded cache while retaining URLSession's protocol cache,
             // which performs a conditional request when validators are available.
@@ -162,10 +162,6 @@ final class WhiteboardImageCache {
 
 private struct WhiteboardImageDecoder: ImageDecoding {
     let base: any ImageDecoding
-
-    var isAsynchronous: Bool {
-        base.isAsynchronous
-    }
 
     func decode(_ data: Data) throws -> ImageContainer {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
