@@ -57,7 +57,7 @@ class AnalyzerTests(unittest.TestCase):
         self.commit("initial")
         self.base = self.git("rev-parse", "HEAD").strip()
         self.env = os.environ.copy()
-        for name in ("SWIFTLINT_ANALYZE_ALL_IMPORTS", "SWIFTLINT_ANALYZER_DIFF_BASE", "SWIFTLINT_ANALYZER_JOBS"):
+        for name in ("SWIFTLINT_IMPORT_PLATFORM", "SWIFTLINT_ANALYZE_ALL_IMPORTS", "SWIFTLINT_ANALYZER_DIFF_BASE", "SWIFTLINT_ANALYZER_JOBS"):
             self.env.pop(name, None)
         self.env.update(SWIFTLINT_BIN=str(self.tool), TEST_ANALYZER_LOG=str(self.log))
 
@@ -131,6 +131,26 @@ class AnalyzerTests(unittest.TestCase):
         batches = self.calls()[1:]
         self.assertEqual(len(batches), 3)
         self.assertCountEqual([f for call in batches for f in call["files"]], list(map(str, paths)))
+
+    def test_platform_imports_partition_the_diff_without_splitting_the_module(self):
+        phone = self.root / "PadBuddy/Phone View.swift"
+        phone.write_text("// Header\n\n#if os(iOS)\nimport SwiftUI\n#endif\n")
+        mixed = self.root / "PadBuddy/Mixed.swift"
+        mixed.write_text("#if os(iOS)\nimport UIKit\n#else\nimport AppKit\n#endif\n")
+        shared = self.root / "PadBuddy/Shared.swift"
+        shared.write_text("#if os(iOS)\nimport UIKit\n#endif\nimport Foundation\n")
+        self.commit("platform imports")
+        for platform, expected in [("macos", [mixed, shared]), ("ios", [phone])]:
+            result = self.run_analyzer(SWIFTLINT_IMPORT_PLATFORM=platform, SWIFTLINT_ANALYZER_DIFF_BASE=self.base)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            calls = self.calls()
+            if platform == "macos":
+                module = calls.pop(0)
+                self.assertIn("unused_declaration", module["args"])
+                self.assertIn(str(phone), module["files"])
+            self.assertEqual(len(calls), 1)
+            self.assertIn("unused_import", calls[0]["args"])
+            self.assertCountEqual(calls[0]["files"], list(map(str, expected)))
 
     def test_extension_sources_are_shipping_inputs(self):
         for folder in ["WatchApp", "RecentPadsWidget"]:
