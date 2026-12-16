@@ -24,9 +24,10 @@ import XCTest
             ])
 
             XCTAssertTrue(app.staticTexts["Welcome to PadBuddy"].waitForExistence(timeout: 10))
-            assertUsable(app.staticTexts["Welcome to PadBuddy"], in: app)
-            assertUsable(app.buttons["Add CoderPad Account"], in: app, mustBeHittable: true)
-            capture("vision-welcome-narrow", app: app)
+            let window = app.windows.containing(.staticText, identifier: "Welcome to PadBuddy").firstMatch
+            assertUsable(app.staticTexts["Welcome to PadBuddy"], in: window)
+            assertUsable(app.buttons["Add CoderPad Account"], in: window, mustBeHittable: true)
+            capture("vision-welcome-narrow", window: window)
         }
 
         func testDefaultSeededMainWindowAndAccountSettings() {
@@ -42,18 +43,19 @@ import XCTest
                 .matching(NSPredicate(format: "label == %@", "Questions"))
                 .firstMatch
             XCTAssertTrue(pads.waitForExistence(timeout: 10))
-            assertUsable(pads, in: app, mustBeHittable: true)
-            assertUsable(questions, in: app, mustBeHittable: true)
+            let window = app.windows.containing(.button, identifier: "Switch account").firstMatch
+            assertUsable(pads, in: window, mustBeHittable: true)
+            assertUsable(questions, in: window, mustBeHittable: true)
             XCTAssertTrue(app.staticTexts["Select a pad"].waitForExistence(timeout: 5))
-            assertUsable(app.staticTexts["Select a pad"], in: app)
+            assertUsable(app.staticTexts["Select a pad"], in: window)
             XCTAssertTrue(pad.waitForExistence(timeout: 10))
-            assertUsable(pad, in: app, mustBeHittable: true)
+            assertUsable(pad, in: window, mustBeHittable: true)
 
             pad.tap()
             let padSections = app.buttons["Overview"].firstMatch
             XCTAssertTrue(padSections.waitForExistence(timeout: 10))
-            assertUsable(padSections, in: app)
-            capture("vision-main-default", app: app)
+            assertUsable(padSections, in: window)
+            capture("vision-main-default", window: window)
 
             questions.tap()
             XCTAssertTrue(app.staticTexts["Select a question"].waitForExistence(timeout: 5))
@@ -61,14 +63,14 @@ import XCTest
                 .matching(NSPredicate(format: "label BEGINSWITH %@", "Two Sum"))
                 .firstMatch
             XCTAssertTrue(question.waitForExistence(timeout: 10))
-            assertUsable(question, in: app, mustBeHittable: true)
+            assertUsable(question, in: window, mustBeHittable: true)
             question.tap()
             let description = app.descendants(matching: .any)
                 .matching(NSPredicate(format: "label == %@", "Description")).firstMatch
             XCTAssertTrue(description.waitForExistence(timeout: 10))
-            assertUsable(description, in: app, mustBeHittable: true)
+            assertUsable(description, in: window, mustBeHittable: true)
             description.tap()
-            capture("vision-question-detail", app: app)
+            capture("vision-question-detail", window: window)
 
             verifyAccountSettings(in: app)
         }
@@ -83,16 +85,17 @@ import XCTest
 
             let addAccount = app.buttons["Add Account"].firstMatch
             XCTAssertTrue(addAccount.waitForExistence(timeout: 5))
-            assertUsable(addAccount, in: app, mustBeHittable: true)
-            assertUsable(app.buttons["Done"], in: app, mustBeHittable: true)
-            capture("vision-settings-accounts", app: app)
+            let window = app.windows.containing(.button, identifier: "Done").firstMatch
+            assertUsable(addAccount, in: window, mustBeHittable: true)
+            assertUsable(app.buttons["Done"], in: window, mustBeHittable: true)
+            capture("vision-settings-accounts", window: window)
 
             let account = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Fawlty Towers"))
                 .firstMatch
-            assertUsable(account, in: app, mustBeHittable: true)
+            assertUsable(account, in: window, mustBeHittable: true)
             account.tap()
             XCTAssertTrue(app.secureTextFields["API Key"].waitForExistence(timeout: 5))
-            capture("vision-settings-account-editor", app: app)
+            capture("vision-settings-account-editor", window: window)
         }
 
         func testLargeTextAcrossWindowSizesAndAppearances() {
@@ -105,12 +108,14 @@ import XCTest
                     let pad = app.descendants(matching: .any)
                         .matching(NSPredicate(format: "label BEGINSWITH %@", "Pairing: React Performance")).firstMatch
                     XCTAssertTrue(pad.waitForExistence(timeout: 15))
+                    let window = app.windows.containing(.button, identifier: "Switch account").firstMatch
                     let dimensions = size.split(separator: "x").compactMap { Double($0) }
-                    XCTAssertEqual(primaryWindow(in: app).frame.width, dimensions[0], accuracy: 1)
-                    XCTAssertEqual(primaryWindow(in: app).frame.height, dimensions[1], accuracy: 1)
-                    assertUsable(pad, in: app, mustBeHittable: true)
-                    assertUsable(app.buttons["Language"].firstMatch, in: app, mustBeHittable: true)
-                    capture("vision-large-text-\(size)-\(appearance)", app: app)
+                    let frame = window.frame
+                    XCTAssertEqual(frame.width, dimensions[0], accuracy: 1)
+                    XCTAssertEqual(frame.height, dimensions[1], accuracy: 1)
+                    assertUsable(pad, in: window, mustBeHittable: true)
+                    assertUsable(app.buttons["Language"].firstMatch, in: window, mustBeHittable: true)
+                    capture("vision-large-text-\(size)-\(appearance)", window: window)
                     app.terminate()
                 }
             }
@@ -120,11 +125,6 @@ import XCTest
             let app = XCUIApplication()
             app.launchArguments = ["-uiTesting"] + arguments.filter { $0 != "-uiTesting" }
             app.launch()
-
-            let continueButton = app.buttons["Continue"]
-            if continueButton.waitForExistence(timeout: 6) {
-                continueButton.tap()
-            }
             return app
         }
 
@@ -139,8 +139,9 @@ import XCTest
 
             XCTAssertTrue(welcome.waitForExistence(timeout: 10))
             XCTAssertTrue(addAccount.exists)
-            XCTAssertTrue(primaryWindow(in: app).frame.contains(welcome.frame))
-            XCTAssertTrue(primaryWindow(in: app).frame.contains(addAccount.frame))
+            let window = app.windows.containing(.staticText, identifier: "Welcome to PadBuddy").firstMatch
+            XCTAssertTrue(window.frame.contains(welcome.frame))
+            XCTAssertTrue(window.frame.contains(addAccount.frame))
         }
 
         func testSeededPadsRenderInThePrimaryWindow() {
@@ -151,23 +152,12 @@ import XCTest
 
             XCTAssertTrue(pad.waitForExistence(timeout: 15))
             XCTAssertTrue(app.staticTexts["Select a pad"].exists)
-            XCTAssertTrue(primaryWindow(in: app).frame.contains(pad.frame))
+            let window = app.windows.containing(.button, identifier: "Switch account").firstMatch
+            XCTAssertTrue(window.frame.contains(pad.frame))
         }
 
-        private func primaryWindow(in app: XCUIApplication) -> XCUIElement {
-            let settings = app.windows.containing(.button, identifier: "Done").firstMatch
-            if settings.exists {
-                return settings
-            }
-            let welcome = app.windows.containing(.staticText, identifier: "Welcome to PadBuddy").firstMatch
-            if welcome.exists {
-                return welcome
-            }
-            return app.windows.containing(.button, identifier: "Switch account").firstMatch
-        }
-
-        private func capture(_ name: String, app: XCUIApplication) {
-            let screenshot = primaryWindow(in: app).screenshot()
+        private func capture(_ name: String, window: XCUIElement) {
+            let screenshot = window.screenshot()
             XCTAssertGreaterThan(screenshot.image.size.width, 1)
             XCTAssertGreaterThan(screenshot.image.size.height, 1)
             let shot = XCTAttachment(screenshot: screenshot)
@@ -178,16 +168,17 @@ import XCTest
 
         private func assertUsable(
             _ element: XCUIElement,
-            in app: XCUIApplication,
+            in window: XCUIElement,
             mustBeHittable: Bool = false,
             file: StaticString = #filePath,
             line: UInt = #line
         ) {
             XCTAssertTrue(element.exists, file: file, line: line)
-            XCTAssertGreaterThan(element.frame.width, 0, file: file, line: line)
-            XCTAssertGreaterThan(element.frame.height, 0, file: file, line: line)
+            let frame = element.frame
+            XCTAssertGreaterThan(frame.width, 0, file: file, line: line)
+            XCTAssertGreaterThan(frame.height, 0, file: file, line: line)
             XCTAssertTrue(
-                primaryWindow(in: app).frame.contains(element.frame),
+                window.frame.contains(frame),
                 file: file,
                 line: line
             )
