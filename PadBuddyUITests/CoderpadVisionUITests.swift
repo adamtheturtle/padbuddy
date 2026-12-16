@@ -95,7 +95,8 @@ import XCTest
             assertUsable(account, in: window, mustBeHittable: true)
             account.tap()
             XCTAssertTrue(app.secureTextFields["API Key"].waitForExistence(timeout: 5))
-            capture("vision-settings-account-editor", window: window)
+            let editor = app.windows.containing(.secureTextField, identifier: "API Key").firstMatch
+            capture("vision-settings-account-editor", window: editor)
         }
 
         func testLargeTextAcrossWindowSizesAndAppearances() {
