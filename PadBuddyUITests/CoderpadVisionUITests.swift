@@ -32,9 +32,7 @@ import XCTest
 
         func testDefaultSeededMainWindowAndAccountSettings() {
             let app = launch(arguments: ["-uiTesting", "-uiTestingSection", "pads"])
-            let pad = app.descendants(matching: .any)
-                .matching(NSPredicate(format: "label BEGINSWITH %@", "Pairing: React Performance"))
-                .firstMatch
+            let pad = app.otherElements["pad-row-DEMOREACT6"].firstMatch
 
             let pads = app.descendants(matching: .any)
                 .matching(NSPredicate(format: "label == %@", "Pads"))
@@ -49,6 +47,7 @@ import XCTest
             XCTAssertTrue(app.staticTexts["Select a pad"].waitForExistence(timeout: 5))
             assertUsable(app.staticTexts["Select a pad"], in: window)
             XCTAssertTrue(pad.waitForExistence(timeout: 10))
+            XCTAssertTrue(pad.label.hasPrefix("Pairing: React Performance"))
             assertUsable(pad, in: window, mustBeHittable: true)
 
             pad.tap()
@@ -106,9 +105,9 @@ import XCTest
                         "-uiTesting", "-uiTestingSection", "pads", "-uiTestingWindowSize", size,
                         "-uiTestingTextSize", "accessibility1", "-general.appearance", appearance
                     ])
-                    let pad = app.descendants(matching: .any)
-                        .matching(NSPredicate(format: "label BEGINSWITH %@", "Pairing: React Performance")).firstMatch
+                    let pad = app.otherElements["pad-row-DEMOREACT6"].firstMatch
                     XCTAssertTrue(pad.waitForExistence(timeout: 15))
+                    XCTAssertTrue(pad.label.hasPrefix("Pairing: React Performance"))
                     let window = app.windows.containing(.button, identifier: "Switch account").firstMatch
                     let dimensions = size.split(separator: "x").compactMap { Double($0) }
                     let frame = window.frame
@@ -147,11 +146,10 @@ import XCTest
 
         func testSeededPadsRenderInThePrimaryWindow() {
             let app = launch(["-uiTesting", "-uiTestingSection", "pads"])
-            let pad = app.descendants(matching: .any)
-                .matching(NSPredicate(format: "label BEGINSWITH %@", "Pairing: React Performance"))
-                .firstMatch
+            let pad = app.otherElements["pad-row-DEMOREACT6"].firstMatch
 
             XCTAssertTrue(pad.waitForExistence(timeout: 15))
+            XCTAssertTrue(pad.label.hasPrefix("Pairing: React Performance"))
             XCTAssertTrue(app.staticTexts["Select a pad"].exists)
             let window = app.windows.containing(.button, identifier: "Switch account").firstMatch
             XCTAssertTrue(window.frame.contains(pad.frame))
