@@ -94,32 +94,41 @@ module_files="$temporary_directory/shipping.xcfilelist"
 changed_files="$temporary_directory/changed"
 trap 'rm -f "$module_files" "$changed_files"; rmdir "$temporary_directory"' EXIT
 
-# Positional paths are combined with the normal config's `included` roots:
-# passing three roots expanded the app's file list three times, and passing
-# one changed file expanded it again for every import check. Script inputs
-# preserve the exact shipping-module and file-local scopes intended here.
-for source_root in "${analyzer_roots[@]}"; do
-  find "$repo_root/$source_root" -name '*.swift' -print
-done > "$module_files"
+# CI runs the module rules once, then each platform checks its own imports.
+# A local invocation with one compiler log retains the complete file list.
+platform="${SWIFTLINT_IMPORT_PLATFORM:-all}"
+case "$platform" in
+  all|macos|ios) ;;
+  *) echo "error: unexpected import platform: $platform" >&2; exit 64 ;;
+esac
 
-analyzer_status=0
-SCRIPT_INPUT_FILE_LIST_COUNT=1 SCRIPT_INPUT_FILE_LIST_0="$module_files" \
-  "$swiftlint_bin" analyze --use-script-input-file-lists \
-  --only-rule unused_declaration \
-  --only-rule capture_variable \
-  --only-rule typesafe_array_init \
-  --baseline "$baseline" \
-  --strict \
-  --compiler-log-path "$compiler_log" \
-  --reporter json \
-  --output "$repo_root/swiftlint-analyzer-findings.json" \
-  --quiet || analyzer_status=$?
+if [[ "$platform" != ios ]]; then
+  # Positional paths are combined with the normal config's `included` roots:
+  # passing three roots expanded the app's file list three times, and passing
+  # one changed file expanded it again for every import check. Script inputs
+  # preserve the exact shipping-module and file-local scopes intended here.
+  for source_root in "${analyzer_roots[@]}"; do
+    find "$repo_root/$source_root" -name '*.swift' -print
+  done > "$module_files"
 
-# GitHub retains only ten error annotations per step. Print every location as
-# plain text too, so the job log keeps the complete report without a workflow
-# permission change or another compiler analysis pass.
-if [[ -s "$repo_root/swiftlint-analyzer-findings.json" ]]; then
-  python3 - "$repo_root/swiftlint-analyzer-findings.json" <<'PYREPORT'
+  analyzer_status=0
+  SCRIPT_INPUT_FILE_LIST_COUNT=1 SCRIPT_INPUT_FILE_LIST_0="$module_files" \
+    "$swiftlint_bin" analyze --use-script-input-file-lists \
+    --only-rule unused_declaration \
+    --only-rule capture_variable \
+    --only-rule typesafe_array_init \
+    --baseline "$baseline" \
+    --strict \
+    --compiler-log-path "$compiler_log" \
+    --reporter json \
+    --output "$repo_root/swiftlint-analyzer-findings.json" \
+    --quiet || analyzer_status=$?
+
+  # GitHub retains only ten error annotations per step. Print every location as
+  # plain text too, so the job log keeps the complete report without a workflow
+  # permission change or another compiler analysis pass.
+  if [[ -s "$repo_root/swiftlint-analyzer-findings.json" ]]; then
+    python3 - "$repo_root/swiftlint-analyzer-findings.json" <<'PYREPORT'
 import json
 import sys
 
@@ -139,9 +148,10 @@ with open(sys.argv[1]) as report:
         print(f"{path}:{line}:{column}: {level}: {message}")
         print(f"::{level} file={escape(path, property=True)},line={line},col={column}::{escape(message)}")
 PYREPORT
-fi
-if [[ "$analyzer_status" -ne 0 ]]; then
-  exit "$analyzer_status"
+  fi
+  if [[ "$analyzer_status" -ne 0 ]]; then
+    exit "$analyzer_status"
+  fi
 fi
 
 if [[ "${SWIFTLINT_ANALYZE_ALL_IMPORTS:-0}" == "1" ]]; then
@@ -155,6 +165,30 @@ elif [[ -n "$diff_base" ]]; then
 else
   echo "warning: no parent commit is available; analyzing imports in every shipping source file" >&2
   find "${analyzer_roots[@]}" -name '*.swift' -print0 > "$changed_files"
+fi
+
+if [[ "$platform" != all && -s "$changed_files" ]]; then
+  # A macOS cursor lookup on an inactive iOS import can stall SourceKit.
+  # Only move unambiguous whole-file guards. Mixed sources stay on macOS.
+  python3 - "$changed_files" "$platform" <<'PYIMPORTS'
+import os
+from pathlib import Path
+import sys
+
+
+def ios_only(path):
+    lines = [line.strip() for line in path.read_text().splitlines()
+             if line.strip() and not line.lstrip().startswith("//")]
+    return (lines[:1] == ["#if os(iOS)"] and lines[-1:] == ["#endif"]
+            and not any(line.startswith(("#if", "#else", "#endif")) for line in lines[1:-1]))
+
+
+manifest = Path(sys.argv[1])
+ios = sys.argv[2] == "ios"
+paths = manifest.read_bytes().split(b"\0")
+manifest.write_bytes(b"".join(path + b"\0" for path in paths
+                              if path and ios_only(Path(os.fsdecode(path))) == ios))
+PYIMPORTS
 fi
 
 if [[ ! -s "$changed_files" ]]; then

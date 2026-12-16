@@ -210,17 +210,20 @@ jobs:
           xcodebuild -version
           scripts/check-xcode-version.sh
 
-      # The macOS build log supplies SourceKit with the exact compiler arguments
-      # needed by SwiftLint's analyzer-only rules. This is a fresh CI build, so
-      # the log contains a compile command for every app source file.
-      - name: Build macOS app and capture compiler log
-        if: matrix.name == 'macOS'
+      # Compile each platform branch and validate platform-filtered
+      # SwiftPM products without booting a simulator or requiring signing
+      # (#4155). Each matrix leg uses isolated DerivedData so explicit-module
+      # artifacts from one SDK cannot contaminate another platform build.
+      - name: Build ${{ matrix.name }} app
         run: |
-          set -euo pipefail
-          # SwiftLint needs the unsuppressed compiler invocations, so this one
-          # build cannot use -quiet. The wrapper retains the complete log while
-          # printing only diagnostics (or the timing summary on success).
-          scripts/run-xcodebuild.sh xcodebuild-macos.log build \
+          # SourceKit needs full compiler arguments on both analyzer platforms.
+          flags=()
+          case '${{ matrix.derived-data }}' in
+            macos|ios) ;;
+            *) flags=(-quiet) ;;
+          esac
+          scripts/run-xcodebuild.sh 'xcodebuild-${{ matrix.derived-data }}.log' build \
+            "${flags[@]}" \
             -showBuildTimingSummary \
             -project PadBuddy.xcodeproj \
             -scheme PadBuddy \
@@ -232,7 +235,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO
 
       - name: Install SwiftLint analyzer
-        if: matrix.name == 'macOS'
+        if: matrix.derived-data == 'macos' || matrix.derived-data == 'ios'
         env:
           SWIFTLINT_VERSION: 0.65.0
         run: |
@@ -244,33 +247,14 @@ jobs:
           ./swiftlint version
 
       - name: SwiftLint analyzer rules
-        if: matrix.name == 'macOS'
+        if: matrix.derived-data == 'macos' || matrix.derived-data == 'ios'
         env:
+          SWIFTLINT_IMPORT_PLATFORM: ${{ matrix.derived-data }}
           SWIFTLINT_ANALYZER_DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           set -euo pipefail
           SWIFTLINT_BIN="$PWD/swiftlint" \
-            scripts/run-swiftlint-analyzer.sh xcodebuild-macos.log
-
-      # Compile every non-macOS platform branch and validate platform-filtered
-      # SwiftPM products without booting a simulator or requiring signing
-      # (#4155). Each matrix leg uses isolated DerivedData so explicit-module
-      # artifacts from one SDK cannot contaminate another platform build.
-      - name: Build ${{ matrix.name }} app
-        if: matrix.name != 'macOS'
-        run: |
-          set -o pipefail
-          scripts/run-xcodebuild.sh 'xcodebuild-${{ matrix.derived-data }}.log' build \
-            -quiet \
-            -showBuildTimingSummary \
-            -project PadBuddy.xcodeproj \
-            -scheme PadBuddy \
-            -destination '${{ matrix.destination }}' \
-            -derivedDataPath 'DerivedData-${{ matrix.derived-data }}' \
-            -resultBundlePath 'Build-${{ matrix.derived-data }}.xcresult' \
-            CODE_SIGN_IDENTITY="-" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
+            scripts/run-swiftlint-analyzer.sh 'xcodebuild-${{ matrix.derived-data }}.log'
 
       - name: Upload failed platform build results
         if: failure()
