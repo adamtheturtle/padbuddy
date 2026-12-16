@@ -3,7 +3,8 @@
 //  coderpad
 //
 
-import SwiftUI
+import Foundation
+import struct SwiftUI.ViewBuilder
 
 /// Message for a failed pad print, or nil when the user cancelled the panel (#4666).
 nonisolated func padPrintFailureMessage(for error: any Error) -> String? {

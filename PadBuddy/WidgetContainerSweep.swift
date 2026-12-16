@@ -7,7 +7,7 @@
 //
 
 import Foundation
-import OSLog
+import os
 
 nonisolated extension WidgetSharedStore {
     static let legacyCorruptRequestPrefix = "corrupt-"
