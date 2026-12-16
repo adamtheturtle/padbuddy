@@ -9,7 +9,7 @@ import Foundation
 /// index. See ``SpotlightIndexer``.
 ///
 /// The on-device round-trip now lives in buddy-kit's ``SpotlightKeywordGenerator``
-/// (the plain-text `respond` path, shared with RankBuddy); this type keeps the
+/// (the plain-text `respond` path, shared with HackerBuddy); this type keeps the
 /// question-specific brief and the nil-when-empty seam the indexer expects.
 enum SpotlightSummarizer {
     /// Whether the on-device model can generate keywords right now.

@@ -6,7 +6,7 @@
 import BuddyDesignSystem
 import SwiftUI
 
-/// The validation status type now lives in BuddyDesignSystem (shared with RankBuddy's
+/// The validation status type now lives in BuddyDesignSystem (shared with HackerBuddy's
 /// account editor). The org name that used to ride on `.valid` is held separately in
 /// `AccountEditor.validatedOrgName`, since the shared `.valid` is detail-free.
 typealias ValidationState = CredentialValidationState

@@ -106,7 +106,7 @@ final class MergedRouting {
 }
 
 // `AccountScoped<Account, Item>` — the account-tagged row model for the merged lists —
-// now lives in buddy-kit's BuddyAppKit (shared with RankBuddy, #566) and is available
+// now lives in buddy-kit's BuddyAppKit (shared with HackerBuddy, #566) and is available
 // here via the `@_exported import BuddyAppKit` umbrella in BuddyAppKit.swift. The pad/
 // question rows pass an explicit `id` (the pad slug / namespaced question id) so the
 // SwiftUI `ForEach`/selection identity is unchanged.
