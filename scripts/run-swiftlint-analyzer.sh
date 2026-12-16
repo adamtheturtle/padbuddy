@@ -102,7 +102,44 @@ case "$platform" in
   *) echo "error: unexpected import platform: $platform" >&2; exit 64 ;;
 esac
 
-if [[ "$platform" != ios ]]; then
+if [[ "${SWIFTLINT_ANALYZE_ALL_IMPORTS:-0}" == "1" ]]; then
+  find "${analyzer_roots[@]}" -name '*.swift' -print0 > "$changed_files"
+elif [[ -n "$diff_base" ]]; then
+  while IFS= read -r -d '' source_file; do
+    if [[ "$source_file" == *.swift && -f "$source_file" ]]; then
+      printf '%s\0' "$source_file"
+    fi
+  done < <(git diff --name-only --diff-filter=ACMR -z "$diff_base" HEAD -- "${analyzer_roots[@]}") > "$changed_files"
+else
+  echo "warning: no parent commit is available; analyzing imports in every shipping source file" >&2
+  find "${analyzer_roots[@]}" -name '*.swift' -print0 > "$changed_files"
+fi
+
+if [[ "$platform" != all && -s "$changed_files" ]]; then
+  # A macOS cursor lookup on an inactive iOS import can stall SourceKit.
+  # Only move unambiguous whole-file guards. Mixed sources stay on macOS.
+  python3 - "$changed_files" "$platform" <<'PYIMPORTS'
+import os
+from pathlib import Path
+import sys
+
+
+def ios_only(path):
+    lines = [line.strip() for line in path.read_text().splitlines()
+             if line.strip() and not line.lstrip().startswith("//")]
+    return (lines[:1] == ["#if os(iOS)"] and lines[-1:] == ["#endif"]
+            and not any(line.startswith(("#if", "#else", "#endif")) for line in lines[1:-1]))
+
+
+manifest = Path(sys.argv[1])
+ios = sys.argv[2] == "ios"
+paths = manifest.read_bytes().split(b"\0")
+manifest.write_bytes(b"".join(path + b"\0" for path in paths
+                              if path and ios_only(Path(os.fsdecode(path))) == ios))
+PYIMPORTS
+fi
+
+analyze_module() {
   # Positional paths are combined with the normal config's `included` roots:
   # passing three roots expanded the app's file list three times, and passing
   # one changed file expanded it again for every import check. Script inputs
@@ -150,68 +187,54 @@ with open(sys.argv[1]) as report:
 PYREPORT
   fi
   if [[ "$analyzer_status" -ne 0 ]]; then
-    exit "$analyzer_status"
+    return "$analyzer_status"
   fi
-fi
+}
 
-if [[ "${SWIFTLINT_ANALYZE_ALL_IMPORTS:-0}" == "1" ]]; then
-  find "${analyzer_roots[@]}" -name '*.swift' -print0 > "$changed_files"
-elif [[ -n "$diff_base" ]]; then
-  while IFS= read -r -d '' source_file; do
-    if [[ "$source_file" == *.swift && -f "$source_file" ]]; then
-      printf '%s\0' "$source_file"
-    fi
-  done < <(git diff --name-only --diff-filter=ACMR -z "$diff_base" HEAD -- "${analyzer_roots[@]}") > "$changed_files"
-else
-  echo "warning: no parent commit is available; analyzing imports in every shipping source file" >&2
-  find "${analyzer_roots[@]}" -name '*.swift' -print0 > "$changed_files"
-fi
+analyze_imports() {
+  if [[ ! -s "$changed_files" ]]; then
+    echo "SwiftLint unused-import analysis: no changed shipping Swift files"
+    return 0
+  fi
 
-if [[ "$platform" != all && -s "$changed_files" ]]; then
-  # A macOS cursor lookup on an inactive iOS import can stall SourceKit.
-  # Only move unambiguous whole-file guards. Mixed sources stay on macOS.
-  python3 - "$changed_files" "$platform" <<'PYIMPORTS'
-import os
-from pathlib import Path
-import sys
+  export SWIFTLINT_ANALYZER_BIN="$swiftlint_bin"
+  export SWIFTLINT_ANALYZER_COMPILER_LOG="$compiler_log"
 
+  # Parse the compiler log once per batch, preserving exact input paths.
+  # shellcheck disable=SC2016 # Variables expand in the nested bash process.
+  xargs -0 -n 16 -P "$parallel_jobs" bash -c '
+    export SCRIPT_INPUT_FILE_COUNT="$#"
+    i=0
+    for file in "$@"; do
+      export "SCRIPT_INPUT_FILE_$i=$PWD/$file"
+      i=$((i + 1))
+    done
+    "$SWIFTLINT_ANALYZER_BIN" analyze --use-script-input-files \
+      --only-rule unused_import \
+      --strict \
+      --compiler-log-path "$SWIFTLINT_ANALYZER_COMPILER_LOG" \
+      --reporter github-actions-logging \
+      --quiet
+  ' _ < "$changed_files"
+}
 
-def ios_only(path):
-    lines = [line.strip() for line in path.read_text().splitlines()
-             if line.strip() and not line.lstrip().startswith("//")]
-    return (lines[:1] == ["#if os(iOS)"] and lines[-1:] == ["#endif"]
-            and not any(line.startswith(("#if", "#else", "#endif")) for line in lines[1:-1]))
-
-
-manifest = Path(sys.argv[1])
-ios = sys.argv[2] == "ios"
-paths = manifest.read_bytes().split(b"\0")
-manifest.write_bytes(b"".join(path + b"\0" for path in paths
-                              if path and ios_only(Path(os.fsdecode(path))) == ios))
-PYIMPORTS
-fi
-
-if [[ ! -s "$changed_files" ]]; then
-  echo "SwiftLint unused-import analysis: no changed shipping Swift files"
+if [[ "$platform" == ios ]]; then
+  analyze_imports
   exit 0
 fi
 
-export SWIFTLINT_ANALYZER_BIN="$swiftlint_bin"
-export SWIFTLINT_ANALYZER_COMPILER_LOG="$compiler_log"
-
-# Parse the compiler log once per batch, preserving exact input paths.
-# shellcheck disable=SC2016 # Variables expand in the nested bash process.
-xargs -0 -n 16 -P "$parallel_jobs" bash -c '
-  export SCRIPT_INPUT_FILE_COUNT="$#"
-  i=0
-  for file in "$@"; do
-    export "SCRIPT_INPUT_FILE_$i=$PWD/$file"
-    i=$((i + 1))
-  done
-  "$SWIFTLINT_ANALYZER_BIN" analyze --use-script-input-files \
-    --only-rule unused_import \
-    --strict \
-    --compiler-log-path "$SWIFTLINT_ANALYZER_COMPILER_LOG" \
-    --reporter github-actions-logging \
-    --quiet
-' _ < "$changed_files"
+# The module scan needs all declarations together. Independent import batches
+# can use the remaining workers while that scan runs. Keep one-worker runs
+# serial and preserve the module exit status even if both scans fail.
+if [[ "$parallel_jobs" -eq 1 || ! -s "$changed_files" ]]; then
+  analyze_module
+  analyze_imports
+else
+  analyze_module &
+  module_pid=$!
+  parallel_jobs=$((parallel_jobs - 1))
+  import_status=0
+  analyze_imports || import_status=$?
+  wait "$module_pid"
+  exit "$import_status"
+fi

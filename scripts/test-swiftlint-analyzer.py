@@ -21,6 +21,19 @@ for i in range(int(os.environ.get("SCRIPT_INPUT_FILE_COUNT", "0"))):
 fd = os.open(os.environ["TEST_ANALYZER_LOG"], os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
 os.write(fd, (json.dumps({"args": args, "files": files}) + "\n").encode())
 os.close(fd)
+if os.environ.get("TEST_OVERLAP"):
+    import time
+    module = "--output" in args
+    pathlib.Path("module" if module else "imports").touch()
+    other = pathlib.Path("imports" if module else "module")
+    for _ in range(500):
+        if other.exists():
+            break
+        time.sleep(0.01)
+    else:
+        sys.exit(3)
+if "unused_import" in args and os.environ.get("TEST_IMPORT_FAILURE"):
+    sys.exit(1)
 if "--output" in args:
     if os.environ.get("TEST_NO_REPORT") == "1":
         sys.exit(2)
@@ -74,7 +87,8 @@ class AnalyzerTests(unittest.TestCase):
                               env=self.env | environment, capture_output=True, text=True)
 
     def calls(self):
-        return [json.loads(line) for line in self.log.read_text().splitlines()]
+        calls = [json.loads(line) for line in self.log.read_text().splitlines()]
+        return sorted(calls, key=lambda call: "unused_import" in call["args"])
 
     def test_full_pr_range_and_exact_file_scopes(self):
         for i, name in enumerate(sorted(self.sources)):
@@ -170,6 +184,27 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual({path for call in self.calls()[1:] for path in call["files"]},
                          {str(self.root / name) for name in self.sources})
 
+    def test_default_workers_overlap_imports_with_the_module(self):
+        (self.root / sorted(self.sources)[0]).write_text("// changed\n")
+        self.commit("change source")
+        result = self.run_analyzer(TEST_OVERLAP="1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(self.calls()), 2)
+
+    def test_import_failures_and_module_status_survive_both_worker_modes(self):
+        (self.root / sorted(self.sources)[0]).write_text("// changed\n")
+        self.commit("change source")
+        for workers in ("1", "4"):
+            with self.subTest(workers=workers):
+                result = self.run_analyzer(SWIFTLINT_ANALYZER_JOBS=workers, TEST_IMPORT_FAILURE="1")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(len(self.calls()), 2)
+                result = self.run_analyzer(SWIFTLINT_ANALYZER_JOBS=workers, TEST_IMPORT_FAILURE="1",
+                                           TEST_FINDINGS="1")
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("an analyzer finding", result.stdout)
+                self.assertEqual(len(self.calls()), 1 if workers == "1" else 2)
+
     def test_invalid_base_fails_before_analyzer_runs(self):
         result = self.run_analyzer(SWIFTLINT_ANALYZER_DIFF_BASE="missing-reference")
         self.assertEqual(result.returncode, 64)
@@ -187,7 +222,7 @@ class AnalyzerTests(unittest.TestCase):
         result = self.run_analyzer(TEST_FINDINGS="12")
         self.assertEqual(result.returncode, 2)
         self.assertEqual(sum(line.startswith("PadBuddy/First.swift:") for line in result.stdout.splitlines()), 12)
-        self.assertEqual(len(self.calls()), 1)
+        self.assertEqual(len(self.calls()), 2)
 
     def test_a_failed_analyzer_cannot_reuse_a_stale_report(self):
         report = self.root / "swiftlint-analyzer-findings.json"
