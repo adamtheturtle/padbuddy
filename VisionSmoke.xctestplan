@@ -19,6 +19,7 @@
       "identifier" : "66C8C50A2FA73AB0009B720C",
       "name" : "PadBuddy"
     },
+    "preferredScreenCaptureFormat" : "screenshots",
     "userAttachmentLifetime" : "keepAlways"
   },
   "testTargets" : [

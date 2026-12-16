@@ -10,6 +10,11 @@ on:
     - cron: '0 3 * * *' # 03:00 UTC nightly
   # Allow manually kicking off a run from the Actions tab when needed.
   workflow_dispatch:
+    inputs:
+      vision_only:
+        description: Run lint and the visionOS smoke suite only
+        type: boolean
+        default: false
 
 # Cancel an in-progress run when a newer run starts on the same ref.
 # macOS runners bill at 10x minutes, so not paying for superseded builds matters.
@@ -173,6 +178,7 @@ jobs:
 
   build-platforms:
     name: Build (${{ matrix.name }})
+    if: ${{ !inputs.vision_only }}
     needs: swift-lint
     runs-on: xcode-27
     # The macOS leg performs a full compiler-backed unused-declaration scan after
@@ -320,6 +326,7 @@ jobs:
 
   build-full-tests:
     name: Dead code (Periphery)
+    if: ${{ !inputs.vision_only }}
     needs: swift-lint
     runs-on: xcode-27
     timeout-minutes: 25
@@ -455,7 +462,7 @@ jobs:
     # on Thread Sanitizer (and keeps the Main Thread Checker on) over the full
     # suite. A requested sanitizer run is a blocking signal: any race or test
     # failure fails the workflow.
-    if: github.event_name == 'workflow_dispatch'
+    if: (github.event_name == 'workflow_dispatch' && !inputs.vision_only)
     needs: swift-lint
     runs-on: xcode-27
     timeout-minutes: 40
@@ -508,7 +515,7 @@ jobs:
     # every push to main: release.yml recompiles Release at tag time, so a tripped trap
     # still can't reach a shipped build — nightly just surfaces it within ~24h of the
     # offending commit instead of on the commit itself.
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.vision_only)
     runs-on: xcode-27
     timeout-minutes: 20
     steps:
@@ -558,15 +565,48 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-  visionos-ui-smoke:
-    name: visionOS UI smoke
-    # Nightly rather than per-PR because CoreSimulator GUI sessions contend on
-    # shared runners. A manual dispatch remains available for focused diagnosis.
+  build-visionos-smoke:
+    name: Build spatial smoke tests
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     needs: swift-lint
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 25
     steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_27.app
+
+      # A single test action can boot the simulator while Swift is compiling.
+      # Build for a generic destination first to avoid that memory pressure.
+      - name: Build spatial smoke tests
+        run: |
+          scripts/run-xcodebuild.sh VisionBuild.log build-for-testing \
+            -quiet -project PadBuddy.xcodeproj -scheme PadBuddy \
+            -testPlan VisionSmoke -onlyUsePackageVersionsFromResolvedFile \
+            -destination 'generic/platform=visionOS Simulator' \
+            -derivedDataPath DerivedData-vision
+
+          tar -czf vision-products.tar.gz -C DerivedData-vision/Build/Products .
+
+      - name: Share simulator products
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: vision-products
+          path: vision-products.tar.gz
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  # Keep the required check name static on PRs. The large-text test launches
+  # six separate app configurations, so give it an independent simulator.
+  visionos-ui-smoke:
+    name: visionOS UI smoke
+    needs: build-visionos-smoke
+    runs-on: xcode-27
+    timeout-minutes: 55
+    steps: &vision-smoke
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -582,37 +622,44 @@ jobs:
           }
           echo "VISION_SIMULATOR_ID=$simulator_id" >> "$GITHUB_ENV"
 
-      # A single test action can boot the simulator while Swift is compiling.
-      # Build for a generic destination first to avoid that memory pressure.
-      - name: Build spatial smoke tests
-        run: |
-          scripts/run-xcodebuild.sh VisionBuild.log build-for-testing \
-            -quiet -project PadBuddy.xcodeproj -scheme PadBuddy \
-            -testPlan VisionSmoke -onlyUsePackageVersionsFromResolvedFile \
-            -destination 'generic/platform=visionOS Simulator' \
-            -derivedDataPath DerivedData-vision
+      - name: Download simulator products
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: vision-products
+
+      - name: Wait for visionOS to finish booting
+        timeout-minutes: 10
+        run: xcrun simctl bootstatus "$VISION_SIMULATOR_ID" -b
 
       - name: Run targeted spatial smoke
+        # Leave time for diagnostics even if CoreSimulator stops responding.
+        timeout-minutes: 35
         run: |
+          mkdir Products
+          tar -xzf vision-products.tar.gz -C Products
+          plans=(Products/*.xctestrun)
+          [[ ${#plans[@]} == 1 && -f "${plans[0]}" ]]
+          suite=PadBuddyUITests/CoderpadVisionUITests
+          large="$suite/testLargeTextAcrossWindowSizesAndAppearances"
+          if [[ "$GITHUB_JOB" == visionos-large-text ]]; then
+            tests=("-only-testing:$large")
+          else
+            tests=("-only-testing:$suite" "-skip-testing:$large")
+          fi
           scripts/run-xcodebuild.sh VisionSmoke.log test-without-building \
-            -quiet -project PadBuddy.xcodeproj -scheme PadBuddy \
-            -testPlan VisionSmoke -onlyUsePackageVersionsFromResolvedFile \
-            -derivedDataPath DerivedData-vision \
+            -xctestrun "${plans[0]}" \
             -destination "platform=visionOS Simulator,id=${VISION_SIMULATOR_ID}" \
+            -parallel-testing-enabled NO \
             -resultBundlePath VisionSmoke.xcresult \
             -retry-tests-on-failure \
             -test-iterations 2 \
-            -only-testing:PadBuddyUITests/CoderpadVisionUITests
-
-      - name: Shut down visionOS simulator
-        if: always()
-        run: xcrun simctl shutdown "${VISION_SIMULATOR_ID}" 2>/dev/null || true
+            "${tests[@]}"
 
       - name: Upload spatial smoke artifacts
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: visionos-ui-smoke
+          name: ${{ github.job }}
           path: |
             VisionSmoke.xcresult
             VisionSmoke.log
@@ -620,11 +667,23 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: Shut down visionOS simulator
+        if: always() && env.VISION_SIMULATOR_ID != ''
+        timeout-minutes: 1
+        run: xcrun simctl shutdown "${VISION_SIMULATOR_ID}" 2>/dev/null || true
+
+  visionos-large-text:
+    name: visionOS large text
+    needs: build-visionos-smoke
+    runs-on: xcode-27
+    timeout-minutes: 55
+    steps: *vision-smoke
+
   performance:
     name: Nightly performance trends
     # Hosted-runner measurements are trend evidence, not microbenchmark truth.
     # Keep them out of PRs and retain repeated runs before setting any gate (#4159).
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.vision_only)
     needs: swift-lint
     runs-on: xcode-27
     timeout-minutes: 25

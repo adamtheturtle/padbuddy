@@ -41,70 +41,7 @@
             // The app still survives closing it (windowless menu-bar mode) because
             // `applicationShouldTerminateAfterLastWindowClosed` returns false.
             Window("PadBuddy", id: "main") {
-                ContentView()
-                    .windowScoped()
-                    // Width floor is owned by `MainSplit`, derived from the live column
-                    // minimums (and enforced via the sidebar's auto-collapse) rather
-                    // than a hardcoded number here.
-                    .frame(minHeight: 420)
-                    .provideAppSettingsAction()
-                    // Screenshot-only Dynamic Type override (`-uiTestingTextSize <name>`):
-                    // captures the marketing shots with larger, more legible UI text. Nil
-                    // for real users, so their own accessibility text size is honored.
-                    .modifier(ScreenshotTextSize(size: Self.screenshotTextSize))
-                    .preferredColorScheme(appearance.colorScheme)
-                    // Open the pad/question behind a tapped Spotlight result.
-                    .onContinueUserActivity(CSSearchableItemActionType) { activity in
-                        guard let id = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String else { return }
-
-                        if let pad = SpotlightIndexer.padRef(fromItemIdentifier: id) {
-                            // A stale index entry can name an account that has since been
-                            // removed, or a pad id that isn't one. Opening it anyway routed
-                            // a same-slug pad under whichever account was current (#2324) —
-                            // the question path below has aborted on this since #1256.
-                            let owner = pad.account
-                            guard let padID = PadIDValidation.normalize(pad.id),
-                                  owner.map({ id in
-                                      AccountsStore.shared.accounts.contains { $0.id == id }
-                                  }) ?? true
-                            else {
-                                if let owner {
-                                    SpotlightIndexer.removePad(id: pad.id, account: owner)
-                                }
-                                return
-                            }
-
-                            AppNavigation.shared.openPad(id: padID, account: owner)
-                        } else if let ref = SpotlightIndexer.questionRef(fromItemIdentifier: id) {
-                            // If the account was removed but Spotlight still has a stale
-                            // result, abort instead of opening another org's colliding id.
-                            guard AppNavigation.shared.showQuestion(id: ref.id, account: ref.account) else {
-                                SpotlightIndexer.removeQuestion(id: ref.id, account: ref.account)
-                                return
-                            }
-                        }
-                    }
-                    // Resume a pad handed off from another device / Siri Suggestion (#596)
-                    // by opening it in the user's browser.
-                    .onContinueUserActivity(PadActivity.type) { activity in
-                        guard let url = padActivityURL(activity) else { return }
-
-                        // Resolved to a pad and its owning account first, so a handed-off
-                        // pad lands in the app under the right account instead of losing
-                        // that context to the browser (#2325). An origin no configured
-                        // account serves, or one served by two of them, still opens
-                        // externally — the app has no context to route it into.
-                        if let route = PadActivity.padRoute(for: url), route.account != nil {
-                            AppNavigation.shared.openPad(id: route.id, account: route.account)
-                        } else {
-                            BrowserSettings.openExternally(url)
-                        }
-                    }
-                    // Open a pad tapped in the Recent Pads widget (com.adamdangoor.padbuddy://pad/<id>).
-                    .onOpenURL { url in
-                        handleDeepLink(url)
-                    }
-                    .modifier(WindowRestorationGate())
+                mainWindowContent
             }
             .defaultLaunchBehavior(.presented)
             .defaultSize(width: 1100, height: 720)
@@ -123,6 +60,77 @@
                 PadCommands()
                 QuestionCommands()
                 ScreenCommands()
+            }
+        }
+
+        private var mainWindowContent: some View {
+            ContentView()
+                .windowScoped()
+                // Width floor is owned by `MainSplit`, derived from the live column
+                // minimums (and enforced via the sidebar's auto-collapse) rather
+                // than a hardcoded number here.
+                .frame(minHeight: 420)
+                .provideAppSettingsAction()
+                // Screenshot-only Dynamic Type override (`-uiTestingTextSize <name>`):
+                // captures the marketing shots with larger, more legible UI text. Nil
+                // for real users, so their own accessibility text size is honored.
+                .modifier(ScreenshotTextSize(size: Self.screenshotTextSize))
+                .preferredColorScheme(appearance.colorScheme)
+                // Open the pad/question behind a tapped Spotlight result.
+                .onContinueUserActivity(CSSearchableItemActionType) { activity in
+                    openSpotlightResult(activity)
+                }
+                // Resume a pad handed off from another device / Siri Suggestion (#596)
+                // by opening it in the user's browser.
+                .onContinueUserActivity(PadActivity.type) { activity in
+                    guard let url = padActivityURL(activity) else { return }
+
+                    // Resolved to a pad and its owning account first, so a handed-off
+                    // pad lands in the app under the right account instead of losing
+                    // that context to the browser (#2325). An origin no configured
+                    // account serves, or one served by two of them, still opens
+                    // externally — the app has no context to route it into.
+                    if let route = PadActivity.padRoute(for: url), route.account != nil {
+                        AppNavigation.shared.openPad(id: route.id, account: route.account)
+                    } else {
+                        BrowserSettings.openExternally(url)
+                    }
+                }
+                // Open a pad tapped in the Recent Pads widget (com.adamdangoor.padbuddy://pad/<id>).
+                .onOpenURL { url in
+                    handleDeepLink(url)
+                }
+                .modifier(WindowRestorationGate())
+        }
+
+        private func openSpotlightResult(_ activity: NSUserActivity) {
+            guard let id = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String else { return }
+
+            if let pad = SpotlightIndexer.padRef(fromItemIdentifier: id) {
+                // A stale index entry can name an account that has since been
+                // removed, or a pad id that isn't one. Opening it anyway routed
+                // a same-slug pad under whichever account was current (#2324) —
+                // the question path below has aborted on this since #1256.
+                let owner = pad.account
+                guard let padID = PadIDValidation.normalize(pad.id),
+                      owner.map({ id in
+                          AccountsStore.shared.accounts.contains { $0.id == id }
+                      }) ?? true
+                else {
+                    if let owner {
+                        SpotlightIndexer.removePad(id: pad.id, account: owner)
+                    }
+                    return
+                }
+
+                AppNavigation.shared.openPad(id: padID, account: owner)
+            } else if let ref = SpotlightIndexer.questionRef(fromItemIdentifier: id) {
+                // If the account was removed but Spotlight still has a stale
+                // result, abort instead of opening another org's colliding id.
+                guard AppNavigation.shared.showQuestion(id: ref.id, account: ref.account) else {
+                    SpotlightIndexer.removeQuestion(id: ref.id, account: ref.account)
+                    return
+                }
             }
         }
 
