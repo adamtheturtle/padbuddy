@@ -10,6 +10,11 @@ on:
     - cron: '0 3 * * *' # 03:00 UTC nightly
   # Allow manually kicking off a run from the Actions tab when needed.
   workflow_dispatch:
+    inputs:
+      vision_only:
+        description: Run lint and the visionOS smoke suite only
+        type: boolean
+        default: false
 
 # Cancel an in-progress run when a newer run starts on the same ref.
 # macOS runners bill at 10x minutes, so not paying for superseded builds matters.
@@ -173,6 +178,7 @@ jobs:
 
   build-platforms:
     name: Build (${{ matrix.name }})
+    if: ${{ !inputs.vision_only }}
     needs: swift-lint
     runs-on: xcode-27
     # The macOS leg performs a full compiler-backed unused-declaration scan after
@@ -336,6 +342,7 @@ jobs:
 
   build-full-tests:
     name: Dead code (Periphery)
+    if: ${{ !inputs.vision_only }}
     needs: swift-lint
     runs-on: xcode-27
     timeout-minutes: 25
@@ -471,7 +478,7 @@ jobs:
     # on Thread Sanitizer (and keeps the Main Thread Checker on) over the full
     # suite. A requested sanitizer run is a blocking signal: any race or test
     # failure fails the workflow.
-    if: github.event_name == 'workflow_dispatch'
+    if: (github.event_name == 'workflow_dispatch' && !inputs.vision_only)
     needs: swift-lint
     runs-on: xcode-27
     timeout-minutes: 40
@@ -524,7 +531,7 @@ jobs:
     # every push to main: release.yml recompiles Release at tag time, so a tripped trap
     # still can't reach a shipped build — nightly just surfaces it within ~24h of the
     # offending commit instead of on the commit itself.
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.vision_only)
     runs-on: xcode-27
     timeout-minutes: 20
     steps:
@@ -614,7 +621,7 @@ jobs:
     name: visionOS UI smoke
     needs: build-visionos-smoke
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 55
     steps: &vision-smoke
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -635,6 +642,10 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: vision-products
+
+      - name: Wait for visionOS to finish booting
+        timeout-minutes: 10
+        run: xcrun simctl bootstatus "$VISION_SIMULATOR_ID" -b
 
       - name: Run targeted spatial smoke
         # Leave time for diagnostics even if CoreSimulator stops responding.
@@ -681,14 +692,14 @@ jobs:
     name: visionOS large text
     needs: build-visionos-smoke
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 55
     steps: *vision-smoke
 
   performance:
     name: Nightly performance trends
     # Hosted-runner measurements are trend evidence, not microbenchmark truth.
     # Keep them out of PRs and retain repeated runs before setting any gate (#4159).
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.vision_only)
     needs: swift-lint
     runs-on: xcode-27
     timeout-minutes: 25
