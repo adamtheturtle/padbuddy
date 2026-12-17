@@ -51,11 +51,6 @@ final class MergedRouting {
     /// the selection. `nil` at the campaigns list (no campaign open).
     var selectedScreenAccountID: UUID?
 
-    // The pending sidebar-favourite selections (`pendingMergedFavoriteQuestion`,
-    // `pendingMergedFavoritePad`) live on `AppNavigation`: they are durable
-    // navigation *requests* also queued by global entry points (Spotlight, the
-    // command palette), while this type holds only this window's routing state.
-
     /// Replace the pad routing map with the accounts that own the currently merged
     /// pads. Replacing (rather than merging) keeps the map from growing without
     /// bound as lists refresh, and drops entries for pads that no longer appear.

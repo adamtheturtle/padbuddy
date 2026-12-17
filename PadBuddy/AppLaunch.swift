@@ -62,11 +62,6 @@ enum AppLaunch {
             PadUpdateNotifier.shared.refreshBadgeAuthorizationIfDetermined()
         }
         DockBadgeController.refresh()
-        // Mirror every account's favourite questions into the App Group up front so the
-        // Recent Pads widget's "New Pad question" picker is populated even before any
-        // Questions section has been opened this session (#411). The per-account sync
-        // otherwise only fires when an account's questions load or a favourite toggles.
-        WidgetSync.syncAllFavorites(AccountsStore.shared.accounts)
         // Warm each account's list caches from disk off the main actor, so the
         // first list render finds memory populated instead of doing a large JSON
         // read/decode inside body (#1769).
@@ -74,15 +69,7 @@ enum AppLaunch {
             PadsCacheStore.shared.prewarm(account.id)
             QuestionsCacheStore.shared.prewarm(account.id)
         }
-        // Signing into iCloud while the app is running must start sync too: the
-        // bootstrap below returns immediately without an identity token and was
-        // never retried, so favorites/preferences silently didn't sync until a
-        // relaunch (#765). Everything startCloudSync() runs is idempotent, so
-        // re-running it on an identity change is safe.
-        //
-        // Registered *before* the first attempt: an identity arriving in the window
-        // between the two was previously seen by neither, leaving sync inactive
-        // until some later change or a relaunch (#2671).
+        // Register before the first sync so signing in during startup also triggers a refresh.
         identityObserver = NotificationCenter.default.addObserver(
             forName: .NSUbiquityIdentityDidChange, object: nil, queue: .main
         ) { _ in
@@ -93,7 +80,7 @@ enum AppLaunch {
         // and the menu is never clicked — the one state where nothing else fetches.
         // Writing to PadsCacheStore cascades to the widget snapshot and Dock badge.
         PadsBackgroundRefresher.shared.start()
-        // Clean up caches, Spotlight, favorites, and open-history when a pad or
+        // Clean up caches, Spotlight, and open-history when a pad or
         // question deletion is broadcast — process-wide, so a delete from a
         // standalone detail window works even when no list view is mounted (#721).
         DeletionCleanup.start()
@@ -118,11 +105,6 @@ enum AppLaunch {
         #endif
     }
 
-    /// Coalesces bursts of `.NSUbiquityIdentityDidChange` notifications onto one
-    /// sync bootstrap: signing in and out quickly (or a flurry from the daemon)
-    /// must not stack several favorite/order reconciliations racing each other
-    /// (#1958). Everything `startCloudSync()` runs is idempotent, so running the
-    /// latest scheduled restart alone is always enough.
     private static func scheduleCloudSyncRestart() {
         cloudSyncRestartTask?.cancel()
         cloudSyncRestartTask = Task {
@@ -135,20 +117,11 @@ enum AppLaunch {
         }
     }
 
-    /// Start mirroring favourites through iCloud's key-value store and pull any
-    /// cloud state now that accounts are loaded (the sync id maps cloud entries
-    /// back to local accounts). A no-op on the Developer ID build, which can't
-    /// carry the profile-gated iCloud entitlement (#536), and whenever no iCloud
-    /// identity is present - which is why the identity-change observer re-runs
-    /// it (#765).
     private static func startCloudSync() {
         #if os(iOS)
             CloudSyncStore.shared.configureUbiquityKeyValueStore(entitled: true)
         #endif
         CloudSyncStore.shared.start()
-        FavoritePadsStore.shared.syncFromCloud()
-        FavoriteQuestionsStore.shared.syncFromCloud()
-        FavoritesOrderStore.shared.syncFromCloud()
         PadOpenedStore.shared.syncFromCloud()
         PreferenceCloudSync.shared.start()
     }

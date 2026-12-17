@@ -19,7 +19,7 @@ Legend:
 |---|---|---|---|---|
 | Main navigation | Complete: split view, sidebar, commands | Complete: split view and multi-window scenes | Complete: tab shell with stacks | Monitor iPhone parity as features expand |
 | Pads | Complete: list, detail, commands, print/export/save code | Complete: shared detail actions and overflow document menu | Complete: compact creation, filters, sorting, row/detail actions | Verified in #686 |
-| Questions | Complete: list, detail, favorite, create pad, commands | Complete: shared detail actions | Complete: compact creation, filters, sorting, row/detail actions | Verified in #686 |
+| Questions | Complete: list, detail, create pad, commands | Complete: shared detail actions | Complete: compact creation, filters, sorting, row/detail actions | Verified in #686 |
 | Organization | Complete | Complete | Complete | No immediate gap found |
 | Quota | Complete | Complete | Complete when navigable | No immediate gap found |
 | Screen | Partial: campaigns/tests/webhook, mostly read-only | Partial: same core flow, no menu bar | Partial: tab exists when available | Follow up in #687 |
@@ -50,10 +50,9 @@ Legend:
 |---|---|---|---|---|
 | Browse questions | Complete | Complete | Complete | Shared section content and phone tab exist. |
 | Search questions | Complete | Complete | Complete | iPhone uses `.searchable` in the Questions tab. |
-| Filter/sort questions | Complete | Complete | Complete | Compact toolbar exposes suggestions, favorites, clear, and sort menus. |
+| Filter/sort questions | Complete | Complete | Complete | Compact toolbar exposes suggestions, clear, and sort menus. |
 | Create question | Complete | Complete | Complete | Compact toolbar reaches the shared creation sheet. |
 | Edit title/metadata/content | Complete | Complete | Complete | Detail editor is shared. |
-| Favorite question | Complete | Complete | Complete | Shared detail toolbar star and stores. |
 | Create pad from question | Complete | Complete | Complete | Shared detail action and App Intent support. |
 | Share/copy question | Complete | Complete | Complete | Shared detail and context actions provide compact equivalents. |
 | Delete with undo grace period | Complete | Complete | Complete | Shared detail implementation includes delayed deletion. |

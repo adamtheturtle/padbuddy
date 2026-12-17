@@ -22,11 +22,7 @@ struct RecentPadsEntry: TimelineEntry {
     /// How many rows the user chose to show. Defaults to automatic for the
     /// placeholder/preview, matching the prior behavior.
     var rowCount: WidgetRowCount = .automatic
-    /// The favourite question the New Pad button is configured to seed from, and the
-    /// account that owns it (question ids are only unique within an org). Both nil
-    /// when the button should just create a blank pad.
-    var newPadAccountID: String?
-    var newPadQuestionID: Int?
+
     var openPadAccountID: String?
     var snapshotUpdatedAt: Date?
     var accessUnavailable = false
@@ -62,14 +58,11 @@ struct RecentPadsProvider: AppIntentTimelineProvider {
         return Timeline(entries: [entry], policy: .after(nextRefresh))
     }
 
-    /// Builds an entry from the loaded pads and the user's configuration, carrying the
-    /// row count and the New Pad button's seeded question (if any).
+    /// Preserve the configured row count across timeline refreshes.
     private func entry(loaded: WidgetPadSnapshotLoad,
                        configuration: RecentPadsConfigurationIntent, account: String?) -> RecentPadsEntry {
         RecentPadsEntry(date: Date(), pads: loaded.pads,
                         rowCount: configuration.rowCount,
-                        newPadAccountID: configuration.newPadQuestion?.accountID,
-                        newPadQuestionID: configuration.newPadQuestion?.questionID,
                         openPadAccountID: account,
                         snapshotUpdatedAt: loaded.lastUpdated,
                         accessUnavailable: loaded.accessUnavailable)
@@ -187,11 +180,6 @@ struct RecentPadsConfigurationIntent: WidgetConfigurationIntent {
     @Parameter(title: "Rows", default: .automatic)
     var rowCount: WidgetRowCount
 
-    /// Seeds the widget's New Pad button with a favourite question. Optional — when
-    /// unset the button creates a blank pad in the current account.
-    @Parameter(title: "New Pad question")
-    var newPadQuestion: WidgetQuestionEntity?
-
     /// Hides the "Rows" control on families where it does nothing (#410). Small shows a
     /// single pad and ignores the count entirely; medium clamps every choice to three,
     /// so the picker is meaningless there too. Only the large family can vary between
@@ -203,13 +191,11 @@ struct RecentPadsConfigurationIntent: WidgetConfigurationIntent {
                 Summary {
                     \.$account
                     \.$rowCount
-                    \.$newPadQuestion
                 }
             }
             DefaultCase {
                 Summary {
                     \.$account
-                    \.$newPadQuestion
                 }
             }
         }
@@ -244,61 +230,6 @@ struct WidgetAccountQuery: EntityQuery {
 
     func suggestedEntities() async throws -> [WidgetAccountEntity] {
         try WidgetSharedStore.loadAccountsForConfiguration().map { WidgetAccountEntity(id: $0.id, name: $0.name) }
-    }
-}
-
-/// A favourite question the New Pad button can be seeded from, sourced from the
-/// per-account favourites the app mirrors into the App Group. Its id is a composite
-/// `accountUUID:questionID` so the new-pad deep link carries both — question ids are
-/// only unique within their owning org.
-struct WidgetQuestionEntity: AppEntity {
-    let id: String
-    let accountID: String
-    let questionID: Int
-    let title: String
-
-    static var typeDisplayRepresentation: TypeDisplayRepresentation {
-        "Question"
-    }
-
-    var displayRepresentation: DisplayRepresentation {
-        DisplayRepresentation(title: "\(title)")
-    }
-
-    static let defaultQuery = WidgetQuestionQuery()
-}
-
-struct WidgetQuestionQuery: EntityQuery {
-    func entities(for identifiers: [String]) async throws -> [WidgetQuestionEntity] {
-        try all().filter { identifiers.contains($0.id) }
-    }
-
-    func suggestedEntities() async throws -> [WidgetQuestionEntity] {
-        try all()
-    }
-
-    /// Every account's favourite questions, flattened. When more than one account has
-    /// favourites the account name is appended so otherwise-identical titles stay
-    /// distinguishable in the picker.
-    private func all() throws -> [WidgetQuestionEntity] {
-        let accounts = try WidgetSharedStore.loadAccountsForConfiguration()
-        guard !accounts.isEmpty else { return [] }
-
-        if accounts.count == 1, let account = accounts.first {
-            return try WidgetSharedStore.loadFavoritesForConfiguration(account: account.id).map { question in
-                WidgetQuestionEntity(id: "\(account.id):\(question.id)",
-                                     accountID: account.id, questionID: question.id, title: question.title)
-            }
-        }
-
-        let favorites = try WidgetSharedStore.loadFavoritesForConfiguration(accounts: accounts.map(\.id))
-        return accounts.flatMap { account in
-            (favorites[account.id] ?? []).map { question in
-                let label = "\(question.title) · \(account.name)"
-                return WidgetQuestionEntity(id: "\(account.id):\(question.id)",
-                                            accountID: account.id, questionID: question.id, title: label)
-            }
-        }
     }
 }
 
@@ -370,9 +301,10 @@ struct RecentPadsWidgetEntryView: View {
             // With no pads to open, creating one is the most useful action, so surface
             // the New Pad button on every family — the interactive intent button works
             // even on small, where the compact icon-only pill fits (#456).
-            NewPadButton(accountID: entry.newPadAccountID, questionID: entry.newPadQuestionID,
-                         compact: family == .systemSmall)
-                .padding(.top, 2)
+            NewPadButton(
+                compact: family == .systemSmall
+            )
+            .padding(.top, 2)
         }
         .padding(family == .systemSmall ? 10 : 16)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -399,7 +331,7 @@ struct RecentPadsWidgetEntryView: View {
                 .foregroundStyle(.secondary)
             Spacer(minLength: 0)
             snapshotTimestamp
-            NewPadButton(accountID: entry.newPadAccountID, questionID: entry.newPadQuestionID)
+            NewPadButton()
         }
     }
 
@@ -438,8 +370,7 @@ struct RecentPadsWidgetEntryView: View {
                 .accessibilityLabel(openPadAccessibilityLabel(pad))
                 .accessibilityHint("Opens this pad in PadBuddy.")
 
-                NewPadButton(accountID: entry.newPadAccountID,
-                             questionID: entry.newPadQuestionID, compact: true)
+                NewPadButton(compact: true)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         #else
@@ -458,8 +389,7 @@ struct RecentPadsWidgetEntryView: View {
                     .lineLimit(3)
                 Spacer(minLength: 4)
                 if showsNewPadButton {
-                    NewPadButton(accountID: entry.newPadAccountID,
-                                 questionID: entry.newPadQuestionID, compact: true)
+                    NewPadButton(compact: true)
                 }
             }
             Spacer(minLength: 0)
@@ -544,17 +474,14 @@ struct RecentPadsWidgetEntryView: View {
     }
 }
 
-/// Creates a new pad straight from the widget. An interactive `Button` backed by
-/// `CreatePadIntent`, NOT a `Link` or `Button(intent: OpenURLIntent(...))`: `Link` is
-/// ignored on the small widget family and `OpenURLIntent` can't open the app's custom
-/// URL scheme, so neither put a working New Pad button on every family. The intent
-/// records the request in the App Group and the app performs it on activation (#456,
-/// #485). When a favourite question is configured, the intent carries its account and
-/// id so the app switches to that account and pre-seeds the create sheet.
+// Creates a new pad straight from the widget. An interactive `Button` backed by
+// `CreatePadIntent`, NOT a `Link` or `Button(intent: OpenURLIntent(...))`: `Link` is
+// ignored on the small widget family and `OpenURLIntent` can't open the app's custom
+// URL scheme, so neither put a working New Pad button on every family. The intent
+// records the request in the App Group and the app performs it on activation (#456,
+
 @available(visionOS 26.0, *)
 private struct NewPadButton: View {
-    var accountID: String?
-    var questionID: Int?
     /// Icon-only circular pill for the small family, where there's no room for the
     /// "New Pad" label; the larger families show the full pill.
     var compact = false
@@ -562,7 +489,7 @@ private struct NewPadButton: View {
     var body: some View {
         // `.buttonStyle(.plain)` so the hand-built accent pill shows rather than the
         // default bordered chrome (#426).
-        Button(intent: CreatePadIntent(account: accountID, question: questionID)) {
+        Button(intent: CreatePadIntent()) {
             if compact {
                 Image(systemName: "plus")
                     .font(.caption2.weight(.bold))
@@ -580,18 +507,8 @@ private struct NewPadButton: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(accessibilityLabel)
-        .accessibilityHint(accessibilityHint)
-    }
-
-    private var accessibilityLabel: String {
-        questionID == nil ? String(localized: "New Pad") : String(localized: "New Pad from Favorite Question")
-    }
-
-    private var accessibilityHint: String {
-        questionID == nil
-            ? String(localized: "Creates a blank pad in PadBuddy.")
-            : String(localized: "Creates a pad seeded from the selected favorite question.")
+        .accessibilityLabel("New Pad")
+        .accessibilityHint("Creates a blank pad in PadBuddy.")
     }
 }
 

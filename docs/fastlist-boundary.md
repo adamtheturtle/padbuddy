@@ -10,7 +10,7 @@ This records the completed dependency audit for [#683](https://github.com/adamth
   It uses only FastList's small `SwipeAction` and `MenuItem` value types rather than generic hosted rows.
 - Keep iOS pad and question lists on FastList's native SwiftUI backend.
   Replacing that backend with parallel app-owned `List` implementations would duplicate selection, swipe, context-menu, drag, and scroll behavior without reducing the shipped dependency.
-- App-owned row layout, favorite drag payloads, menu construction, and action semantics stay in coderpad.
+- App-owned row layout, link drags, menu construction, and action semantics stay in coderpad.
   `FastListRowMetrics` is intentionally app-owned.
 
 ## Import Inventory
@@ -19,7 +19,7 @@ Direct imports are limited to files that use package symbols:
 
 - list renderers: `PadsView+Sidebar`, `MergedPadsView+List`, `QuestionsView+List`, `MergedQuestionsView+List`, and `ScreenTestsView`
 - AppKit question table: `MacQuestionTable`
-- menu/action adapters: the merged context-menu files, `ScreenTestsView+Actions`, and `FavoritesDrag`
+- menu/action adapters: the merged context-menu files, `ScreenTestsView+Actions`, and `RowContextMenu`
 
 `DesignSystem.swift` does not re-export FastList.
 Row and layout files no longer import it merely because they appear in a FastList.

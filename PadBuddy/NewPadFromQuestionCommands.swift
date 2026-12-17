@@ -146,8 +146,6 @@ struct NewPadFromQuestionCommands: Commands {
     @State private var questionsCache = QuestionsCacheStore.shared
     @State private var network = NetworkMonitor.shared
 
-    /// At most this many questions are listed so the menu stays usable on a large org;
-    /// favourites lead the list, so the most-used ones are always present.
     private let limit = 12
 
     /// One submenu row: a question paired with its owning account, so the merged
@@ -167,17 +165,11 @@ struct NewPadFromQuestionCommands: Commands {
             let rows = orderedRows()
             if !rows.isEmpty {
                 Menu("New Pad from Question") {
-                    ForEach(rows.prefix(limit)) { row in
+                    ForEach(rows) { row in
                         Button {
                             NewPadFromQuestionRunner.createAndOpen(question: row.question, account: row.account)
                         } label: {
-                            // Starred questions lead the list and carry the star, so a
-                            // frequently used question is the first one-click pad.
-                            if isFavorite(row) {
-                                Label(rowLabel(row), systemImage: "star.fill")
-                            } else {
-                                Text(rowLabel(row))
-                            }
+                            Text(rowLabel(row))
                         }
                         .disabled(!AppCreationAvailability.canCreate(
                             account: row.account,
@@ -199,23 +191,10 @@ struct NewPadFromQuestionCommands: Commands {
         return [accounts.currentAccount].compactMap(\.self)
     }
 
-    /// Every source account's cached questions, favourites (across all accounts)
-    /// first - the same ordering the menu-bar extra's `questionsForMenu()` uses.
     private func orderedRows() -> [Row] {
-        // Each account's favourites are read once into a set, rather than per row:
-        // `favorites(account:)` builds a fresh array every call, so the old two-pass
-        // filter did 2N array allocations and 2N linear scans per menu render (#2232).
-        // Duplicate account UUIDs must not trap the New Pad menu (#4614).
-        let favoritesByAccount = Dictionary(sourceAccounts.map { account in
-            (account.id, Set(FavoriteQuestionsStore.shared.favorites(account: account.id)))
-        }, uniquingKeysWith: { first, _ in first })
-        // Partitioned in one pass into favourites-first order, instead of filtering the
-        // whole list twice and concatenating the results (#2231).
-        var favorites: [Row] = []
-        var others: [Row] = []
+        var rows: [Row] = []
         var seen = Set<Row.ID>()
         for account in sourceAccounts {
-            let accountFavorites = favoritesByAccount[account.id] ?? []
             for question in questionsCache.cached(account.id) {
                 let row = Row(question: question, account: account)
                 // Cache refreshes can briefly contain the same question twice. Keep
@@ -223,23 +202,13 @@ struct NewPadFromQuestionCommands: Commands {
                 // the same numeric ID in another account remains a distinct row.
                 guard seen.insert(row.id).inserted else { continue }
 
-                if accountFavorites.contains(question.id) {
-                    favorites.append(row)
-                } else {
-                    others.append(row)
+                rows.append(row)
+                if rows.count == limit {
+                    return rows
                 }
             }
-            // Favourites lead the list, so once there are `limit` of them nothing
-            // further can reach the menu and the rest of the scan is wasted.
-            if favorites.count >= limit {
-                break
-            }
         }
-        return favorites + others
-    }
-
-    private func isFavorite(_ row: Row) -> Bool {
-        FavoriteQuestionsStore.shared.isFavorite(row.question.id, account: row.account.id)
+        return rows
     }
 
     /// The row title, naming the owning account in merged mode so same-named

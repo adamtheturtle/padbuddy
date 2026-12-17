@@ -7,7 +7,6 @@
     @Observable
     final class QuestionBenchmarkState {
         var selection: Set<String> = []
-        var favorites: Set<String> = []
     }
 
     struct QuestionBenchmarkRow: Identifiable {
@@ -39,29 +38,21 @@
         @Bindable var state: QuestionBenchmarkState
 
         var body: some View {
-            let favorites = state.favorites
             if native {
                 MacQuestionTable(
-                    items: rows, selection: $state.selection, reloadID: favorites,
+                    items: rows, selection: $state.selection, reloadID: rows.count,
                     scrollToID: nil, onScrolledToID: {}, presentation: \.presentation,
-                    rowAccount: \.account, isFavorite: { favorites.contains($0.id) },
-                    toggleFavorite: { toggle($0.id) }, onDoubleClick: { _ in }, onReturn: { _ in },
-                    leadingActions: { _ in [] }, trailingActions: { _ in [] },
+                    rowAccount: \.account,
+                    onDoubleClick: { _ in }, onReturn: { _ in },
+                    trailingActions: { _ in [] },
                     pasteboardItem: { _ in nil }, menuItems: { _ in [] }, onTopRowChange: { _ in }
                 )
             } else {
                 FastList(rows, selection: $state.selection) { row in
                     QuestionRowHostableContent(
-                        question: row.question, presentation: row.presentation, rowAccount: row.account,
-                        isFavorite: favorites.contains(row.id), onToggleFavorite: { toggle(row.id) }
+                        question: row.question, presentation: row.presentation, rowAccount: row.account
                     )
                 }
-            }
-        }
-
-        private func toggle(_ id: String) {
-            if !state.favorites.insert(id).inserted {
-                state.favorites.remove(id)
             }
         }
     }

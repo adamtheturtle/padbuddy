@@ -32,9 +32,6 @@ struct NewPadSheet: View {
     let client: CoderPadClient
     let targetAccountID: UUID?
     let keyOwnerEmail: String?
-    /// A question to pre-select when the sheet opens (e.g. the widget's New Pad
-    /// button seeded from a favourite). The matching title/language are filled in
-    /// once the questions list loads.
     var initialQuestionID: Int?
     let onCreated: (Pad) -> Void
     let onCancel: () -> Void
@@ -117,8 +114,7 @@ struct NewPadSheet: View {
             .onAppear { loadLifetime.activate() }
             .onDisappear { cancelPrerequisiteLoads() }
             .onChange(of: directory.defaultLanguage) { _, _ in applyOrgDefaultLanguage() }
-            // A new seed arriving while the sheet is mounted (another widget or
-            // deep-link New Pad request) is a new user intent: apply it instead
+            // Apply a new selection that arrives while the sheet is mounted instead
             // of silently keeping the original question (#2630).
             .onChange(of: initialQuestionID) { _, newValue in
                 guard let newValue, selectedQuestionID != newValue else { return }

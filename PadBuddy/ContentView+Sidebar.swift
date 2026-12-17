@@ -9,10 +9,7 @@ import UniformTypeIdentifiers
 struct Sidebar: View {
     @Binding var section: AppSection
     @Environment(\.colorScheme) private var colorScheme
-    /// Snap the favourites drop spacer instead of sliding it when Reduce Motion is on (#614).
-    /// Not `private`: read from the `favoriteDropSpacer` in the sidebar-favourites extension.
-    @Environment(\.accessibilityReduceMotion) var reduceMotion
-    @Environment(\.undoManager) var undoManager
+
     @Environment(\.openAppSettings) var openSettings
     // Native sidebar rows desaturate when their window stops being the active one;
     // the custom unlimited-quota row has to read this state to dim in step (#347).
@@ -20,11 +17,7 @@ struct Sidebar: View {
         @Environment(\.controlActiveState) private var controlActiveState
     #endif
     @State var accounts = AccountsStore.shared
-    @State var favorites = FavoriteQuestionsStore.shared
-    @State var favoritePads = FavoritePadsStore.shared
-    @State var favoritesOrder = FavoritesOrderStore.shared
-    @State var questionsCache = QuestionsCacheStore.shared
-    @State var padsCache = PadsCacheStore.shared
+
     @State private var quotaCache = QuotaCacheStore.shared
     /// Pending "this section became unavailable" moves, held so a dip that resolves
     /// within the grace window cancels them (#2247, #2252).
@@ -37,24 +30,6 @@ struct Sidebar: View {
     /// the merged "Mine"/"Active" toggles aim at what *this* window's lists show
     /// rather than whichever window published last (#909).
     @Environment(WindowNavigation.self) var windowNav
-    /// Highlights the Favorites section while an item is dragged over it, the
-    /// Finder-style cue that dropping there will pin the item.
-    @State var droppingFavorites = false
-    /// Drives the empty-Favourites drop zone to appear only while a favorite drag is in
-    /// flight, so an empty section keeps no resting gap (#444).
-    @State var favoriteDragMonitor = FavoriteDragMonitor.shared
-    /// Which window this sidebar is in, so it reveals its empty-Favorites drop zone
-    /// only for a drag started here (#2514).
-    @Environment(\.windowScope) var windowScope
-    /// Whether the Favorites sidebar section is expanded. Kept as view state so the
-    /// collapsed/expanded choice follows the current sidebar instance.
-    @State var favoritesSectionExpanded = true
-    /// The favorite row id a reorder drag is currently hovering, so an insertion line
-    /// can be drawn above it (#299). Nil when no reorder drag is in flight.
-    @State var reorderTargetID: String?
-    /// Memo of the Favorites section's rows, refreshed by `favoritesSection` when the
-    /// favourites, their order, or the caches behind their titles change (#2107).
-    @State var favoriteEntriesCache = FavoriteEntriesCache()
 
     var body: some View {
         // Availability is asked for repeatedly across one body pass — the rows, the
@@ -71,13 +46,6 @@ struct Sidebar: View {
                 visionNavigationRail(order: order)
             } else {
                 VStack(spacing: 0) {
-                    // A native `List(selection:)` so the section rows get the framework's
-                    // selection model and arrow-key navigation for free (#281, #288).
-                    // The List scrolls, so the Suggested and Favorites groups can still grow
-                    // past the window height while the account footer stays pinned below.
-                    // Selection covers only the top-level sections; the Suggested
-                    // / Favorites groups stay custom rows so their applied-search highlight,
-                    // drag-to-reorder, drop-to-pin, and context menus are unchanged.
                     List(selection: sectionSelection(in: order)) {
                         SidebarRootSection {
                             ForEach(order, id: \.self) { value in
@@ -94,7 +62,6 @@ struct Sidebar: View {
                         }
 
                         defaultsSection
-                        favoritesSection
                     }
                     .listStyle(.sidebar)
                     // Let the NavigationSplitView column's source-list material and the dark
@@ -257,9 +224,6 @@ struct Sidebar: View {
                 .padding(.vertical, 2)
                 .background(Color.secondary.opacity(0.15), in: Capsule())
         }
-        // No explicit font: inherit the native sidebar row size, matching the section
-        // rows above and the favourites below (#572). The "Unlimited" capsule keeps its
-        // own smaller caption above.
         .padding(.vertical, 7)
         // The framework dims native list rows when the window isn't the active one;
         // this hand-built row paints its own `.secondary` colors that wouldn't follow,
@@ -274,12 +238,6 @@ struct Sidebar: View {
 
     // MARK: Row chrome
 
-    /// A search-recall row for the Suggested / Favorites groups. Unlike
-    /// the top-level section rows (which the `List` selects and styles natively), these
-    /// stay custom buttons so they can paint the applied-search highlight, carry context
-    /// menus, and be dragged — and they don't feed `SidebarRowWidthKey`, so long names
-    /// truncate instead of widening the column. `isSelected` marks the row whose search
-    /// is currently applied, so the sidebar shows one honest "you are here" across groups.
     func sidebarSubRow(label: String, icon: String, iconTint: Color = .secondary,
                        isSelected: Bool = false,
                        action: @escaping () -> Void) -> some View {
@@ -294,18 +252,11 @@ struct Sidebar: View {
                     .accessibilityHidden(true)
                     .frame(width: 24)
                 Text(label)
-                    // No explicit font: inherit the native sidebar row size so the
-                    // favourites / suggested searches read as full navigation rows, equal
-                    // in weight to the top-level section rows (#572). Hierarchy is
-                    // carried by the section headers and selection highlight, not size.
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
                 Spacer(minLength: 0)
             }
-            // Match the generous inset and row height used by the root destinations.
-            // The containing group clears macOS list insets, so this padding also keeps the
-            // suggested/saved/favorite icons aligned with the section icons above.
             .appStoreSidebarRowInsets()
             .background(
                 isSelected ? Color.primary.opacity(0.08) : Color.clear,
@@ -364,24 +315,6 @@ extension View {
         #endif
     }
 
-    /// Renders a custom sidebar group (Suggested / Favorites) as a
-    /// single, full-width `List` row: clears the framework's row insets, background, and
-    /// separator so the group's own padding and highlights show through unchanged, and so
-    /// these rows never pick up the native selection chrome reserved for the section rows.
-    ///
-    /// `.selectionDisabled()` keeps the `List`'s keyboard navigation (and Next/Previous
-    /// Section) from landing on these untagged rows: without it, arrow-key nav past the
-    /// last real section steps onto the Suggested/Saved/Favorites group rows instead of
-    /// cycling among the actual sections (#481). The inner search rows are still
-    /// clickable — they're `Button`s, unaffected by row-selection being disabled.
-    ///
-    /// Only macOS zeroes the row insets: there the `List` (NSTableView) keeps its
-    /// standard source-list content margin even with `EdgeInsets()`, so clearing the
-    /// insets lets the group span the full row while its sub-rows still line up with
-    /// the native section rows. On iOS zeroing the insets drops that leading margin
-    /// entirely, pushing the group (the unlimited Quota row, Suggested/Saved/Favorites)
-    /// flush to the column's leading edge — left of the native section rows. So there
-    /// the default insets are kept and only the background and separator are cleared.
     func sidebarGroupRow() -> some View {
         #if os(macOS)
             listRowInsets(EdgeInsets())

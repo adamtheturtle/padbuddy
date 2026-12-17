@@ -45,7 +45,7 @@ extension CommandPaletteBuilder {
 
         if AccountsStore.shared.isMergedView {
             AppNavigation.shared.sectionRequest = .pads
-            AppNavigation.shared.selectMergedFavoritePad(
+            AppNavigation.shared.selectMergedPad(
                 account: account, id: id, clientIdentity: clientIdentity
             )
             return

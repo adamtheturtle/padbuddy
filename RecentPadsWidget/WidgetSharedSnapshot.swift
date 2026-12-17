@@ -39,13 +39,6 @@ struct WidgetAccount: Codable, Identifiable, Hashable {
     let legacyID: String?
 }
 
-/// A favourite question the New Pad button can seed a pad from. Mirrored per
-/// account; kept in lock-step with the app's copy.
-struct WidgetQuestion: Codable, Identifiable, Hashable {
-    let id: Int
-    let title: String
-}
-
 /// A pending "create a new pad" request the widget's New Pad button records for the
 /// app to perform when it next activates. Used instead of a deep link because
 /// `OpenURLIntent` can't open the app's custom URL scheme and `Link` is ignored on
@@ -53,26 +46,31 @@ struct WidgetQuestion: Codable, Identifiable, Hashable {
 /// thing that works on every family (#456). Kept in lock-step with the app's copy.
 struct WidgetNewPadRequest: Codable, Sendable {
     let id: UUID
-    /// The account UUID string to switch to first (nil for the current account), and
-    /// the favourite question id to seed the create sheet with (nil for a blank pad).
     let account: String?
-    let question: Int?
 
-    init(account: String?, question: Int?, id: UUID = UUID()) {
+    init(account: String?, id: UUID = UUID()) {
         self.id = id
         self.account = account
-        self.question = question
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, account, question
+        case id, account
     }
 
     init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         id = try values.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
         account = try values.decodeIfPresent(String.self, forKey: .account)
-        question = try values.decodeIfPresent(Int.self, forKey: .question)
+        // A queued request from an older widget must never turn into a blank create.
+        let legacy = try decoder.container(keyedBy: LegacyKeys.self)
+        if try legacy.decodeIfPresent(Int.self, forKey: .question) != nil {
+            throw DecodingError.dataCorruptedError(forKey: .question, in: legacy,
+                                                   debugDescription: "Unsupported widget question seed")
+        }
+    }
+
+    private enum LegacyKeys: String, CodingKey {
+        case question
     }
 }
 
@@ -141,11 +139,6 @@ enum WidgetSharedStore {
         return "recent-pads-\(fileSafeAccount(account)).json"
     }
 
-    /// File holding `account`'s favourite questions.
-    private static func favoritesFileName(account: String) -> String {
-        "widget-favorites-\(fileSafeAccount(account)).json"
-    }
-
     static func containerURL(purpose: String) -> URL? {
         guard let container = FileManager.default
             .containerURL(forSecurityApplicationGroupIdentifier: appGroupID) else {
@@ -180,8 +173,7 @@ enum WidgetSharedStore {
     /// no account is pinned.
     /// The app writes at most this many pads per account (`WidgetSync.maxPads`).
     static let maxReadPads = 8
-    /// The app stores at most this many favourites per account.
-    static let maxReadFavorites = 200
+
     /// Longest title or subtitle a row will render before it is trimmed.
     static let maxReadTitleCharacters = 200
 
@@ -288,9 +280,9 @@ enum WidgetSharedStore {
     }
 
     @discardableResult
-    static func requestNewPad(account: String?, question: Int?, requestID: UUID = UUID()) -> Bool {
-        guard let request = validatedNewPadRequest(account: account, question: question, requestID: requestID) else {
-            logger.error("Refused a new pad handoff request with an invalid account or question seed")
+    static func requestNewPad(account: String?, requestID: UUID = UUID()) -> Bool {
+        guard let request = validatedNewPadRequest(account: account, requestID: requestID) else {
+            logger.error("Refused a new pad handoff request with an invalid account")
             return false
         }
         guard let mailbox = handoffMailbox() else { return false }
@@ -471,24 +463,6 @@ extension WidgetSharedStore {
         return bounded
     }
 
-    static func loadFavoritesForConfiguration(account: String) throws -> [WidgetQuestion] {
-        try loadFavoritesForConfiguration(accounts: [account])[account] ?? []
-    }
-
-    static func loadFavoritesForConfiguration(accounts: [String]) throws -> [String: [WidgetQuestion]] {
-        var values: [String: [WidgetQuestion]] = [:]
-        for account in accounts {
-            let decoded: [WidgetQuestion] = try configurationValue(
-                fileName: favoritesFileName(account: account), purpose: "widget favorite questions"
-            ) ?? []
-            let bounded = boundedFavorites(decoded)
-            guard decoded.isEmpty || !bounded.isEmpty else { throw WidgetConfigurationLoadError.unavailable }
-
-            values[account] = bounded
-        }
-        return values
-    }
-
     private static func configurationValue<Value: Decodable>(fileName: String, purpose: String) throws -> Value? {
         switch loadResult(fileName: fileName, purpose: purpose) {
         case .absent:
@@ -537,14 +511,5 @@ extension WidgetSharedStore {
             let legacy = account.legacyID.flatMap { validatedAccount($0).flatMap(\.self) }
             return WidgetAccount(id: id, name: name.isEmpty ? String(id.prefix(8)) : name, legacyID: legacy)
         }
-    }
-
-    static func boundedFavorites(_ questions: [WidgetQuestion]) -> [WidgetQuestion] {
-        var seen = Set<Int>()
-        return Array(questions.lazy.filter { $0.id > 0 && seen.insert($0.id).inserted }
-            .prefix(maxReadFavorites).map { question in
-                let title = presentationText(question.title, limit: maxReadTitleCharacters)
-                return WidgetQuestion(id: question.id, title: title.isEmpty ? "#\(question.id)" : title)
-            })
     }
 }

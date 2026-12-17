@@ -158,14 +158,6 @@ extension MergedQuestionsView {
 
     // MARK: - Actions
 
-    func toggleFavorite(_ row: MergedQuestionRow) {
-        favorites.toggle(row.item.id, title: row.item.displayTitle, account: row.account.id,
-                         undoManager: undoManager)
-        if favoritesOnly, !hasAnyFavorites {
-            favoritesOnly = false
-        }
-    }
-
     private func reportIneligibleAccounts() {
         for account in accounts.mergeableAccounts where !account.isInterviewFetchEligible {
             accountErrors[account.id] = account.interviewFetchUnavailableMessage

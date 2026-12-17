@@ -275,7 +275,7 @@ extension MergedPadsView {
             persistedTopRow = ""
             persistedTopRowEndpoint = ""
         }
-        let hasPendingOpen = nav.pendingMergedFavoritePad != nil || pendingSelectPadSlug != nil
+        let hasPendingOpen = nav.pendingMergedPad != nil || pendingSelectPadSlug != nil
         if let id = PadsView.padToRestore(
             savedID: savedSelection,
             hasSelection: selection != nil,
@@ -328,7 +328,7 @@ extension MergedPadsView {
     /// account holds the slug: opening an arbitrary account's same-slug pad could
     /// silently show the wrong server's pad, so an ambiguous request is dropped
     /// instead (#1232) — account-carrying requests route via
-    /// `pendingMergedFavoritePad` / `PadsRequest.selectPadAccountID`.
+    /// `pendingMergedPad` / `PadsRequest.selectPadAccountID`.
     func resolvePendingSlugSelection(loadComplete: Bool = false) {
         guard let slug = pendingSelectPadSlug else { return }
 

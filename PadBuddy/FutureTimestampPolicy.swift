@@ -10,8 +10,4 @@ nonisolated enum FutureTimestampPolicy {
 
         return timestamp > now.addingTimeInterval(clockSkewTolerance) ? now : timestamp
     }
-
-    static func clamped(_ entries: [String: Date], now: Date = Date()) -> [String: Date] {
-        entries.mapValues { clamped($0, now: now) }
-    }
 }

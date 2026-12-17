@@ -79,13 +79,9 @@
             table.selectRowIndexes(IndexSet(integer: rows.count - 1), byExtendingSelection: false)
             host.layoutSubtreeIfNeeded()
             let selection = milliseconds(since: selectionStart)
-            let favoriteStart = ContinuousClock.now
-            state.favorites.insert(rows[rows.count - 1].id)
-            host.layoutSubtreeIfNeeded()
-            let favorite = milliseconds(since: favoriteStart)
             return ["constructionMilliseconds": construction,
                     "scrollLayoutP95Milliseconds": percentile95(scrollTimes),
-                    "selectionUpdateMilliseconds": selection, "favoriteUpdateMilliseconds": favorite,
+                    "selectionUpdateMilliseconds": selection,
                     "finalLiveHostingViews": hostingViewCount(host)]
         }
 

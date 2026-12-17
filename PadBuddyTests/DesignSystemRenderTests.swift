@@ -94,12 +94,12 @@ struct DesignSystemRenderTests {
         )
         let noURL = try CoderPadClient.decoder.decode(Pad.self, from: Data(#"{"id": "X1", "url": ""}"#.utf8))
         expectRenders(
-            PadRowHostableContent(pad: withURL, ownerDisplay: "owner@x.co", isFavorite: false, onToggleFavorite: {})
+            PadRowHostableContent(pad: withURL, ownerDisplay: "owner@x.co")
                 .frame(width: 320),
             "PadRowHostableContent with title"
         )
         expectRenders(
-            PadRowHostableContent(pad: noURL, ownerDisplay: "", isFavorite: false, onToggleFavorite: {})
+            PadRowHostableContent(pad: noURL, ownerDisplay: "")
                 .frame(width: 320),
             "PadRowHostableContent without title"
         )
@@ -113,9 +113,7 @@ struct DesignSystemRenderTests {
         expectRenders(
             PadRowHostableContent(
                 pad: pad,
-                ownerDisplay: "accessibility-reviewer@example.com",
-                isFavorite: true,
-                onToggleFavorite: {}
+                ownerDisplay: "accessibility-reviewer@example.com"
             )
             .environment(\.dynamicTypeSize, .accessibility5)
             .frame(width: 340),

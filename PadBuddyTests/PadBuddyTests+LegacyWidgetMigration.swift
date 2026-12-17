@@ -39,7 +39,7 @@ struct LegacyWidgetMigrationValidationTests {
 
     @Test func `a well-formed new pad payload migrates`() throws {
         let account = UUID()
-        let data = try encoded(WidgetNewPadRequest(account: account.uuidString, question: 7, id: UUID()))
+        let data = try encoded(WidgetNewPadRequest(account: account.uuidString, id: UUID()))
 
         let request = WidgetSharedStore.validatedLegacyRequest(from: data, isNewPad: true)
 
@@ -49,31 +49,21 @@ struct LegacyWidgetMigrationValidationTests {
         }
 
         #expect(migrated.account == account.uuidString)
-        #expect(migrated.question == 7)
     }
 
     @Test func `a malformed account identifier is rejected`() throws {
-        let data = try encoded(WidgetNewPadRequest(account: "not-a-uuid", question: nil, id: UUID()))
+        let data = try encoded(WidgetNewPadRequest(account: "not-a-uuid", id: UUID()))
 
         #expect(WidgetSharedStore.validatedLegacyRequest(from: data, isNewPad: true) == nil)
     }
 
-    @Test func `a non-positive question id is rejected`() throws {
-        let data = try encoded(
-            WidgetNewPadRequest(account: UUID().uuidString, question: 0, id: UUID())
-        )
-
-        #expect(WidgetSharedStore.validatedLegacyRequest(from: data, isNewPad: true) == nil)
-    }
-
-    @Test func `a seeded question with no account is rejected`() throws {
-        let data = try encoded(WidgetNewPadRequest(account: nil, question: 7, id: UUID()))
-
-        #expect(WidgetSharedStore.validatedLegacyRequest(from: data, isNewPad: true) == nil)
+    @Test(arguments: [0, 7]) func `legacy question seeds never become blank creates`(_ id: Int) {
+        let json = #"{"account":"\#(UUID().uuidString)","question":\#(id)}"#
+        #expect(WidgetSharedStore.validatedLegacyRequest(from: Data(json.utf8), isNewPad: true) == nil)
     }
 
     @Test func `an accountless payload with no seed still migrates`() throws {
-        let data = try encoded(WidgetNewPadRequest(account: nil, question: nil, id: UUID()))
+        let data = try encoded(WidgetNewPadRequest(account: nil, id: UUID()))
 
         #expect(WidgetSharedStore.validatedLegacyRequest(from: data, isNewPad: true) != nil)
     }

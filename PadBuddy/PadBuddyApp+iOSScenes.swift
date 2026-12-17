@@ -224,7 +224,7 @@
                     )
 
                 case let .newPad(request):
-                    AppNavigation.shared.routeNewPad(account: request.account, seedQuestionID: request.question)
+                    AppNavigation.shared.routeNewPad(account: request.account)
                 }
             }
         }

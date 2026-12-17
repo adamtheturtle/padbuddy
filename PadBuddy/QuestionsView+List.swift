@@ -12,9 +12,7 @@
 #endif
 import FastList
 import MacPullToRefresh
-import os
 import SwiftUI
-import UniformTypeIdentifiers
 
 extension QuestionsView {
     @ViewBuilder
@@ -100,25 +98,12 @@ extension QuestionsView {
         private func compactQuestionRow(_ question: Question) -> some View {
             QuestionRowHostableContent(
                 question: question,
-                presentation: listCache.rowPresentations[question.id],
-                isFavorite: favoriteIDSet.contains(question.id),
-                onToggleFavorite: { toggleFavorite(question) }
+                presentation: listCache.rowPresentations[question.id]
             )
             .accessibilityIdentifier("question-row-\(question.id)")
             .tag(question.id)
             .contentShape(Rectangle())
             .onTapGesture { selectedQuestionIDs = [question.id] }
-            .swipeActions(edge: .leading) {
-                Button {
-                    toggleFavorite(question)
-                } label: {
-                    Label(favoriteIDSet.contains(question.id)
-                        ? String(localized: "Unfavorite")
-                        : String(localized: "Favorite"),
-                        systemImage: favoriteIDSet.contains(question.id) ? "star.slash" : "star.fill")
-                }
-                .tint(.yellow)
-            }
             .swipeActions(edge: .trailing) {
                 if !isReadOnly {
                     Button(role: .destructive) {
@@ -143,11 +128,6 @@ extension QuestionsView {
                     nav.createPadForQuestionID = .init(id: question.id, account: owningAccountID)
                 }
                 .disabled(isReadOnly)
-                Button(favoriteIDSet.contains(question.id)
-                    ? String(localized: "Remove from Favorites")
-                    : String(localized: "Add to Favorites")) {
-                        toggleFavorite(question)
-                    }
                 Divider()
                 Button("Copy Title") { Clipboard.copy(question.displayTitle) }
                 Button("Copy Question URL") {
@@ -208,11 +188,6 @@ extension QuestionsView {
                                     }
                                 }
 
-                                Button {
-                                    favoritesOnly = true
-                                } label: {
-                                    Label("Favorite Questions", systemImage: favoritesOnly ? "checkmark" : "star.fill")
-                                }
                             } label: {
                                 Label("Suggestions", systemImage: "line.3.horizontal.decrease.circle")
                             }
@@ -285,18 +260,8 @@ extension QuestionsView {
                     listCache.rowPresentations[question.id] ?? QuestionRowPresentation(question: question, account: nil)
                 },
                 rowAccount: { _ in nil },
-                isFavorite: { favoriteIDSet.contains($0.id) },
-                toggleFavorite: { toggleFavorite($0) },
                 onDoubleClick: { openQuestionWindow($0) },
                 onReturn: { openQuestionWindow($0) },
-                leadingActions: { question in
-                    let starred = favoriteIDSet.contains(question.id)
-                    return [SwipeAction(
-                        title: starred ? String(localized: "Unfavorite") : String(localized: "Favorite"),
-                        tint: Color(platformColor: .systemYellow),
-                        systemImage: starred ? "star.slash" : "star.fill"
-                    ) { toggleFavorite(question) }]
-                },
                 trailingActions: { question in
                     guard !isReadOnly else { return [] }
 
@@ -315,9 +280,7 @@ extension QuestionsView {
                 },
                 pasteboardItem: { questionPasteboardItem($0) },
                 menuItems: { questionTableMenuItems($0) },
-                onTopRowChange: { scheduleTopRowPersistence($0) },
-                onDragSessionBegan: FavoriteDragLifecycle.onBegan(in: windowScope),
-                onDragSessionEnded: FavoriteDragLifecycle.onEnded(in: windowScope)
+                onTopRowChange: { scheduleTopRowPersistence($0) }
             )
             .overlay {
                 if sorted.isEmpty, !questions.isEmpty {
@@ -340,26 +303,16 @@ extension QuestionsView {
             FastList(sorted, selection: $selectedQuestionIDs) { question in
                 QuestionRowHostableContent(
                     question: question,
-                    presentation: listCache.rowPresentations[question.id],
-                    isFavorite: favoriteIDSet.contains(question.id),
-                    onToggleFavorite: { toggleFavorite(question) }
+                    presentation: listCache.rowPresentations[question.id]
                 )
                 .accessibilityIdentifier("question-row-\(question.id)")
                 .fastListRowManualSelection(id: question.id, selection: $selectedQuestionIDs)
-                .favoriteDraggable(questionFavoritePayload(question), title: question.displayTitle)
-                .favoriteRowContextMenu(questionTableMenuItems(question), title: question.displayTitle)
+                .rowDraggable(question.webURL(baseURL: client.baseURL), title: question.displayTitle)
+                .rowContextMenuPreview(questionTableMenuItems(question), title: question.displayTitle)
             }
             .rowContentID(questionListReloadID)
             .onDoubleClick { openQuestionWindow($0) }
             .onReturnKey { openQuestionWindow($0) }
-            .swipeActions(edge: .leading) { question in
-                let starred = favoriteIDSet.contains(question.id)
-                return [SwipeAction(
-                    title: starred ? String(localized: "Unfavorite") : String(localized: "Favorite"),
-                    tint: Color(platformColor: .systemYellow),
-                    systemImage: starred ? "star.slash" : "star.fill"
-                ) { toggleFavorite(question) }]
-            }
             .swipeActions(edge: .trailing) { question in
                 guard !isReadOnly else { return [] }
 
@@ -395,15 +348,10 @@ extension QuestionsView {
         #endif
     }
 
-    /// Read on every body pass, so it stays an Int-and-uuid interpolation: sorting the
-    /// favorite ids and joining them into a string cost a sort plus N allocations per
-    /// render just to derive this key (#2083). The store's revision moves on every
-    /// favourites change, and the account is folded in because a swap changes which
-    /// favourites apply without touching the revision.
     private var questionListReloadID: String {
         // Fold the content revision in so an in-place edit (rename, language, type)
         // redraws the visible row: the id list alone can't see it (#1003).
-        "\(favorites.revision)#\(questionsRevision)#\(owningAccountID?.uuidString ?? "")"
+        "\(questionsRevision)#\(owningAccountID?.uuidString ?? "")"
     }
 
     /// Opens a question in its own window (double-click / Return), the first click
@@ -412,8 +360,6 @@ extension QuestionsView {
         openWindow(id: "question", value: QuestionWindowID(account: accounts.currentAccountID, id: question.id))
     }
 
-    // The drag payload for a question row: its web URL (external link drops) plus the
-    // internal `FavoriteDrop` JSON (so it drops onto the sidebar Favorites, #297).
     #if os(macOS)
         private func questionPasteboardItem(_ question: Question) -> NSPasteboardItem? {
             if selectedQuestionIDs.count > 1, selectedQuestionIDs.contains(question.id) {
@@ -424,16 +370,6 @@ extension QuestionsView {
             let item = NSPasteboardItem()
             item.setString(url.absoluteString, forType: .URL)
             item.setString(url.absoluteString, forType: .string)
-            if let account = accounts.currentAccountID {
-                do {
-                    let data = try encodedFavoriteDrop(
-                        .question(account: account, id: question.id, title: question.displayTitle)
-                    )
-                    item.setData(data, forType: NSPasteboard.PasteboardType(UTType.coderpadFavorite.identifier))
-                } catch {
-                    persistenceLogger.error("\(error.localizedDescription, privacy: .public)")
-                }
-            }
             return item
         }
     #endif
@@ -471,16 +407,12 @@ extension QuestionsView {
                 }
             ]
         }
-        let starred = favoriteIDSet.contains(question.id)
+
         var items: [MenuItem] = [
             .button(title: String(localized: "New Pad from Question"), isEnabled: !isReadOnly) {
                 selectedQuestionIDs = [question.id]
                 nav.createPadForQuestionID = .init(id: question.id, account: owningAccountID)
             },
-            .button(title: starred ? String(localized: "Remove from Favorites")
-                : String(localized: "Add to Favorites")) {
-                    toggleFavorite(question)
-                },
             .separator,
             .button(title: String(localized: "Copy Title")) { Clipboard.copy(question.displayTitle) },
             .button(title: String(localized: "Copy Question URL")) {

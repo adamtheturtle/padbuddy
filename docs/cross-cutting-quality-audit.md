@@ -94,7 +94,7 @@ Platform VoiceOver and spatial-window checks remain explicitly tracked by the re
 Run these on macOS, iPad, and iPhone where available:
 
 - VoiceOver reads every interactive control with a useful label and role.
-- Selection state is announced for selected account, selected row, active filter, favorite state, and selected Screen campaign.
+- Selection state is announced for selected account, selected row, active filter, and selected Screen campaign.
 - Destructive actions announce destructive intent and require confirmation where appropriate.
 - Dynamic Type at accessibility sizes does not overlap, truncate critical labels, or hide primary actions.
 - Reduce Motion avoids nonessential animation where the app already branches on `accessibilityReduceMotion`.
@@ -143,7 +143,7 @@ Run these on macOS, iPad, and iPhone where available:
 | Merged accounts | Identify which account failed while preserving healthy account data. |
 | Disk caches | Show stale data timestamps and retry affordances when refresh fails. |
 | iCloud Keychain sync | Log privacy-safe status and recover from unavailable or conflicting data. |
-| Favorites/preferences sync | Preserve local data and explain sync unavailability without blocking app use. |
+| Preference sync | Preserve local data and explain sync unavailability without blocking app use. |
 | Widget snapshots | Make stale widget data understandable and refresh when app caches update. |
 | App Intents/deep links | Preserve route requests across cold launch and report unrecoverable invalid input clearly. |
 | Spotlight indexing | Avoid stale deleted items and log indexing failures without pad/question contents. |
@@ -181,7 +181,7 @@ Diagnostics may include:
 
 - Merged pad and question lists show `Refreshing`, `Updated just now`, or elapsed freshness and preserve healthy-account results when another account fails.
 - Standalone pad, question, Screen test, quota, and organization views show cached content with a retryable stale-data banner on refresh failure.
-- Every persisted pad-cache mutation refreshes the widget snapshot, Dock badge inputs, favorites, and Spotlight.
+- Every persisted pad-cache mutation refreshes the widget snapshot, Dock badge inputs, and Spotlight.
   WidgetKit ultimately controls display scheduling, so exact delivery time is not promised.
 - Background pad monitoring records privacy-safe failure categories, applies bounded exponential backoff, and drives explicit, configurable pad-update notifications.
   Notification bodies omit pad contents and candidate data.

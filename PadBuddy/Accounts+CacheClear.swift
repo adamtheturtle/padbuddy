@@ -7,7 +7,7 @@ import Foundation
 
 extension AccountsStore {
     /// Clears disposable data for one account without touching its credentials,
-    /// favorites, filters, or other user-authored preferences.
+    /// filters, or other user-authored preferences.
     func clearCachedData(for accountID: UUID) async {
         guard let account = accounts.first(where: { $0.id == accountID }) else { return }
 

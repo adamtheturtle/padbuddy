@@ -24,15 +24,13 @@ struct MergedQuestionsView: View {
     /// While offline the app is read-only, so create/edit/delete controls disable (#321).
     @Environment(\.isReadOnly) var isReadOnly
     @Environment(\.openWindow) var openWindow
-    @Environment(\.undoManager) var undoManager
-    @Environment(\.windowScope) var windowScope
     @State var accounts = AccountsStore.shared
     /// This window's merged routing and published navigation state (injected by
     /// `ContentView`), so selections and preset flags are per window (#909, #911).
     @Environment(MergedRouting.self) var router
     @Environment(WindowNavigation.self) var windowNav
     @State var cache = QuestionsCacheStore.shared
-    @State var favorites = FavoriteQuestionsStore.shared
+
     @State var nav = AppNavigation.shared
     /// Per-account auth health, so the error bar can tell a rejected key from a
     /// transient network blip (#622).
@@ -43,7 +41,7 @@ struct MergedQuestionsView: View {
     @State var questionsByAccount: [UUID: [Question]] = [:]
     @State var limitedQuestionAccounts: Set<UUID> = []
     @State var retainedQuestionClients: [UUID: ClientTaskIdentity] = [:]
-    @State var pendingRetainedQuestion: AppNavigation.MergedFavorite?
+    @State var pendingRetainedQuestion: AppNavigation.MergedQuestion?
     /// Bumped on any in-place content change so the NSTableView-backed list redraws
     /// visible rows: its reload identity can't see content-only edits (#1003).
     @State var questionsRevision = 0
@@ -125,7 +123,7 @@ struct MergedQuestionsView: View {
     @State var dateFilterClockTick = 0
     @State var accountFilter: UUID?
     @State var mineOnly = false
-    @State var favoritesOnly = false
+
     @State var sort: QuestionSort = .lastUsedDesc
     @State var creatingForAccount: Account?
 
@@ -240,12 +238,9 @@ final class ScopedQuestionsCache {
     var signature: Int?
 }
 
-/// Memo holding the merged questions list's filtered + sorted rows for one render,
-/// plus each account's favorite question ids so per-row `isFavorite` checks are
-/// O(1) and allocation-free (#367).
 final class SortedQuestionsCache {
     var rows: [MergedQuestionRow] = []
-    var favoritesByAccount: [UUID: Set<Int>] = [:]
+
     /// The inputs the cached rows were filtered+sorted for. A row click re-runs `body`
     /// several times via the selection cascade, and only the selection differs across
     /// those passes — so when this key is unchanged `refreshSorted()` reuses the cached
@@ -258,10 +253,5 @@ final class SortedQuestionsCache {
         /// (handled by `refreshScoped()`) invalidates the filter+sort too.
         let scopedSignature: Int
         let filterSignature: FilterSignature
-        let favoritesOnly: Bool
-        /// Favorites drive both the favorites filter and each row's star, so a toggle
-        /// must re-run. `FavoriteQuestionsStore.revision` moves on every change, so
-        /// comparing it replaces rebuilding a Set per account each pass (#2084).
-        let favoritesRevision: Int
     }
 }

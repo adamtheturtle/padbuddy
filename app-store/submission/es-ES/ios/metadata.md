@@ -40,7 +40,7 @@ FUNCIONES
 • Consulta pads: encuentra pads con la búsqueda y los filtros de estado, lenguaje, propietario, equipo, tipo y fecha.
 • Detalles del pad: revisa el código, los eventos de la sesión, los participantes y los datos de la entrevista.
 • Creación de pads: inicia un pad y usa una pregunta guardada como punto de partida.
-• Preguntas: consulta y busca en tu banco de preguntas y marca favoritas para acceder rápidamente.
+• Preguntas: consulta y busca en tu banco de preguntas.
 • Varias cuentas: cambia entre cuentas de CoderPad, incluidas instalaciones propias y regiones distintas.
 • Diseñada para dispositivos móviles: interfaz adaptable para iPhone y iPad compatible con los modos claro y oscuro.
 

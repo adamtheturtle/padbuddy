@@ -24,7 +24,7 @@
         /// When offline the app is read-only, so the menu's create actions disable and a
         /// small note explains why (#321).
         @State private var network = NetworkMonitor.shared
-        @State var favorites = FavoriteQuestionsStore.shared
+
         @State private var activity = PadActivityMonitor.shared
         // Read the pads/questions from the same shared, disk-backed caches the main window
         // uses, rather than refetching into private state on every open. That's what kept
@@ -184,21 +184,13 @@
                 Menu("New Pad from Question") {
                     // The submenu is its own menu, so repeat the warning inside it.
                     newPadAccountWarning
-                    // Built once for the whole submenu: the per-row check used to
-                    // rebuild this account's favourites array and scan it (#2473).
-                    let starred = favoriteQuestionIDs()
-                    ForEach(questionsForMenu().prefix(topCount)) { row in
+
+                    ForEach(questionRows.prefix(topCount)) { row in
                         let body = PadCreate.fromQuestion(row.question)
                         Button {
                             Task { await createPad(from: row) }
                         } label: {
-                            // Starred questions lead the list and carry the star so
-                            // a frequently used question is the first one-click pad.
-                            if starred[row.account.id]?.contains(row.question.id) == true {
-                                Label(questionRowLabel(row), systemImage: "star.fill")
-                            } else {
-                                Text(questionRowLabel(row))
-                            }
+                            Text(questionRowLabel(row))
                         }
                         .disabled(!Self.canCreatePad(account: row.account, isOffline: network.isOffline)
                             || isCreatingPad(body, account: row.account))

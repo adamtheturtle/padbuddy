@@ -1,4 +1,3 @@
-// swiftlint:disable file_length
 //
 //  MergedQuestionsView+List.swift
 //  coderpad
@@ -98,18 +97,10 @@ extension MergedQuestionsView {
 
     private var decoratedSync: some View {
         decoratedLifecycle
-            // A favourite tapped in the merged sidebar arrives here with its account,
-            // so it selects the right row even when two orgs share a per-org id. Cleared
-            // simply won't resolve, the same best-effort the per-account view uses).
-            // simply will not resolve, the same best-effort the per-account view uses).
-            // Focus-gated and attempted on appear: the tap can also switch the
-            // section, so the pending favourite is set before this list mounts and
-            // a change-only observer would drop it (#1016). Scroll the row into
-            // view too - the selection alone can land off-screen in a long list (#1019).
-            .consumesWindowRequest(nav.pendingMergedFavoriteQuestion) {
-                guard let request = nav.pendingMergedFavoriteQuestion else { return }
+            .consumesWindowRequest(nav.pendingMergedQuestion) {
+                guard let request = nav.pendingMergedQuestion else { return }
 
-                nav.pendingMergedFavoriteQuestion = nil
+                nav.pendingMergedQuestion = nil
                 if let requestedIdentity = request.clientIdentity {
                     let currentIdentity = accounts.mergeableAccounts
                         .first(where: { $0.id == request.account })?.makeClient().taskIdentity
@@ -265,18 +256,8 @@ extension MergedQuestionsView {
                 onScrolledToID: { pendingScrollToRowID = nil },
                 presentation: { $0.presentation },
                 rowAccount: { $0.rowAccount },
-                isFavorite: { isFavorite($0) },
-                toggleFavorite: { toggleFavorite($0) },
                 onDoubleClick: { openQuestionWindow($0) },
                 onReturn: { openQuestionWindow($0) },
-                leadingActions: { row in
-                    let starred = isFavorite(row)
-                    return [SwipeAction(
-                        title: starred ? String(localized: "Unfavorite") : String(localized: "Favorite"),
-                        tint: Color(platformColor: .systemYellow),
-                        systemImage: starred ? "star.slash" : "star.fill"
-                    ) { toggleFavorite(row) }]
-                },
                 trailingActions: { row in
                     guard !isReadOnly else { return [] }
 
@@ -288,9 +269,7 @@ extension MergedQuestionsView {
                 },
                 pasteboardItem: { questionPasteboardItem($0) },
                 menuItems: { questionTableMenuItems($0) },
-                onTopRowChange: { scheduleTopRowPersistence($0) },
-                onDragSessionBegan: FavoriteDragLifecycle.onBegan(in: windowScope),
-                onDragSessionEnded: FavoriteDragLifecycle.onEnded(in: windowScope)
+                onTopRowChange: { scheduleTopRowPersistence($0) }
             )
             .overlay { questionsOverlay }
             .macPullToRefresh { await reload(force: true) }
@@ -304,26 +283,16 @@ extension MergedQuestionsView {
                 QuestionRowHostableContent(
                     question: row.item,
                     presentation: row.presentation,
-                    rowAccount: row.rowAccount,
-                    isFavorite: isFavorite(row),
-                    onToggleFavorite: { toggleFavorite(row) }
+                    rowAccount: row.rowAccount
                 )
                 .accessibilityIdentifier("question-row-\(row.account.id.uuidString)-\(row.item.id)")
                 .fastListRowManualSelection(id: row.id, selection: $selectedRowIDs)
-                .favoriteDraggable(questionFavoritePayload(row), title: row.item.displayTitle)
-                .favoriteRowContextMenu(questionTableMenuItems(row), title: row.item.displayTitle)
+                .rowDraggable(row.item.webURL(baseURL: row.account.resolvedBaseURL), title: row.item.displayTitle)
+                .rowContextMenuPreview(questionTableMenuItems(row), title: row.item.displayTitle)
             }
             .rowContentID(mergedQuestionListReloadID)
             .onDoubleClick { openQuestionWindow($0) }
             .onReturnKey { openQuestionWindow($0) }
-            .swipeActions(edge: .leading) { row in
-                let starred = isFavorite(row)
-                return [SwipeAction(
-                    title: starred ? String(localized: "Unfavorite") : String(localized: "Favorite"),
-                    tint: Color(platformColor: .systemYellow),
-                    systemImage: starred ? "star.slash" : "star.fill"
-                ) { toggleFavorite(row) }]
-            }
             .swipeActions(edge: .trailing) { row in
                 guard !isReadOnly else { return [] }
 
@@ -342,15 +311,10 @@ extension MergedQuestionsView {
         #endif
     }
 
-    /// Read on every body pass — the selection cascade re-runs `body` several times per
-    /// click — so it stays an interpolation of three Ints. Rebuilding a favourite id
-    /// string per mergeable account cost O(total favorites) allocations per render
-    /// (#2082). The scoped signature stands in for the mergeable account set, which
-    /// decides whose favourites apply.
     private var mergedQuestionListReloadID: String {
         // Fold the content revision in so an in-place edit (rename, language, type)
         // redraws the visible row: the id list alone can't see it (#1003).
-        "\(favorites.revision)#\(questionsRevision)#\(scopedCache.signature ?? 0)"
+        "\(questionsRevision)#\(scopedCache.signature ?? 0)"
     }
 
     /// Opens a combined-list question in its own window with its originating account.

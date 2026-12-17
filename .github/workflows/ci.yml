@@ -155,7 +155,7 @@ jobs:
           scripts/test-localized-source-audit.sh
 
       # Keep the iOS host and widget on the same App Group, and retain the KVS
-      # entitlement that backs cross-device favourites and saved searches (#575).
+      # entitlement that backs cross-device saved searches (#575).
       - name: iOS entitlement parity
         run: |
           set -euo pipefail

@@ -100,7 +100,7 @@
         @State private var accounts = AccountsStore.shared
         @FocusedValue(\.focusedPad) private var pad
         @FocusedValue(\.focusedPadAccountID) private var padAccountID
-        @FocusedValue(\.focusedPadFavoriteState) private var favoriteState
+
         /// Mirrors the window's read-only state (offline) so the mutating items disable
         /// to match the in-window controls (#321). `nil`/`false` means editable.
         @FocusedValue(\.isReadOnly) private var isReadOnly
@@ -115,12 +115,6 @@
             guard let pad else { return false }
 
             return pad.isEnded
-        }
-
-        private var isFavorite: Bool? {
-            guard let pad else { return nil }
-
-            return favoriteState?.value(for: pad.id, accountID: padAccountID)
         }
 
         private var canonicalURL: URL? {
@@ -168,16 +162,6 @@
                 }
                 .keyboardShortcut("e", modifiers: [.command])
                 .disabled(pad == nil || isReadOnly == true)
-
-                Button(isFavorite == true
-                    ? String(localized: "Remove from Favorites")
-                    : String(localized: "Add to Favorites")) {
-                        guard let pad else { return }
-
-                        AppNavigation.shared.toggleFavoritePadID = .init(id: pad.id, account: padAccountID)
-                    }
-                    .keyboardShortcut("d", modifiers: [.command])
-                    .disabled(pad == nil || isFavorite == nil)
 
                 Menu("Sort By") {
                     PadSortMenuContent(sort: sortSelection ?? .constant(.updatedDesc))
@@ -270,18 +254,11 @@
     struct QuestionCommands: Commands {
         @FocusedValue(\.focusedQuestion) private var question
         @FocusedValue(\.focusedQuestionAccountID) private var questionAccountID
-        @FocusedValue(\.focusedQuestionFavoriteState) private var favoriteState
         @FocusedValue(\.focusedQuestionLink) private var questionLink
         /// Mirrors the window's read-only state (offline) so the mutating items disable
         /// to match the in-window controls (#321). `nil`/`false` means editable.
         @FocusedValue(\.isReadOnly) private var isReadOnly
         @FocusedValue(\.questionSortSelection) private var sortSelection
-
-        private var isFavorite: Bool? {
-            guard let question else { return nil }
-
-            return favoriteState?.value(for: question.id, accountID: questionAccountID)
-        }
 
         private var questionURL: URL? {
             guard let question else { return nil }
@@ -315,19 +292,6 @@
                 }
                 .keyboardShortcut("e", modifiers: [.command])
                 .disabled(question == nil || isReadOnly == true)
-
-                Button(isFavorite == true
-                    ? String(localized: "Remove from Favorites")
-                    : String(localized: "Add to Favorites")) {
-                        guard let question else { return }
-
-                        AppNavigation.shared.toggleFavoriteQuestionID = .init(
-                            id: question.id,
-                            account: questionAccountID
-                        )
-                    }
-                    .keyboardShortcut("d", modifiers: [.command])
-                    .disabled(question == nil || isFavorite == nil)
 
                 if let sortSelection {
                     Menu("Sort By") {

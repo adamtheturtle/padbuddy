@@ -100,10 +100,9 @@ struct PadDetailView: View { // swiftlint:disable:this type_body_length
     @State var nav = AppNavigation.shared
     @State var showingAccessEditor = false
     @State var accounts = AccountsStore.shared
-    @State var favorites = FavoritePadsStore.shared
+
     @Environment(\.orgDirectory) var directory
     @Environment(\.colorScheme) var colorScheme
-    @Environment(\.undoManager) var undoManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #if os(iOS)
         @Environment(\.horizontalSizeClass) var horizontalSizeClass
@@ -159,18 +158,6 @@ struct PadDetailView: View { // swiftlint:disable:this type_body_length
             ToolbarSpacer(.fixed)
         #endif
         detailReloadToolbarItem
-        ToolbarItem(id: "favorite", placement: detailToolbarLeadingPlacement) {
-            Button { toggleFavorite() } label: {
-                Label(isFavorite ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites"),
-                      systemImage: isFavorite ? "star.fill" : "star")
-                    .foregroundStyle(isFavorite ? .yellow : .primary)
-                    .contentTransition(.symbolEffect(.replace))
-            }
-            .help(isFavorite ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites"))
-            .accessibilityLabel(isFavorite
-                ? String(localized: "Remove from Favorites")
-                : String(localized: "Add to Favorites"))
-        }
         if let url = pad.webURL(fallbackBase: client.baseURL) {
             ToolbarItem(id: "share-pad", placement: detailToolbarLeadingPlacement) {
                 ShareLink(item: url) {
@@ -275,9 +262,6 @@ struct PadDetailView: View { // swiftlint:disable:this type_body_length
     /// off the pad load.
     private func presentationPublishers(_ content: some View) -> some View {
         content
-            // Publish the favorite state so the Pad menu's Favorite command can
-            // show the matching "Add to"/"Remove from Favorites" title and toggle it.
-            .focusedSceneValue(\.focusedPadFavoriteState, focusedFavoriteState)
             // Publish a print rendering so File ▸ Print (⌘P) can produce a hard copy
             // or PDF of the pad's summary and code (whatever has loaded so far).
             .focusedSceneValue(\.printAction, PrintAction(id: "pad-\(pad.id)",
@@ -401,7 +385,6 @@ struct PadDetailView: View { // swiftlint:disable:this type_body_length
             .consumesWindowRequest(nav.deletePadID) { consumePendingDelete() }
             .consumesWindowRequest(nav.watchPlaybackPadID) { consumePendingWatch() }
             .consumesWindowRequest(nav.saveCodePadID) { consumePendingSaveCode() }
-            .consumesWindowRequest(nav.toggleFavoritePadID) { consumePendingFavoriteToggle() }
     }
 
     private func scheduleSeedDrafts() {
@@ -434,13 +417,6 @@ struct PadDetailView: View { // swiftlint:disable:this type_body_length
             .onChange(of: pad.executionEnabled) { _, newValue in draftExecution = newValue ?? true }
     }
 
-    /// The account the displayed pad belongs to, resolved from the view's own
-    /// client: a standalone pad window or a merged row can belong to a non-current
-    /// account, and keying favorites by the current account starred the pad under
-    /// whichever account happened to be selected elsewhere (#986). Falls back to
-    /// the current account for clients that don't match a stored account (mocks).
-    /// Internal (not private): the edit/menu-action extensions stamp it onto pad
-    /// mutation broadcasts so consumers can scope them by account (#761).
     var owningAccountID: UUID? {
         (accounts.account(matching: client) ?? accounts.currentAccount)?.id
     }

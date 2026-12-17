@@ -60,13 +60,6 @@ extension MergedQuestionsView {
             DateRangeFilterChip(title: String(localized: "Created"), window: $createdWindow,
                                 options: PadDateRange.options)
                 .measuresFilterBarWidth()
-            // Only shown while some account has starred questions: unstarring the
-            // last favorite auto-clears the filter (see `toggleFavorite`), and an
-            // always-empty Favorites view isn't worth a chip (#1008).
-            if hasAnyFavorites {
-                ToggleFilterChip(title: String(localized: "Favorites"), icon: "star", isOn: $favoritesOnly)
-                    .measuresFilterBarWidth()
-            }
             if hasActiveFilters {
                 FilterResetChip(action: clearAllFilters)
                     .help("Reset all account filters (⇧⌘K)")
@@ -92,7 +85,7 @@ extension MergedQuestionsView {
         let shown = sorted.count
         let accountCount = accounts.mergeableAccounts.count
         let hasSearch = !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        let visible = (activeFilterCount > 0 || favoritesOnly || hasSearch)
+        let visible = (activeFilterCount > 0 || hasSearch)
             ? String(localized: "\(shown) of \(scoped.count) questions across \(accountCount) accounts")
             : (shown == 1
                 ? String(localized: "\(shown) question across \(accountCount) accounts")

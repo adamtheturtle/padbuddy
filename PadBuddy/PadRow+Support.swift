@@ -55,11 +55,6 @@ struct RowAccount: Equatable, Hashable {
     }
 }
 
-struct FavoriteRowHoverIdentity: Equatable {
-    let itemID: String
-    let account: RowAccount?
-}
-
 /// Names the account a merged-list row came from, using the account's own avatar
 /// (its tint + chosen symbol, or its initials) rather than a generic person glyph —
 /// so multi-account users can tell at a glance which account a pad/question belongs

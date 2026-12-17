@@ -1,38 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "New pad from favorite question in ${applicationName}" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringSet" : {
-            "state" : "new",
-            "values" : [
-              "New pad from favorite question in ${applicationName}",
-              "Create pad from favorite question in ${applicationName}"
-            ]
-          }
-        },
-        "en-GB" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
-              "New pad from favourite question in ${applicationName}",
-              "Create pad from favourite question in ${applicationName}"
-            ]
-          }
-        },
-        "es" : {
-          "stringSet" : {
-            "state" : "machine_translated",
-            "values" : [
-              "Nuevo pad desde una pregunta favorita en ${applicationName}",
-              "Crear pad desde una pregunta favorita en ${applicationName}"
-            ]
-          }
-        }
-      }
-    },
     "New pad in ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {

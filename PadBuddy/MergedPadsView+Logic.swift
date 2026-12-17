@@ -397,8 +397,6 @@ extension MergedPadsView {
         // `didRestoreSelection`), so the per-refresh calls after this are no-ops.
         let complete = accountErrors.isEmpty && !hasPartialPadWindow
         restoreSelectedPadIfNeeded(loadComplete: complete)
-        // Same timing for a favourite tapped before the list loaded: its slug can
-        // only resolve to a namespaced row id once the row exists (#758).
         resolvePendingSlugSelection(loadComplete: complete)
     }
 

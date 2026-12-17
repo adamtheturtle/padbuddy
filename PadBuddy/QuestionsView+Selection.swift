@@ -13,7 +13,6 @@ extension QuestionsView {
     func selectQuestion(id: Int) {
         if containsQuestion(id) {
             selectedQuestionIDs = [id]
-            // Reveal it: a favorite picked from the sidebar may sit far down the list.
             pendingScrollToID = id
             pendingSelectQuestionID = nil
         } else if !RetainedListStream.isComplete(questions.count) {

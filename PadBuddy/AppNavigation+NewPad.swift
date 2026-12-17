@@ -16,7 +16,7 @@ extension AppNavigation {
     /// unique within its owning org, so the account switch must happen first. Lives
     /// here (pure navigation, no AppKit) so it is callable on every platform.
     @MainActor
-    func routeNewPad(account: String?, seedQuestionID: Int?, createError: String? = nil) {
+    func routeNewPad(account: String?, seedQuestionID: Int? = nil, createError: String? = nil) {
         let accounts = AccountsStore.shared.accounts
         let localAccount = account.flatMap { WidgetAccountIdentity.localID(for: $0, accounts: accounts) }
         guard account == nil || localAccount != nil else {
@@ -24,22 +24,11 @@ extension AppNavigation {
             return
         }
 
-        var route = Self.resolveNewPadRoute(
+        let route = Self.resolveNewPadRoute(
             account: localAccount?.uuidString ?? account,
             seedQuestionID: seedQuestionID,
             availableAccountIDs: accounts.map(\.id)
         )
-        // The account resolving is not enough: a widget button configured before a
-        // question was unfavourited — or against an account that has since been
-        // re-created — still carries an id the target org may not own, and per-org ids
-        // collide across orgs, so seeding blindly can create the pad from an entirely
-        // different question (#2365). The widget only ever offers favourites, so a seed
-        // the account no longer favourites is stale; drop it and open the flow unseeded
-        // rather than creating from the wrong question.
-        if let accountID = route.accountID, let seed = route.seedQuestionID,
-           !FavoriteQuestionsStore.shared.isFavorite(seed, account: accountID) {
-            route.seedQuestionID = nil
-        }
         let store = AccountsStore.shared
         guard let target = AppCreationAvailability.creationAccount(
             accounts: accounts, currentAccountID: store.currentAccountID, isMergedView: store.isMergedView,

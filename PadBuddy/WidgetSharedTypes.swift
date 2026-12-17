@@ -41,40 +41,36 @@ nonisolated struct WidgetAccount: Codable, Identifiable, Hashable {
     }
 }
 
-/// A favourite question the New Pad widget button can be configured to seed a new
-/// pad from. Mirrored per account so the configuration picker can list a pinned
-/// account's favourites from inside the widget process. Kept in lock-step with the
-/// widget's copy.
-nonisolated struct WidgetQuestion: Codable, Identifiable, Hashable {
-    /// CoderPad's per-org question id. Not unique across accounts, so the new-pad
-    /// deep link always carries the owning account alongside it.
-    let id: Int
-    let title: String
-}
-
 /// A pending "create a new pad" request the widget/Control Center New Pad button
 /// records for the app to perform on its next activation (the widget can't open the
 /// app's custom URL scheme, #456/#485). Kept in lock-step with the widget's copy.
 nonisolated struct WidgetNewPadRequest: Codable, Sendable {
     let id: UUID
     let account: String?
-    let question: Int?
 
-    init(account: String?, question: Int?, id: UUID = UUID()) {
+    init(account: String?, id: UUID = UUID()) {
         self.id = id
         self.account = account
-        self.question = question
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, account, question
+        case id, account
     }
 
     init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         id = try values.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
         account = try values.decodeIfPresent(String.self, forKey: .account)
-        question = try values.decodeIfPresent(Int.self, forKey: .question)
+        // A queued request from an older widget must never turn into a blank create.
+        let legacy = try decoder.container(keyedBy: LegacyKeys.self)
+        if try legacy.decodeIfPresent(Int.self, forKey: .question) != nil {
+            throw DecodingError.dataCorruptedError(forKey: .question, in: legacy,
+                                                   debugDescription: "Unsupported widget question seed")
+        }
+    }
+
+    private enum LegacyKeys: String, CodingKey {
+        case question
     }
 }
 

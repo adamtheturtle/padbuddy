@@ -1,19 +1,3 @@
-//
-//  WindowRequestConsumer.swift
-//  coderpad
-//
-//  Focus-gated consumption for the durable AppNavigation request mailbox.
-//
-//  The mailbox requests (section switches, list filters, pad/question commands)
-//  are process-wide, and every mounted view used to observe them directly - so
-//  with several main windows open, whichever view's observer fired first
-//  consumed the request. A background window could steal a menu command, a
-//  sidebar filter, or a favorite selection aimed at the focused one (#907,
-//  #910, #871, #869). Routing every consumption through this modifier means
-//  only the focused window's views consume; requests queued while the app is
-//  in the background survive until a window becomes focused.
-//
-
 import SwiftUI
 
 private struct WindowRequestConsumer<Value: Equatable>: ViewModifier {

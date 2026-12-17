@@ -120,13 +120,9 @@ extension PadsView {
         return padIDIndex.ids.contains(id)
     }
 
-    /// Selects the pad with `id`, deferring until the list loads it when the favorite
-    /// was picked before the pads arrived (e.g. right after a cold launch).
-    /// `resolvePendingPadSelection` completes the deferred case.
     func selectPad(id: String) {
         if containsPad(id) {
             selectedIDs = [id]
-            // Reveal it: a favorite picked from the sidebar may sit far down the list.
             pendingScrollToID = id
             pendingSelectPadID = nil
         } else if !RetainedListStream.isComplete(pads.count) {
@@ -137,8 +133,6 @@ extension PadsView {
         }
     }
 
-    /// Applies a deferred favorite-pad selection once its pad has loaded. A no-op
-    /// when nothing is pending, so it's safe to call after every load.
     func resolvePendingPadSelection(loadComplete: Bool = false) {
         guard let id = pendingSelectPadID else { return }
         guard containsPad(id) else {
@@ -420,8 +414,6 @@ extension PadsView {
         // earliest point the saved selection can be resolved. Idempotent (guarded by
         // `didRestoreSelection`), so the per-refresh calls after this are no-ops.
         restoreSelectedPadIfNeeded(loadComplete: RetainedListStream.isComplete(fetched.count))
-        // A sidebar favorite picked before the list loaded takes priority over the
-        // restored selection, so resolve it last.
         resolvePendingPadSelection(loadComplete: true)
     }
 

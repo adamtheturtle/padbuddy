@@ -35,16 +35,8 @@
         private let leadingGutterView = NSView()
         private let titleField = NSTextField(labelWithString: "")
         private let metadataField = NSTextField(labelWithString: "")
-        private let starButton = NSButton()
         private var railWidthConstraint: NSLayoutConstraint?
         private var textLeadingConstraint: NSLayoutConstraint?
-        private var trackingArea: NSTrackingArea?
-        private var isFavorite = false
-        private var isHovering = false {
-            didSet { updateStarAppearance() }
-        }
-
-        private var onToggleFavorite: (() -> Void)?
 
         init(identifier: NSUserInterfaceItemIdentifier) {
             super.init(frame: .zero)
@@ -59,26 +51,20 @@
 
         func configure(
             presentation: QuestionRowPresentation,
-            account: RowAccount?,
-            isFavorite: Bool,
-            onToggleFavorite: @escaping () -> Void
+            account: RowAccount?
+
         ) {
             titleField.stringValue = presentation.title
             metadataField.stringValue = metadataText(presentation: presentation, account: account)
-            self.onToggleFavorite = onToggleFavorite
-            self.isFavorite = isFavorite
-            isHovering = containsMouse
 
             let showsAccountRail = account != nil
             railView.isHidden = !showsAccountRail
             railWidthConstraint?.constant = showsAccountRail ? 4 : 0
             textLeadingConstraint?.constant = 10
             railView.layer?.backgroundColor = account.map { NSColor($0.tint).withAlphaComponent(0.75).cgColor }
-            updateStarAppearance()
             setAccessibilityLabel(presentation.accessibilityLabel)
         }
 
-        // swiftlint:disable:next function_body_length
         private func buildView() {
             wantsLayer = true
             railView.wantsLayer = true
@@ -96,7 +82,6 @@
                 field.translatesAutoresizingMaskIntoConstraints = false
                 field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
             }
-            buildStarButton()
 
             let textStack = NSStackView(views: [titleField, metadataField])
             textStack.orientation = .vertical
@@ -106,11 +91,11 @@
             textStack.setContentHuggingPriority(.defaultLow, for: .horizontal)
             textStack.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
-            for view in [railView, leadingGutterView, textStack, starButton] {
+            for view in [railView, leadingGutterView, textStack] {
                 addSubview(view)
             }
 
-            let starTrailingInset = FastListRowMetrics.dateColumnWidth + 32
+            let trailingInset = FastListRowMetrics.dateColumnWidth + 32
             let railWidth = railView.widthAnchor.constraint(equalToConstant: 0)
             let textLeading = textStack.leadingAnchor
                 .constraint(equalTo: leadingGutterView.trailingAnchor, constant: 10)
@@ -132,64 +117,9 @@
                 textStack.centerYAnchor.constraint(equalTo: centerYAnchor),
                 textStack.topAnchor.constraint(greaterThanOrEqualTo: topAnchor, constant: 10),
                 textStack.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -10),
-                textStack.trailingAnchor.constraint(lessThanOrEqualTo: starButton.leadingAnchor, constant: -8),
+                textStack.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -trailingInset)
 
-                starButton.centerYAnchor.constraint(equalTo: centerYAnchor),
-                starButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -starTrailingInset),
-                starButton.widthAnchor.constraint(equalToConstant: 18),
-                starButton.heightAnchor.constraint(equalToConstant: 18)
             ])
-        }
-
-        private func buildStarButton() {
-            starButton.isBordered = false
-            starButton.imagePosition = .imageOnly
-            starButton.imageScaling = .scaleProportionallyDown
-            starButton.target = self
-            starButton.action = #selector(toggleFavorite)
-            starButton.translatesAutoresizingMaskIntoConstraints = false
-        }
-
-        override func updateTrackingAreas() {
-            if let trackingArea {
-                removeTrackingArea(trackingArea)
-            }
-
-            let options: NSTrackingArea.Options = [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect]
-            let area = NSTrackingArea(rect: .zero, options: options, owner: self)
-            addTrackingArea(area)
-            trackingArea = area
-            super.updateTrackingAreas()
-        }
-
-        override func mouseEntered(with _: NSEvent) {
-            isHovering = true
-        }
-
-        override func mouseExited(with _: NSEvent) {
-            isHovering = false
-        }
-
-        func updateHoverStateFromMouseLocation() {
-            isHovering = containsMouse
-        }
-
-        private func updateStarAppearance() {
-            let description = isFavorite ? "Remove from Favorites" : "Add to Favorites"
-            let symbolName = isFavorite ? "star.fill" : "star"
-            let starImage = NSImage(systemSymbolName: symbolName, accessibilityDescription: description)
-            let configuration = NSImage.SymbolConfiguration(pointSize: NSFont.smallSystemFontSize, weight: .regular)
-            starButton.image = starImage?.withSymbolConfiguration(configuration)
-            starButton.contentTintColor = isFavorite ? .systemYellow : .secondaryLabelColor
-            starButton.alphaValue = isFavorite || isHovering ? 1 : 0
-            starButton.toolTip = description
-        }
-
-        private var containsMouse: Bool {
-            guard let window else { return false }
-
-            let point = convert(window.mouseLocationOutsideOfEventStream, from: nil)
-            return bounds.contains(point)
         }
 
         /// Resolved once rather than per cell: `metadataText` runs on every AppKit cell
@@ -212,10 +142,6 @@
                 parts.append(Self.draftLabel)
             }
             return parts.joined(separator: " · ")
-        }
-
-        @objc private func toggleFavorite() {
-            onToggleFavorite?()
         }
     }
 

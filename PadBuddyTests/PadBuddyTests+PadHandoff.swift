@@ -172,8 +172,8 @@ struct WidgetHandoffOrderingTests {
     @Test
     func `duplicate new-pad request identities drain only once`() {
         let id = UUID()
-        let duplicate = WidgetNewPadRequest(account: nil, question: nil, id: id)
-        let unique = WidgetNewPadRequest(account: nil, question: nil)
+        let duplicate = WidgetNewPadRequest(account: nil, id: id)
+        let unique = WidgetNewPadRequest(account: nil)
         let requests: [WidgetPendingRequest] = [
             .newPad(duplicate),
             .openPad(WidgetOpenPadRequest(id: "pad-1", account: nil)),
@@ -303,7 +303,7 @@ struct LegacyWidgetHandoffMigrationTests {
         let early = "pending-new-pad-000000000000000001-\(UUID().uuidString).json"
         let late = "pending-open-pad-000000000000000002-\(UUID().uuidString).json"
         let account = UUID().uuidString
-        try fixture.write(WidgetNewPadRequest(account: account, question: 42), named: early)
+        try fixture.write(WidgetNewPadRequest(account: account), named: early)
         try fixture.write(WidgetOpenPadRequest(id: "pad-2", account: nil), named: late)
 
         WidgetSharedStore.migrateLegacyRequests(in: fixture.root, mailbox: fixture.mailbox)
@@ -314,7 +314,6 @@ struct LegacyWidgetHandoffMigrationTests {
         guard claims.count == 2 else { return }
 
         if case let .newPad(request) = claims[0].message {
-            #expect(request.question == 42)
             #expect(request.account == account)
         } else {
             Issue.record("The earlier New Pad request should migrate first")
@@ -350,7 +349,7 @@ struct LegacyWidgetHandoffMigrationTests {
     func `expired pending request is removed without migration`() throws {
         let fixture = try LegacyMigrationFixture()
         let name = "pending-new-pad-000000000000000005-\(UUID().uuidString).json"
-        try fixture.write(WidgetNewPadRequest(account: nil, question: nil), named: name)
+        try fixture.write(WidgetNewPadRequest(account: nil), named: name)
         try fixture.age(name, by: WidgetSharedStore.legacyRequestLifetime + 1)
 
         WidgetSharedStore.migrateLegacyRequests(in: fixture.root, mailbox: fixture.mailbox)

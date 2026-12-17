@@ -1,11 +1,3 @@
-//
-//  MergedQuestionsView+Logic.swift
-//  coderpad
-//
-//  Data, filtering, fan-out refresh, and per-account-routed favorites for the
-//  combined "All Accounts" questions list.
-//
-
 #if os(macOS)
     import AppKit
 #endif
@@ -87,27 +79,13 @@ extension MergedQuestionsView {
     /// pass in here (rather than a separately-recomputed `filtered`) so the list,
     /// overlay, and count bar share a single pass.
     func refreshSorted() {
-        // Skip the filter+sort on selection-only body passes (mirrors #395). `scoped` is
-        // itself memoized, so its signature stands in for the rows; the favorites
-        // revision is in the key so toggling a favorite still re-runs.
         let key = SortedQuestionsCache.Key(
             scopedSignature: scopedCache.signature ?? 0,
-            filterSignature: filterSignature,
-            favoritesOnly: favoritesOnly,
-            favoritesRevision: favorites.revision
+            filterSignature: filterSignature
         )
         guard sortedCache.key != key else { return }
 
         sortedCache.key = key
-        // Precompute each account's favorites once per rebuild, so both the favorites
-        // *filter* and every row's `isFavorite` check are O(1) (#367), shared with the
-        // row body and swipe actions. Built past the guard: one Set per account just to
-        // compare in the key cost O(total favorites) allocations per render (#2084).
-        // Duplicate mergeable UUIDs must not trap the combined Questions view (#4613).
-        let favoritesByAccount = Dictionary(accounts.mergeableAccounts.map {
-            ($0.id, Set(favorites.favorites(account: $0.id)))
-        }, uniquingKeysWith: { first, _ in first })
-        sortedCache.favoritesByAccount = favoritesByAccount
         let searchQuery = search.trimmingCharacters(in: .whitespacesAndNewlines)
         // Both sides lowercased/case-insensitive; mirrors the single-account
         // list (#1644, #1650).
@@ -117,7 +95,6 @@ extension MergedQuestionsView {
             let item = row.item
             return (accountFilter == nil || row.account.id == accountFilter)
                 && (!mineOnly || isMine(row))
-                && (!favoritesOnly || (favoritesByAccount[row.account.id]?.contains(item.id) ?? false))
                 && FilterOptionValues.language(item.language, matches: languageQuery)
                 && FilterOptionValues.owner(item.ownerEmail, matches: ownerFilter)
                 && (typeFilter == nil || item.interviewType.rawValue == typeFilter)
@@ -137,18 +114,6 @@ extension MergedQuestionsView {
 
     func isMine(_ row: MergedQuestionRow) -> Bool {
         row.account.owns(row.item.ownerEmail)
-    }
-
-    func isFavorite(_ row: MergedQuestionRow) -> Bool {
-        // Consult the per-render memo built by `refreshSorted()` — O(1), no per-call
-        // array allocation (#367).
-        sortedCache.favoritesByAccount[row.account.id]?.contains(row.item.id) ?? false
-    }
-
-    /// Whether any account has at least one starred question, gating the Favorites
-    /// preset chip.
-    var hasAnyFavorites: Bool {
-        accounts.mergeableAccounts.contains { favorites.hasFavorites(account: $0.id) }
     }
 
     /// The scoped row for a namespaced row id, used to resolve the List selection
@@ -257,7 +222,7 @@ extension MergedQuestionsView {
             // (queued by single-account entry points) is honored only when exactly
             // one merged account holds it — selecting whichever account loads
             // first could silently open another org's question (#1233).
-            // Account-carrying requests use `pendingMergedFavoriteQuestion`.
+            // Account-carrying requests use `pendingMergedQuestion`.
             let matches = scoped.filter { $0.item.id == id }
             if matches.count == 1, let scopedRow = matches.first {
                 selectedRowIDs = [scopedRow.id]

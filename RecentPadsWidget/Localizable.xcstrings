@@ -132,54 +132,12 @@
         }
       }
     },
-    "Creates a pad seeded from the selected favorite question." : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Creates a pad seeded from the selected favourite question."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Crea un pad a partir de la pregunta favorita seleccionada."
-          }
-        }
-      }
-    },
     "New Pad" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Nuevo Pad"
-          }
-        }
-      }
-    },
-    "New Pad from Favorite Question" : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New Pad from Favourite Question"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Nuevo pad desde una pregunta favorita"
-          }
-        }
-      }
-    },
-    "New Pad question" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pregunta para un pad nuevo"
           }
         }
       }
@@ -270,16 +228,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ID del pad"
-          }
-        }
-      }
-    },
-    "Question" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Pregunta"
           }
         }
       }

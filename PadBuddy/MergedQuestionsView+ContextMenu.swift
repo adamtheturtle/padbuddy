@@ -11,9 +11,7 @@
     import AppKit
 #endif
 import FastList
-import os
 import SwiftUI
-import UniformTypeIdentifiers
 
 extension MergedQuestionsView {
     /// The right-click menu for a combined-questions row, built as AppKit
@@ -39,16 +37,11 @@ extension MergedQuestionsView {
                 }
             ]
         }
-        let starred = isFavorite(row)
         return [
             .button(title: String(localized: "New Pad from Question"), isEnabled: !isReadOnly) {
                 select(row)
                 nav.createPadForQuestionID = .init(id: row.item.id, account: row.account.id)
             },
-            .button(title: starred ? String(localized: "Remove from Favorites")
-                : String(localized: "Add to Favorites")) {
-                    toggleFavorite(row)
-                },
             .separator,
             .button(title: String(localized: "Copy Title")) { Clipboard.copy(row.item.displayTitle) },
             .button(title: String(localized: "Copy Question URL")) {
@@ -65,25 +58,6 @@ extension MergedQuestionsView {
         ]
     }
 
-    /// The iPad drag payload for a combined-questions row: the internal `FavoriteDrop`
-    /// carrying the *originating* account (so it drops onto the sidebar Favorites and pins
-    /// to the right account, #297) plus the web URL resolved against that account's server
-    /// (so external drops still receive a link).
-    func questionFavoritePayload(_ row: MergedQuestionRow) -> FavoriteDragPayload {
-        FavoriteDragPayload(
-            drop: .question(
-                account: row.account.id,
-                id: row.item.id,
-                title: row.item.displayTitle
-            ),
-            url: row.item.webURL(baseURL: row.account.resolvedBaseURL)
-        )
-    }
-
-    // The drag payload for a combined-questions row: its web URL (resolved against the
-    // originating account's server, external link drops) plus the internal
-    // `FavoriteDrop` JSON carrying that account (so it drops onto the sidebar
-    // Favorites and pins to the right account, #297).
     #if os(macOS)
         func questionPasteboardItem(_ row: MergedQuestionRow) -> NSPasteboardItem? {
             if selectedRowIDs.count > 1, selectedRowIDs.contains(row.id) {
@@ -96,16 +70,6 @@ extension MergedQuestionsView {
             let item = NSPasteboardItem()
             item.setString(url.absoluteString, forType: .URL)
             item.setString(url.absoluteString, forType: .string)
-            do {
-                let data = try encodedFavoriteDrop(.question(
-                    account: row.account.id,
-                    id: row.item.id,
-                    title: row.item.displayTitle
-                ))
-                item.setData(data, forType: NSPasteboard.PasteboardType(UTType.coderpadFavorite.identifier))
-            } catch {
-                persistenceLogger.error("\(error.localizedDescription, privacy: .public)")
-            }
             return item
         }
     #endif

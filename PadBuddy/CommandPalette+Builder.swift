@@ -34,7 +34,6 @@ enum CommandPaletteBuilder {
         let canCreate: Bool
         let showContentAccount: Bool
         let showCreateAccount: Bool
-        let favoriteIDs: Set<Int>
     }
 
     static func build() -> [PaletteResult] {
@@ -68,8 +67,7 @@ enum CommandPaletteBuilder {
             let options = DynamicAccountOptions(
                 canCreate: canCreate,
                 showContentAccount: showContentAccount,
-                showCreateAccount: showCreateAccount,
-                favoriteIDs: canCreate ? Set(FavoriteQuestionsStore.shared.favorites(account: account.id)) : []
+                showCreateAccount: showCreateAccount
             )
             appendPads(for: account, showAccount: showContentAccount,
                        accumulator: &accumulator)
@@ -124,7 +122,7 @@ enum CommandPaletteBuilder {
                                    detail: String(localized: "Create a pad from this question")),
                 systemImage: "plus.rectangle.on.folder",
                 searchText: sanitizedRemoteText("New Pad from question \(text.title)", limit: 320),
-                onlyWhenSearching: !options.favoriteIDs.contains(question.id)
+                onlyWhenSearching: true
             ) {
                 NewPadFromQuestionRunner.createAndOpen(
                     question: question, accountID: account.id, clientIdentity: clientIdentity

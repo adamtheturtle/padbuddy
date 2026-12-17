@@ -19,7 +19,7 @@ extension View {
     /// more metadata than fits (an extra language plus a "Used N×" chip, say) has a *minimum*
     /// width larger than the iPad list column. A frame - including the `containerRelativeFrame`
     /// that seats each row in its column - can't shrink below its content's minimum, so such a
-    /// row would otherwise lay out at its intrinsic width: its trailing star/date get shoved
+    /// row would otherwise lay out at its intrinsic width: its trailing date gets pushed
     /// out of view, and in a `NavigationSplitView` content column the whole row drifts off the
     /// shared leading edge (the "middle row too far left" report).
     ///
@@ -83,7 +83,7 @@ extension View {
     }
 
     @ViewBuilder
-    func padRowTrailingActionInset(enabled: Bool) -> some View {
+    func rowTrailingInset(enabled: Bool) -> some View {
         #if os(iOS)
             if enabled {
                 padding(.trailing, 24)

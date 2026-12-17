@@ -54,10 +54,6 @@ extension MergedQuestionsView {
         "questions.merged.liveFilter"
     }
 
-    /// Snapshot the structured filters into a `NamedSearch`, reusing the model
-    /// `QuestionsView` persists. The cross-account `accountFilter` and the
-    /// `mineOnly`/`favoritesOnly` presets travel in the `MergedFilterSnapshot`
-    /// envelope around this (#913).
     func captureCurrentSearch() -> NamedSearch {
         NamedSearch(
             name: "", search: search,
@@ -69,17 +65,7 @@ extension MergedQuestionsView {
         )
     }
 
-    /// Apply a saved snapshot to the live filters. Mirrors `QuestionsView.apply`,
-    /// including turning the Favorites preset off (it's mutually exclusive with a
-    /// recalled filter set).
-    ///
-    /// Mine and the account filter reset for the same reason: a `NamedSearch`
-    /// represents neither, so leaving them set left a recalled search narrowed by
-    /// constraints it does not carry, possibly to an account that is no longer
-    /// mergeable (#2571, #2573). The restore path re-applies both from its
-    /// snapshot envelope afterwards.
     func apply(_ saved: NamedSearch) {
-        favoritesOnly = false
         mineOnly = false
         accountFilter = nil
         search = saved.search
@@ -105,7 +91,6 @@ extension MergedQuestionsView {
         draftFilter = nil
         accountFilter = nil
         mineOnly = false
-        favoritesOnly = false
         updatedWindow = DateWindow()
         createdWindow = DateWindow()
     }
@@ -130,8 +115,8 @@ extension MergedQuestionsView {
             let snapshot = MergedFilterSnapshot(search: captureCurrentSearch(),
                                                 accountFilter: accountFilter,
                                                 accountFilterSyncID: MergedAccountFilter.syncID(for: accountFilter),
-                                                mineOnly: mineOnly,
-                                                favoritesOnly: favoritesOnly)
+                                                mineOnly: mineOnly)
+
             do {
                 let data = try SharedCoders.encoder.encode(snapshot)
                 // This window's own copy, and the shared seed for the next new window
@@ -185,7 +170,6 @@ extension MergedQuestionsView {
             }
             mineOnly = snapshot.mineOnly
             // After apply(), which turns the preset off for a recalled filter set.
-            favoritesOnly = snapshot.favoritesOnly
 
         case let .legacy(legacy):
             apply(legacy)
@@ -297,13 +281,13 @@ extension MergedQuestionsView {
         if let rowID = Self.rowToRestore(
             savedRowID: savedSelection,
             hasSelection: selection != nil,
-            hasPendingNavigation: nav.pendingMergedFavoriteQuestion != nil || pendingRetainedQuestion != nil,
+            hasPendingNavigation: nav.pendingMergedQuestion != nil || pendingRetainedQuestion != nil,
             availableRowIDs: availableRowIDs
         ) {
             selectedRowIDs = [rowID]
             // Bring the restored row into view; the List won't scroll to it on its own.
             pendingScrollToRowID = rowID
-        } else if selection == nil, nav.pendingMergedFavoriteQuestion == nil, pendingRetainedQuestion == nil,
+        } else if selection == nil, nav.pendingMergedQuestion == nil, pendingRetainedQuestion == nil,
                   let topID = savedTop, availableRowIDs.contains(topID) {
             // Nothing to reselect — return the unselected list to where it was scrolled
             // last session (#273), without selecting anything.

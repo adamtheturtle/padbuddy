@@ -97,18 +97,17 @@ nonisolated extension WidgetSharedStore {
     }
 
     static func validatedNewPadRequest(
-        account: String?, question: Int?, requestID: UUID = UUID()
+        account: String?, requestID: UUID = UUID()
     ) -> WidgetNewPadRequest? {
-        guard question == nil || question.map({ $0 > 0 }) == true,
-              let owner = validatedAccount(account), owner != nil || question == nil else { return nil }
+        guard let owner = validatedAccount(account) else { return nil }
 
-        return WidgetNewPadRequest(account: owner, question: question, id: requestID)
+        return WidgetNewPadRequest(account: owner, id: requestID)
     }
 
     @discardableResult
-    static func requestNewPad(account: String?, question: Int?, requestID: UUID = UUID()) -> Bool {
-        guard let request = validatedNewPadRequest(account: account, question: question, requestID: requestID) else {
-            logger.error("Refused a new pad handoff request with an invalid account or question seed")
+    static func requestNewPad(account: String?, requestID: UUID = UUID()) -> Bool {
+        guard let request = validatedNewPadRequest(account: account, requestID: requestID) else {
+            logger.error("Refused a new pad handoff request with an invalid account")
             return false
         }
         guard let mailbox = handoffMailbox() else { return false }
@@ -453,25 +452,15 @@ nonisolated extension WidgetSharedStore {
     }
 
     /// Decodes a legacy payload through the same validation the current writers apply.
-    /// Migration used to enqueue anything that decoded, so account identifiers, pad ids,
-    /// and question ids that `requestNewPad`/`requestOpenPad` would reject reached routing
+    /// Migration used to enqueue anything that decoded, so account identifiers
+    /// and pad ids that `requestNewPad`/`requestOpenPad` would reject reached routing
     /// from the shared container unchecked (#4553, #4554, #4555).
     static func validatedLegacyRequest(from data: Data, isNewPad: Bool) -> WidgetPendingRequest? {
         if isNewPad {
             guard let decoded = try? decoder.decode(WidgetNewPadRequest.self, from: data),
                   let owner = validatedAccount(decoded.account) else { return nil }
 
-            let seed = decoded.question.flatMap { $0 > 0 ? $0 : nil }
-            if decoded.question != nil, seed == nil {
-                logger.error("Dropped a non-positive question seed from a migrated new pad handoff")
-                return nil
-            }
-            guard owner != nil || seed == nil else {
-                logger.error("Refused a migrated new pad handoff that seeds a question with no account")
-                return nil
-            }
-
-            return .newPad(WidgetNewPadRequest(account: owner, question: seed, id: decoded.id))
+            return .newPad(WidgetNewPadRequest(account: owner, id: decoded.id))
         }
 
         guard let decoded = try? decoder.decode(WidgetOpenPadRequest.self, from: data),

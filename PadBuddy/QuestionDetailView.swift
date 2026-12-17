@@ -60,7 +60,6 @@ struct QuestionDetailView: View {
     var accountID: UUID?
     @Environment(\.orgDirectory) var directory
     @Environment(\.colorScheme) var colorScheme
-    @Environment(\.undoManager) var undoManager
     #if os(iOS)
         @Environment(\.horizontalSizeClass) var horizontalSizeClass
     #endif
@@ -69,11 +68,12 @@ struct QuestionDetailView: View {
     /// Snap the undo-deletion banner instead of springing it when Reduce Motion is on (#614).
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var nav = AppNavigation.shared
-    // Internal, not private: the favorites helpers live in
-    // QuestionDetailView+Favorites.swift (split for file length).
     @State var showingAssociationEditor = false
     @State var accounts = AccountsStore.shared
-    @State var favorites = FavoriteQuestionsStore.shared
+    var owningAccountID: UUID? {
+        accountID ?? accounts.currentAccountID
+    }
+
     @State private var showDeleteConfirm = false
     @State private var deleteError: String?
     /// The in-flight delayed deletion, shown as an undoable banner during the grace
@@ -151,12 +151,8 @@ struct QuestionDetailView: View {
         trailingToolbarItems(questionURL: questionURL)
     }
 
-    /// Question-authoring actions: favoriting, and creating a pad from this question.
     @ToolbarContentBuilder
     private var leadingToolbarItems: some CustomizableToolbarContent {
-        ToolbarItem(id: "favorite", placement: detailToolbarLeadingPlacement) {
-            favoriteButton
-        }
         if !isCompactPhone {
             ToolbarItem(id: "new-pad", placement: detailToolbarLeadingPlacement) {
                 newPadButton
@@ -170,20 +166,6 @@ struct QuestionDetailView: View {
             }
             .defaultCustomization(.hidden)
         }
-    }
-
-    private var favoriteButton: some View {
-        Button { toggleFavorite() } label: {
-            Label(isFavorite ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites"),
-                  systemImage: isFavorite ? "star.fill" : "star")
-                // Match the row stars' swap animation so favoriting feels the same
-                // wherever you do it (#627).
-                .contentTransition(.symbolEffect(.replace))
-        }
-        .help(isFavorite ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites"))
-        .accessibilityLabel(isFavorite
-            ? String(localized: "Remove from Favorites")
-            : String(localized: "Add to Favorites"))
     }
 
     private var newPadButton: some View {
@@ -322,12 +304,6 @@ struct QuestionDetailView: View {
             .overlay(alignment: .bottom) { bottomBanners }
             .animation(reduceMotion ? nil : .spring(duration: 0.3), value: isDeletionUndoAvailable)
             .animation(reduceMotion ? nil : .spring(duration: 0.3), value: createPadError == nil)
-            // Publish the favorite state so the Question menu's Favorite command can
-            // show the matching "Add to"/"Remove from Favorites" title and toggle it.
-            .focusedSceneValue(\.focusedQuestionFavoriteState,
-                               FocusedQuestionFavoriteState(questionID: question.id,
-                                                            accountID: owningAccountID,
-                                                            isFavorite: isFavorite))
             // Publish the question's web URL so the Question menu's Share/Copy URL
             // commands act on the same link, built from this account's server URL.
             .focusedSceneValue(\.focusedQuestionLink,
@@ -392,11 +368,6 @@ struct QuestionDetailView: View {
         #endif
     }
 
-    /// Consumption is focus-gated: question ids collide across accounts, so with
-    /// A/42 and B/42 open in separate windows either detail could consume a
-    /// command aimed at the other - creating from, favoriting, or presenting
-    /// deletion in the wrong organization (#869). Only the focused window's
-    /// detail consumes now.
     private func withNavigationConsumption(_ content: some View) -> some View {
         content
             .task(id: "\(question.id)|\(client.taskIdentity)") { await refreshQuestionDetail() }
@@ -413,7 +384,6 @@ struct QuestionDetailView: View {
             .consumesWindowRequest(nav.createPadForQuestionID) { consumePendingPadCreation() }
             .consumesWindowRequest(nav.editQuestionID) { consumePendingEdit() }
             .consumesWindowRequest(nav.deleteQuestionID) { consumePendingDelete() }
-            .consumesWindowRequest(nav.toggleFavoriteQuestionID) { consumePendingFavoriteToggle() }
     }
 
     /// Consumes an "Edit Question" request routed via `AppNavigation` from the
@@ -429,17 +399,6 @@ struct QuestionDetailView: View {
 
     var titleEditScope: CommandTitleEditScope {
         CommandTitleEditScope(accountID: accountID, itemID: String(question.id), title: question.title)
-    }
-
-    /// Honors a "Favorite" request from the Question menu by toggling the same
-    /// per-account favorite state as the in-pane toolbar star.
-    private func consumePendingFavoriteToggle() {
-        guard let request = nav.toggleFavoriteQuestionID, request.id == question.id,
-              request.account == nil || request.account == accountID,
-              commandTargetIsCurrent(account: request.account, clientIdentity: request.clientIdentity) else { return }
-
-        nav.toggleFavoriteQuestionID = nil
-        toggleFavorite()
     }
 
     /// Grace period during which a confirmed deletion can still be undone.

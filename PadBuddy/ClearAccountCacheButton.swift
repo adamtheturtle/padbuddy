@@ -58,7 +58,7 @@ struct ClearAccountCacheButton: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("PadBuddy will remove downloaded pads, questions, organization, quota, and pad details. "
-                + "Your account, favorites, and settings are kept and data reloads when needed.")
+                + "Your account and settings are kept and data reloads when needed.")
         }
         .help("Remove this account's downloaded data without deleting the account.")
         .task(id: account.id) {

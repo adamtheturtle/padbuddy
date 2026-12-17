@@ -37,8 +37,6 @@ struct PadsRequest: Equatable {
     var ownerEmail: String?
     var search: String?
     var startCreating = false
-    /// A question to pre-select in the create sheet when `startCreating` is set —
-    /// e.g. the New Pad widget button configured to seed from a favourite question.
     var seedQuestionID: Int?
     /// The direct-create failure that caused this fallback sheet to open.
     var createError: String?
@@ -46,9 +44,6 @@ struct PadsRequest: Equatable {
     /// set so picking a Suggested search from the sidebar reproduces exactly what it
     /// captured — the same as tapping its in-pane chip.
     var applySearch: NamedSearch?
-    /// A favorite pad to select when the pane appears, addressed by id since the
-    /// sidebar that routes it holds favorite ids, not the loaded `Pad`s (mirrors
-    /// `QuestionsRequest.selectQuestionID`).
     var selectPadID: String?
     /// The account that owns `selectPadID`, when the requester knows it. Pad slugs
     /// collide across custom servers, and a queued request can outlive further
@@ -69,8 +64,6 @@ struct QuestionsRequest: Equatable {
     var startCreating = false
     /// A search to apply wholesale when the pane appears (see `PadsRequest`).
     var applySearch: NamedSearch?
-    /// A favorite question to select when the pane appears, addressed by id since
-    /// the sidebar that routes it holds favorite ids, not the loaded `Question`s.
     var selectQuestionID: Int?
     var selectQuestionAccountID: UUID?
     var selectQuestionClientIdentity: ClientTaskIdentity?
@@ -138,45 +131,32 @@ final class AppNavigation {
     var mergedQuestionsMineRequest: Bool?
     var mergedPadsActiveRequest: Bool?
 
-    /// A favourite question chosen from the sidebar (or Spotlight / the command
-    /// palette) while in the combined "All Accounts" view, carrying its account so
-    /// the combined questions list selects the right row - per-org ids collide, so
-    /// the id alone is ambiguous. Consumed and cleared by `MergedQuestionsView`.
-    var pendingMergedFavoriteQuestion: MergedFavorite?
+    var pendingMergedQuestion: MergedQuestion?
 
-    /// Switch-to-merged-questions request for a favourite: the question id and the
-    /// account it belongs to.
-    struct MergedFavorite: Equatable {
+    struct MergedQuestion: Equatable {
         let account: UUID
         let id: Int
         var clientIdentity: ClientTaskIdentity?
     }
 
-    /// A favourite pad chosen from the sidebar (or the command palette) while in
-    /// the combined "All Accounts" view, carrying its account so the combined pads
-    /// list selects the right row - pad slugs are only unique per server, so two
-    /// custom CoderPad servers can issue the same slug and the id alone is
-    /// ambiguous (#758). Consumed and cleared by `MergedPadsView`.
-    var pendingMergedFavoritePad: MergedFavoritePad?
+    var pendingMergedPad: MergedPad?
 
-    /// Switch-to-merged-pads request for a favourite: the pad slug and the
-    /// account it belongs to.
-    struct MergedFavoritePad: Equatable {
+    struct MergedPad: Equatable {
         let account: UUID
         let id: String
         var clientIdentity: ClientTaskIdentity?
     }
 
-    func selectMergedFavoriteQuestion(
+    func selectMergedQuestion(
         account: UUID, id: Int, clientIdentity: ClientTaskIdentity? = nil
     ) {
-        pendingMergedFavoriteQuestion = MergedFavorite(
+        pendingMergedQuestion = MergedQuestion(
             account: account, id: id, clientIdentity: clientIdentity
         )
     }
 
-    func selectMergedFavoritePad(account: UUID, id: String, clientIdentity: ClientTaskIdentity? = nil) {
-        pendingMergedFavoritePad = MergedFavoritePad(
+    func selectMergedPad(account: UUID, id: String, clientIdentity: ClientTaskIdentity? = nil) {
+        pendingMergedPad = MergedPad(
             account: account, id: id, clientIdentity: clientIdentity
         )
     }
@@ -271,15 +251,6 @@ final class AppNavigation {
     /// save logic (and the same knowledge of which files have loaded).
     var saveCodePadID: PadCommandTarget?
 
-    /// A pad id whose detail pane should toggle its favorite state, routed from the
-    /// Pad menu's Favorite command — the counterpart to the detail toolbar star.
-    var toggleFavoritePadID: PadCommandTarget?
-
-    /// A question id whose detail pane should toggle its favorite state, routed
-    /// from the Question menu's Favorite command — the counterpart to the
-    /// detail view's toolbar star.
-    var toggleFavoriteQuestionID: QuestionCommandTarget?
-
     /// A pad id requested by the "Open Pad by ID" App Intent. Durable state (rather
     /// than a transient notification) so the request survives a cold launch where the
     /// intent fires before any view is listening. Consumed/cleared by ContentView.
@@ -318,18 +289,16 @@ final class AppNavigation {
         mergedPadsMineRequest = nil
         mergedQuestionsMineRequest = nil
         mergedPadsActiveRequest = nil
-        pendingMergedFavoritePad = nil
-        pendingMergedFavoriteQuestion = nil
+        pendingMergedPad = nil
+        pendingMergedQuestion = nil
         editPadID = nil
         endPadID = nil
         deletePadID = nil
         watchPlaybackPadID = nil
         saveCodePadID = nil
-        toggleFavoritePadID = nil
         createPadForQuestionID = nil
         editQuestionID = nil
         deleteQuestionID = nil
-        toggleFavoriteQuestionID = nil
     }
 
     /// Switch to Pads and queue a request for the list to apply on appear. An
@@ -449,7 +418,7 @@ final class AppNavigation {
         switch kind {
         case .pads:
             sectionRequest = .pads
-            pendingMergedFavoritePad = nil
+            pendingMergedPad = nil
             mergedPadsMineRequest = false
             mergedPadsActiveRequest = activeOnly
             padsRequest = PadsRequest(
@@ -458,7 +427,7 @@ final class AppNavigation {
 
         case .questions:
             sectionRequest = .questions
-            pendingMergedFavoriteQuestion = nil
+            pendingMergedQuestion = nil
             mergedQuestionsMineRequest = false
             questionsRequest = QuestionsRequest(
                 applySearch: NamedSearch(name: ""), accountScope: .allAccounts
@@ -466,15 +435,6 @@ final class AppNavigation {
         }
     }
 
-    /// Switch to Questions and select the favorite question with `id` once the
-    /// list has it, so a sidebar favorite opens straight into its detail pane.
-    func showFavoriteQuestion(id: Int) {
-        showQuestions(QuestionsRequest(selectQuestionID: id))
-    }
-
-    /// Opens an account-scoped question from global entry points like Spotlight and
-    /// the command palette. Question ids collide across accounts, so merged mode must
-    /// carry the account with the pending favourite instead of selecting by bare id.
     @discardableResult
     @MainActor
     func showQuestion(
@@ -485,7 +445,7 @@ final class AppNavigation {
 
         if AccountsStore.shared.isMergedView {
             sectionRequest = .questions
-            selectMergedFavoriteQuestion(account: account, id: id, clientIdentity: clientIdentity)
+            selectMergedQuestion(account: account, id: id, clientIdentity: clientIdentity)
         } else {
             AccountsStore.shared.currentAccountID = account
             showQuestions(QuestionsRequest(
@@ -495,13 +455,6 @@ final class AppNavigation {
             ))
         }
         return true
-    }
-
-    /// Switch to Pads and select the favorite pad with `id` once the list has it,
-    /// so a sidebar pad favorite opens straight into its detail pane — the pad
-    /// counterpart to ``showFavoriteQuestion(id:)``.
-    func showFavoritePad(id: String) {
-        showPads(PadsRequest(selectPadID: id))
     }
 
     /// Queue a pad id to open in the user's browser, consumed by ContentView.

@@ -136,7 +136,7 @@
                                     "Creating widget New Pad request \(request.id) without a durable replay gate"
                                 )
                                 _ = await createPadInBrowser(
-                                    account: request.account, question: request.question
+                                    account: request.account
                                 )
                                 continue
 
@@ -144,8 +144,7 @@
                                 break
                             }
                             let created = await createPadInBrowser(
-                                account: request.account,
-                                question: request.question
+                                account: request.account
                             )
                             guard created else {
                                 // Nothing was created, so hand the claim back rather than
@@ -209,12 +208,12 @@
         /// there's no usable account or the request fails, it falls back to opening the
         /// in-app create flow so a tap is never silently lost.
         @MainActor
-        static func createPadInBrowser(account: String?, question: Int?) async -> Bool {
+        static func createPadInBrowser(account: String?) async -> Bool {
             let store = AccountsStore.shared
             let localAccount = account.flatMap { WidgetAccountIdentity.localID(for: $0, accounts: store.accounts) }
             let route = AppNavigation.resolveNewPadRoute(
                 account: localAccount?.uuidString ?? account,
-                seedQuestionID: question,
+                seedQuestionID: nil,
                 availableAccountIDs: store.accounts.map(\.id)
             )
             let resolved: Account?
@@ -225,7 +224,7 @@
                 // creating in whichever account happens to be current could put
                 // the pad in the wrong organization (#1811). Surface the in-app
                 // create flow so the user picks the account explicitly.
-                routeNewPadViaDeepLink(account: nil, question: nil)
+                routeNewPadViaDeepLink(account: nil)
                 return false
             } else {
                 resolved = store.currentAccount
@@ -233,14 +232,11 @@
 
             guard let account = resolved else {
                 // No account configured yet — open the app so the user can add one.
-                routeNewPadViaDeepLink(account: nil, question: route.seedQuestionID)
+                routeNewPadViaDeepLink(account: nil)
                 return false
             }
 
-            // `question_id` alone seeds the pad from the favourite question; a nil id makes a
-            // blank pad. Mirrors `MenuBarView`'s `createPad`.
-            var body = PadCreate()
-            body.questionID = route.seedQuestionID
+            let body = PadCreate()
 
             let client = account.makeClient()
             let accountID = account.id
@@ -274,7 +270,7 @@
                     create sheet: \(error.localizedDescription, privacy: .public)
                     """
                 )
-                routeNewPadViaDeepLink(account: accountID.uuidString, question: route.seedQuestionID)
+                routeNewPadViaDeepLink(account: accountID.uuidString)
                 return false
             }
         }
@@ -299,16 +295,12 @@
         /// deep link through LaunchServices, which surfaces the main window (the create sheet
         /// can't render windowless) and routes via `handleDeepLink` → `routeNewPad`.
         @MainActor
-        static func routeNewPadViaDeepLink(account: String?, question: Int?) {
+        static func routeNewPadViaDeepLink(account: String?) {
             var components = URLComponents()
             components.scheme = "com.adamdangoor.padbuddy"
             components.host = "new-pad"
-            let items = [
-                account.map { URLQueryItem(name: "account", value: $0) },
-                question.map { URLQueryItem(name: "question", value: String($0)) }
-            ].compactMap(\.self)
-            if !items.isEmpty {
-                components.queryItems = items
+            if let account {
+                components.queryItems = [URLQueryItem(name: "account", value: account)]
             }
 
             AppActivator.bringToFront()

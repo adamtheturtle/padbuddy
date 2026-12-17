@@ -19,8 +19,6 @@ struct QuestionsView: View {
     @Environment(\.orgDirectory) var directory
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openWindow) var openWindow
-    @Environment(\.undoManager) var undoManager
-    @Environment(\.windowScope) var windowScope
     #if os(iOS)
         @Environment(\.horizontalSizeClass) var horizontalSizeClass
     #endif
@@ -29,7 +27,7 @@ struct QuestionsView: View {
     @State var accounts = AccountsStore.shared
     @State var nav = AppNavigation.shared
     @State private var cache = QuestionsCacheStore.shared
-    @State var favorites = FavoriteQuestionsStore.shared
+
     @State var questions: [Question] = []
     /// Bumped on every mutation of `questions`, so `refreshSorted()` can tell a real
     /// list change from a body pass driven only by the selection (the selection cascade
@@ -89,11 +87,9 @@ struct QuestionsView: View {
     @State var updatedWindow = DateWindow()
     @State var createdWindow = DateWindow()
     @State var dateFilterClockTick = 0
-    @State var favoritesOnly = false
+
     @State var sort: QuestionSort = .lastUsedDesc
     @State var showCreate = false
-    /// A favorite picked from the sidebar before the list had loaded it. Held so
-    /// the selection can be made once the matching question arrives.
     @State var pendingSelectQuestionID: Int?
     /// Gates the once-per-account restore of persisted live filters so the `onChange`
     /// that saves them doesn't clobber the saved snapshot before restore runs. The
@@ -112,8 +108,6 @@ struct QuestionsView: View {
     /// on large pad/question lists (#633). Kept as a reference so scroll ticks do not
     /// mutate SwiftUI state just to cancel and replace the pending write.
     @State var topRowPersistence = TopRowPersistenceDebouncer()
-    /// Per-render memo of the filtered/sorted rows, favorite ids, and chip options,
-    /// refreshed once at the top of `body` so the list's readers share one pass (#365).
     @State var listCache = QuestionsListCache()
 
     init(client: CoderPadClient, selection: Binding<Question?>, search: Binding<String>) {
@@ -132,8 +126,6 @@ struct QuestionsView: View {
     }
 
     var body: some View {
-        // Refresh the per-render memo once, before `sidebar` (and its count subtitle,
-        // filter bar, and row list) read `sorted`/`favoriteIDSet`/`available*` (#365).
         refreshSorted()
         return decorated
             .focusedSceneValue(\.questionSortSelection, $sort)
@@ -176,12 +168,6 @@ struct QuestionsView: View {
                 questions = warm
                 questionsRevision += 1
             }
-            // A favorite tapped in the sidebar may arrive before the list has loaded;
-            // resolve the deferred selection as soon as the questions land. The
-            // last-open question is likewise restored once a list exists for it.
-            // `questionsRevision` is bumped wherever `questions` is assigned, so it
-            // fires at the same moments — but as an Int compare rather than an O(n)
-            // Equatable diff of the whole array on every body pass (#2461).
             .onChange(of: questionsRevision) { _, _ in
                 restoreSelectedQuestionIfNeeded()
                 resolvePendingSelection()
@@ -333,9 +319,6 @@ struct QuestionsView: View {
     private var decoratedObservers: some View {
         decoratedStreams
             .onAppear {
-                // Restore first so a deep-link/favorite request can still override
-                // it (the request is consumed by the focus-gated observer, which
-                // also runs on appear).
                 restoreFilters()
                 selectedQuestionIDs = selection.map { [$0.id] } ?? []
             }
@@ -415,9 +398,6 @@ struct QuestionsView: View {
         }
     }
 
-    /// Selects the question with `id`, deferring until the list loads it when the
-    /// favorite was picked before the questions arrived (e.g. right after a cold
-    /// launch). `resolvePendingSelection` completes the deferred case.
     func reload(force _: Bool = false) async {
         guard !client.apiKey.isEmpty else { return }
 

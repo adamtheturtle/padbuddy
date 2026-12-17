@@ -28,11 +28,7 @@ struct MergedPadsView: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     /// While offline the app is read-only, so create/delete controls disable (#321).
     @Environment(\.isReadOnly) var isReadOnly
-    /// Which window this list is in, so a favourite drag reveals the drop zone
-    /// only in this window's sidebar (#2514).
-    @Environment(\.windowScope) var windowScope
     @Environment(\.openWindow) var openWindow
-    @Environment(\.undoManager) var undoManager
     @State var accounts = AccountsStore.shared
     /// This window's merged routing and published navigation state (injected by
     /// `ContentView`), so selections and preset flags are per window (#888, #909).
@@ -40,7 +36,7 @@ struct MergedPadsView: View {
     @Environment(WindowNavigation.self) var windowNav
     @State var nav = AppNavigation.shared
     @State var cache = PadsCacheStore.shared
-    @State var favoritePads = FavoritePadsStore.shared
+
     /// Per-account auth health, so the error bar can tell a rejected key from a
     /// transient network blip (#622).
     @State var healthMonitor = AccountHealthMonitor.shared
@@ -164,9 +160,6 @@ struct MergedPadsView: View {
     /// The account a New Pad is being created for, chosen from the toolbar menu
     /// since creation is inherently single-account.
     @State var creatingForAccount: Account?
-    /// A favourite question to seed the create sheet with, carried by a New Pad
-    /// request (e.g. the widget/Dock/Control Center deep link) consumed in merged
-    /// mode. Cleared alongside `creatingForAccount` when the sheet closes.
     @State var creatingSeedQuestionID: Int?
     @State var creatingFallbackError: String?
     /// The active sort, shared with the single-account Pads list via `@AppStorage`

@@ -59,8 +59,8 @@ Do not promise complete starter-file viewing until that verification is recorded
 ## Shared favorite questions
 
 No API-key read/write favorite-question contract is established by the reviewed Interview reference or SDK.
-Local and iCloud favorites remain the fallback.
-Replace them after verifying a server contract and its synchronization semantics.
+PadBuddy omits favorites until the API supports them.
+Verify the server contract and its synchronization semantics before enabling this feature.
 Preserve offline behavior and cover conflict, deletion, and multiple-device reconciliation.
 The web Question Bank's star does not itself establish REST favorite support.
 

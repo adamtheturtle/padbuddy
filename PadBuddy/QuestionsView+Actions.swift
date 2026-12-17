@@ -1,11 +1,3 @@
-//
-//  QuestionsView+Actions.swift
-//  coderpad
-//
-//  Split from QuestionsView+List.swift to keep it within the lint length limit:
-//  the selection/favorite/delete helpers for the questions list moved here.
-//
-
 import Foundation
 
 extension QuestionsView {
@@ -57,19 +49,6 @@ extension QuestionsView {
         return RetainedListStream.subtitle(visible, retainedCount: questions.count)
     }
 
-    /// The iPad drag payload for a question row: the internal `FavoriteDrop` (so it can
-    /// be dropped on the sidebar Favorites to pin it, #297) plus the web URL (so external
-    /// drops still receive a link). `nil` — non-draggable — when there's no current
-    /// account, mirroring `questionPasteboardItem` on macOS.
-    func questionFavoritePayload(_ question: Question) -> FavoriteDragPayload? {
-        guard let account = accounts.currentAccountID else { return nil }
-
-        return FavoriteDragPayload(
-            drop: .question(account: account, id: question.id, title: question.displayTitle),
-            url: question.webURL(baseURL: client.baseURL)
-        )
-    }
-
     /// Delete several selected questions at once, looping the same per-question API
     /// path the detail view uses (delete, then broadcast so every list drops the row
     /// and the selection follows). `account` is a snapshot of the account that owned
@@ -108,22 +87,5 @@ extension QuestionsView {
             }
         )
         bulkDeleteError = BulkDeleteUndo.report(outcome, total: questions.count, kind: .questions)
-    }
-
-    func toggleFavorite(_ question: Question) {
-        // The view's own account, not the globally current one: a multiwindow or
-        // account-switch race must not star a visible question from account A
-        // under account B's colliding numeric id (#1210).
-        guard let account = owningAccountID else { return }
-
-        favorites.toggle(question.id, title: question.displayTitle, account: account, undoManager: undoManager)
-        // Unstarring the last favorite hides the Favorites chip, so drop the
-        // filter too — otherwise it would strand the list on an empty result with
-        // no visible control to turn it back off. Read the store live: the
-        // memoized `favoriteIDSet` is only rebuilt at the top of `body`, so it
-        // still contains the id the toggle above just removed (#1008).
-        if favoritesOnly, !hasAnyFavorites {
-            favoritesOnly = false
-        }
     }
 }

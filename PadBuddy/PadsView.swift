@@ -14,19 +14,15 @@ struct PadsView: View {
     @Environment(\.orgDirectory) var directory
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openWindow) var openWindow
-    @Environment(\.undoManager) var undoManager
     /// While offline the app is read-only, so create/delete controls disable (#321).
     @Environment(\.isReadOnly) var isReadOnly
-    /// Which window this list is in, so a favourite drag reveals the drop zone
-    /// only in this window's sidebar (#2514).
-    @Environment(\.windowScope) var windowScope
     #if os(iOS)
         @Environment(\.horizontalSizeClass) var horizontalSizeClass
     #endif
     @State var accounts = AccountsStore.shared
     @State var nav = AppNavigation.shared
     @State var cache = PadsCacheStore.shared
-    @State var favoritePads = FavoritePadsStore.shared
+
     @State var pads: [Pad] = []
     @State var reloadState = ForegroundListReload.idle
     @State var filterPersistenceError: (any Error)?
@@ -58,14 +54,8 @@ struct PadsView: View {
     @State var teamFilter: String?
     @State var typeFilter: String?
     @State var showCreate = false
-    /// A favourite question to pre-select in the create sheet, queued by a New Pad
-    /// request that carried one (e.g. the widget button). Cleared when the sheet
-    /// closes so a later plain "New Pad" starts blank.
     @State var seedQuestionID: Int?
     @State var createFallbackError: String?
-    /// A favorite pad picked from the sidebar before the list had loaded it. Held so
-    /// the selection can be made once the matching pad arrives (mirrors
-    /// `QuestionsView.pendingSelectQuestionID`).
     @State var pendingSelectPadID: String?
     /// A deep-linked or widget-selected pad that was not present after the full
     /// list loaded, surfaced with a recovery action instead of failing silently.
@@ -253,9 +243,6 @@ struct PadsView: View {
     /// PadsView+Streams.swift.
     var decoratedObservers: some View {
         decoratedLifecycle
-            // Focus-gated: with several windows on Pads, whichever view observed
-            // the process-wide request first used to consume it, so a filter or
-            // favorite aimed at the focused window could apply elsewhere (#910).
             .consumesWindowRequest(nav.padsRequest) { applyPendingRequest() }
             // Keyed on this account's write generation rather than the cache
             // dictionary: SwiftUI Equatable-compares an `onChange` key on every body

@@ -246,7 +246,6 @@ struct ContentView: View { // swiftlint:disable:this type_body_length
             } message: {
                 Text(RecoveryMessages.unavailableQuestion)
             }
-            .favoriteLimitAlert()
             .alert("Could Not Open Browser", isPresented: browserOpenFailurePresentation) {
                 Button("OK", role: .cancel) { presentedBrowserOpenFailure = nil }
             } message: {

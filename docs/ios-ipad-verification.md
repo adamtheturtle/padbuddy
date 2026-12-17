@@ -7,15 +7,15 @@ Completed 2026-07-20 for issues [#575](https://github.com/adamtheturtle/padbuddy
 | Capability | Evidence |
 |---|---|
 | Pad/question creation | Visible iOS toolbar actions plus Command-N/Shift-Command-N commands, available when the account, network, and write settings permit it. |
-| Filters and sorting | Touch toolbar menus expose defaults, favorites, clearing, and every sort order without a macOS menu bar. |
-| Row actions | Native swipe actions cover favorite, create-from-question, and delete. SwiftUI context menus provide long-press actions and compact previews. |
-| Detail actions | Shared toolbars expose favorite/share/edit/end/delete. Document Actions exposes print, Markdown export, and single-file text or multifile ZIP export. |
+| Filters and sorting | Touch toolbar menus expose defaults, clearing, and every sort order without a macOS menu bar. |
+| Row actions | Native swipe actions cover create-from-question and delete. SwiftUI context menus provide long-press actions and compact previews. |
+| Detail actions | Shared toolbars expose share/edit/end/delete. Document Actions exposes print, Markdown export, and single-file text or multifile ZIP export. |
 | Keyboard | iPad command definitions cover creation, open, reload, find, command palette, sections, print/export, selection actions, and Screen actions. |
 | Multi-window | Typed pad, question, and Screen-test `WindowGroup` scenes retain the ID of the corresponding account. |
 | Routing | Spotlight, widget requests, App Intents, deep links, and restoration carry account-scoped IDs into the correct phone tab/path. Invalid or removed account routes are rejected. |
 | Offline | The shared navigation banner explains read-only/offline state and mutation controls consume the same environment gate. |
 
-Automated iPad UI coverage now exercises list-to-detail navigation, favorite controls, document actions, row long-press context actions, and the touch toolbar.
+Automated iPad UI coverage now exercises list-to-detail navigation, document actions, row long-press context actions, and the touch toolbar.
 The generic iOS Simulator build type-checks every iOS-only branch and the embedded widget.
 Physical-device checks remain part of release smoke testing because Stage Manager, hardware-keyboard HUD presentation, external drag destinations, and OS scheduling cannot be faithfully asserted by a generic simulator build.
 
@@ -37,10 +37,10 @@ A failure in that matrix is a regression, not an intentionally unsupported layou
 - The iOS app and widget both use `group.com.adamdangoor.padbuddy`.
   Apple App Group identifiers intentionally use the `group.` form; the provisioning profile supplies the application-identifier prefix.
   The Developer ID macOS entitlement uses its separately required explicit team-prefixed identifier.
-- Favorites, favorite order, and preferences use the same cloud-merge implementation on iOS and macOS.
+- Preferences use the same cloud-merge implementation on iOS and macOS.
   Account credentials use synchronizable Keychain storage rather than the App Group.
 - The widget alone consumes App Group snapshots.
-  App code writes those snapshots on cache/favorite changes and validates account identities when reading widget requests.
+  App code writes those snapshots on cache changes and validates account identities when reading widget requests.
 
 `scripts/check-ios-entitlements.swift` runs in CI so the host/widget group cannot drift and the KVS entitlement cannot silently disappear.
 End-to-end propagation between devices still depends on the user's iCloud account and Apple's KVS service; release smoke testing verifies one add and one removal round-trip across two signed devices.

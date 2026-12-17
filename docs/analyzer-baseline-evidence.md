@@ -75,7 +75,6 @@ The pass also removes unused imports.
 
 | Source | Declaration | Reference evidence |
 | --- | --- | --- |
-| `PadBuddy/CloudSync.swift` | `CloudSyncMerge.removingAccount` | PadBuddyTests/PadBuddyTests+FavoriteCloudAccountRemoval.swift |
 | `PadBuddy/FilterSignature.swift` | `FilterOptionValues.languages` | PadBuddyTests/PadBuddyTests+MergedFilters.swift |
 | `PadBuddy/FilterSignature.swift` | `FilterOptionValues.owners` | PadBuddyTests/PadBuddyTests+MergedFilters.swift |
 | `PadBuddy/MergedListWindowCache.swift` | `retainedCount` | PadBuddyTests/PadBuddyTests+MergedListWindowCache.swift |
