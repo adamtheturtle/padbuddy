@@ -5,9 +5,7 @@
 
 // swiftlint:disable file_length
 
-#if os(macOS)
-    import AppKit
-#else
+#if !os(macOS)
     import UIKit
     import UniformTypeIdentifiers
 #endif

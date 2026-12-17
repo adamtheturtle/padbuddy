@@ -9,13 +9,11 @@
 //  community stats.
 //
 
-#if os(macOS)
-    import AppKit
-#else
+#if !os(macOS)
     import QuickLook
+    import UniformTypeIdentifiers
 #endif
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct ScreenTestDetailView: View {
     let client: ScreenClient
