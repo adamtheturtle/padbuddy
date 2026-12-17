@@ -215,6 +215,29 @@ struct PadDetailView: View { // swiftlint:disable:this type_body_length
             .defaultCustomization(.hidden)
         #endif
         #if !os(macOS) && !os(visionOS)
+            exportToolbarItems
+        #endif
+        // Opt-in only: hidden by default in the customizable toolbar so it
+        // doesn't crowd the common case, but available to add for users who end
+        // interviews often. Routes through the same confirmation as the Pad menu.
+        #if !os(visionOS)
+            ToolbarItem(id: "end-interview", placement: detailToolbarTrailingPlacement) {
+                Button(role: .destructive) {
+                    armEndInterview()
+                } label: {
+                    Label("End Interview", systemImage: "stop.circle")
+                }
+                .tint(.red)
+                .disabled(destructiveMutation.isActive || pad.status != .active || isReadOnly)
+                .help("End the live interview session")
+            }
+            .defaultCustomization(.hidden)
+        #endif
+    }
+
+    #if !os(macOS) && !os(visionOS)
+        @ToolbarContentBuilder
+        private var exportToolbarItems: some CustomizableToolbarContent {
             ToolbarItem(id: "print", placement: detailToolbarTrailingPlacement) {
                 Button { printPadDocument() } label: {
                     Label("Print", systemImage: "printer")
@@ -234,24 +257,8 @@ struct PadDetailView: View { // swiftlint:disable:this type_body_length
                 .disabled(!hasSavableCode)
             }
             .defaultCustomization(.hidden)
-        #endif
-        // Opt-in only: hidden by default in the customizable toolbar so it
-        // doesn't crowd the common case, but available to add for users who end
-        // interviews often. Routes through the same confirmation as the Pad menu.
-        #if !os(visionOS)
-            ToolbarItem(id: "end-interview", placement: detailToolbarTrailingPlacement) {
-                Button(role: .destructive) {
-                    armEndInterview()
-                } label: {
-                    Label("End Interview", systemImage: "stop.circle")
-                }
-                .tint(.red)
-                .disabled(destructiveMutation.isActive || pad.status != .active || isReadOnly)
-                .help("End the live interview session")
-            }
-            .defaultCustomization(.hidden)
-        #endif
-    }
+        }
+    #endif
 
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
