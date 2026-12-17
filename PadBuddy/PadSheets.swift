@@ -192,7 +192,7 @@ struct NewPadSheet: View {
 
                 Toggle("Private", isOn: $isPrivate)
                 Toggle("Execution enabled", isOn: $executionEnabled)
-                PadAccessFields(draft: $accessDraft, creation: true)
+                PadAccessFields(draft: $accessDraft, creation: true, client: client)
             }
             .formStyle(.grouped)
             .onChange(of: selectedQuestionID) { _, newValue in

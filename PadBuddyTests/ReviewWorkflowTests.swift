@@ -36,3 +36,15 @@ struct ReviewWorkflowTests {
         #expect(throws: CoderPadError.self) { try AutomationDraft.configuration(enabled: true, rules: "[]") }
     }
 }
+
+extension ReviewWorkflowTests {
+    @Test func `lookup only changes explicit replacements`() {
+        var draft = PadAccessDraft()
+        draft.appendInterviewer("person@example.com")
+        #expect(draft.emails.isEmpty)
+        draft.replaceEmails = true
+        draft.appendInterviewer("person@example.com")
+        draft.appendInterviewer("person@EXAMPLE.COM")
+        #expect(draft.replacementEmails == ["person@example.com"])
+    }
+}
