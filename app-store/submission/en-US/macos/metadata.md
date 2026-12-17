@@ -2,7 +2,7 @@
 
 ## App Information
 
-App name: Pads for CoderPad
+App name: PadBuddy
 
 Subtitle: Manage your interview pads
 
@@ -22,16 +22,16 @@ Support URL: https://github.com/adamtheturtle/padbuddy/issues
 
 Marketing URL: https://github.com/adamtheturtle/padbuddy
 
-Privacy policy URL: https://github.com/adamtheturtle/padbuddy/blob/main/docs/privacy-policy.md
+Privacy policy URL: https://padbuddy.app/privacy-policy.html
 
 Copyright: 2026 Adam Dangoor
 
 ## Description
 
-Pads for CoderPad is a fast, native macOS client for your CoderPad account.
+PadBuddy is a fast, native macOS client for your CoderPad account.
 Browse, search, and manage your interview pads and questions from the menu bar or a full window, without opening a browser tab.
 
-Pads for CoderPad is an unofficial, third-party app.
+PadBuddy is an unofficial, third-party app.
 It requires an existing CoderPad account and your own CoderPad API key.
 It is free to download.
 

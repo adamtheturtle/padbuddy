@@ -83,7 +83,7 @@ if [[ -n "$diff_base" && -n "${SWIFTLINT_ANALYZER_DIFF_BASE:-}" ]] &&
     git diff --quiet "$diff_base" HEAD -- \
       PadBuddy RecentPadsWidget WatchApp \
       '*.xcconfig' '*.xcodeproj/*' '*.xcworkspace/*' 'Package.*' '*/Package.*' '*.plist' '*.entitlements' \
-      '.swiftlint*' .xcode-version .github/workflows/ci.yml scripts/run-swiftlint-analyzer.sh; then
+      '.swiftlint*' .xcode-version .github/workflows/ci.yml scripts/run-swiftlint-analyzer.sh scripts/reuse-swiftlint-analysis.sh; then
   echo "SwiftLint analyzer: shipping sources and analysis inputs are unchanged"
   exit 0
 fi
@@ -218,7 +218,10 @@ analyze_imports() {
   ' _ < "$changed_files"
 }
 
-if [[ "$platform" == ios ]]; then
+if [[ "$platform" == ios ]] || {
+  [[ "$platform" == macos && -n "$diff_base" && -n "${SWIFTLINT_ANALYZER_DIFF_BASE:-}" ]] &&
+    bash scripts/reuse-swiftlint-analysis.sh
+}; then
   analyze_imports
   exit 0
 fi

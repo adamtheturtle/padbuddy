@@ -90,6 +90,43 @@ class AnalyzerTests(unittest.TestCase):
         calls = [json.loads(line) for line in self.log.read_text().splitlines()]
         return sorted(calls, key=lambda call: "unused_import" in call["args"])
 
+    def test_reuse_only_on_verified_merge_and_still_check_imports(self):
+        helper = "scripts/reuse-swiftlint-analysis.sh"
+        shutil.copy2(REPO / helper, self.root / helper)
+        (self.root / "PadBuddy/First.swift").write_text("// edit\n")
+        self.commit("tested")
+        tested = self.git("rev-parse", "HEAD").strip()
+        gh = self.root / "gh"
+        gh.write_text("""#!/bin/sh
+case "$2" in
+    */pulls) printf '%s\\t%s\\t%s\\n' "$GITHUB_SHA" "$TEST_HEAD" "$TEST_BASE" ;;
+    */runs\\?*) echo 17 ;;
+    */jobs\\?*) echo "$TEST_STATUS" ;;
+    *) exit 1 ;;
+esac
+""")
+        gh.chmod(0o755)
+        env = dict(PATH=f"{self.root}:{os.environ['PATH']}", TEST_HEAD=tested,
+                   GITHUB_REF="refs/heads/main", GITHUB_REPOSITORY="owner/app",
+                   SWIFTLINT_IMPORT_PLATFORM="macos", SWIFTLINT_ANALYZER_DIFF_BASE=self.base)
+        for event, base, status, expected in (
+                ("push", self.base, "success", 1),
+                ("pull_request", self.base, "success", 2),
+                ("push", self.base, "failure", 2),
+                ("push", tested, "success", 2)):
+            with self.subTest(event=event, base=base, status=status):
+                result = self.run_analyzer(**env, GITHUB_EVENT_NAME=event, GITHUB_SHA=tested,
+                                           TEST_BASE=base, TEST_STATUS=status)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(len(self.calls()), expected)
+                self.assertIn("unused_import", self.calls()[-1]["args"])
+        (self.root / "PadBuddy/First.swift").write_text("// conflict resolution\n")
+        self.commit("merged")
+        result = self.run_analyzer(**env, GITHUB_EVENT_NAME="push", TEST_BASE=self.base,
+                                   GITHUB_SHA=self.git("rev-parse", "HEAD").strip(), TEST_STATUS="success")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(self.calls()), 2)
+
     def test_full_pr_range_and_exact_file_scopes(self):
         for i, name in enumerate(sorted(self.sources)):
             (self.root / name).write_text(f"// changed {i}\n")
