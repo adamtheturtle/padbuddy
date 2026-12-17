@@ -3,6 +3,11 @@
 All notable changes to the CoderPad macOS app are recorded here.
 Versions follow the `v<MARKETING_VERSION>` tags that drive the release pipeline; the build number rises monotonically with every release.
 
+## v0.4.1
+
+- Split the organization browser into smaller views so the release compiler can check each part separately.
+- Include the Interview and Screen changes from the unpublished v0.4.0 build.
+
 ## v0.4.0
 
 - Review private pad artifacts and load final file contents on demand.

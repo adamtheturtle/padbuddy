@@ -35,6 +35,15 @@ The warnings include repeated descriptions, unknown roles and parent relationshi
 See [#5619](https://github.com/adamtheturtle/padbuddy/issues/5619) for the ongoing accessibility investigation.
 VoiceOver and physical device checks remain outstanding.
 
+### Version 0.4.1 source review — 2026-12-17
+
+The release compiler stopped before publishing 0.4.0.
+For 0.4.1, the organization browser extracts the pad link, question link and user lookup into computed views.
+Inlining those views and ignoring whitespace reproduced the original source, including control order, labels and actions.
+The MCP version points to the same commit as the 0.4.0 release project.
+The measurements above come from the 0.4.0 demo session.
+The organization browser was outside that session's eight screens.
+
 ### Previous macOS audit — 2026-11-12
 
 Xcode 27 Accessibility Inspector ran against the isolated macOS 0.3.2 release candidate, including the SDK 0.7.2 starter-file changes.
