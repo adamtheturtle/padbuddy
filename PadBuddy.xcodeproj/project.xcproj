@@ -42,7 +42,7 @@
       "kind": "remote",
       "repository": "https://github.com/modelcontextprotocol/swift-sdk.git",
       "version": {
-        "up-to-next-major-version": "0.12.1",
+        "up-to-next-major-version": "1.0.0",
       },
     }, {
       "kind": "remote",
@@ -60,7 +60,7 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/CoderPadMCP.git",
       "version": {
-        "revision": "4f1a9b510b540aa0da559e4f8ce235939dd975cd",
+        "revision": "9067ccb1360e12d6c82c62fc14568428db49fb1e",
       },
     }, {
       "kind": "remote",
@@ -84,7 +84,7 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/MCPKit/",
       "version": {
-        "version": "0.6.1",
+        "revision": "61fb72921c29403f232c5272b0f37f8cda8efcbe",
       },
     }, {
       "kind": "remote",

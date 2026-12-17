@@ -89,14 +89,14 @@ nonisolated enum MCPServer {
                     failureReason: activity.failureReason
                 )
             }
-            MCPKit.MCPServer.runOverStdioUntilExit(
+            StdioBootstrap.runOverStdioUntilExit(
                 name: serverName,
                 version: serverVersion,
                 isEnabled: { UserDefaults.standard.bool(forKey: enabledDefaultsKey) },
                 disabledMessage: "The PadBuddy MCP server is turned off. Turn on \u{201C}Enable the "
                     + "MCP server\u{201D} in PadBuddy's Settings > MCP Server, then restart this assistant.",
                 onLaunch: { MCPActivityLog.recordLaunch(account: accountSet.defaultAccount?.name) },
-                provider: provider
+                register: { server in await provider.registerTools(on: server) }
             )
         }
     #endif
