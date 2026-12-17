@@ -237,7 +237,7 @@ import XCTest
             for appearance in ["dark", "light"] {
                 let app = launchDemoApp(
                     appearance: appearance,
-                    windowSize: "960x720",
+                    windowSize: "1040x740",
                     throughAccountSetup: true
                 )
                 XCTAssertTrue(
