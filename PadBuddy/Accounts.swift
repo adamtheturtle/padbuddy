@@ -239,6 +239,11 @@ extension Account: StorableAccount {
 /// The caches keyed by client identity rather than account id are purged separately by
 /// ``ClientCacheTeardown``, which recovers the removed account's old credentials.
 @MainActor private func tearDownAccountData(_ id: UUID, syncID: String?, isRekey: Bool) {
+    clearAccountCaches(id, isRekey: isRekey)
+    clearAccountPreferencesAndDrafts(id, syncID: syncID)
+}
+
+@MainActor private func clearAccountCaches(_ id: UUID, isRekey: Bool) {
     // ClientCacheTeardown retires reads by their old credential identity. A
     // delayed UUID-wide purge here could cancel replacement-credential reads.
     PadsCacheStore.shared.remove(id, isRekey: isRekey)
@@ -253,6 +258,9 @@ extension Account: StorableAccount {
     SpotlightIndexer.removeAccount(id)
     CacheLoadDiagnostics.clear(account: id)
     AppRouter.forgetPadUpdates(account: id)
+}
+
+@MainActor private func clearAccountPreferencesAndDrafts(_ id: UUID, syncID: String?) {
     ScreenCampaignSelectionStore.removeSelection(for: id)
     FilterSuggestionPreferences.shared.removeDismissals(account: id)
     AccountHealthMonitor.shared.clearUnauthorized(id)
