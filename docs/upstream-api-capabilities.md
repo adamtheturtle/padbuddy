@@ -110,10 +110,10 @@ Update the independent checkboxes in #2887 as each capability arrives; downstrea
 Pad Review requests the owner-only artifact index on demand.
 Private download links remain outside exports and caches.
 The file viewer uses the Base64 file path to request final text when inline text is absent.
-Pending responses allow a manual retry.
+If CoderPad is still preparing the files, the reviewer can retry the request.
 These endpoints do not establish complete question defaults or recorded run output.
 
-Browse Organization offers personal and organization listings, an email lookup and
-administrator feedback. Question Catalogue displays metadata and vocabulary independently
-of regular question browsing. External question submission activates a new environment
-after confirmation. Native creation also discovers languages and templates from the API.
+Browse Organization offers personal and organization listings, an email lookup and administrator feedback.
+Question Catalogue displays metadata and vocabulary independently of regular question browsing.
+External question submission activates a new environment after confirmation.
+Native creation also discovers languages and templates from the API.

@@ -58,8 +58,7 @@ Create focused issues only when a concrete API-backed workflow is confirmed:
 ## Assessment review
 
 Campaign details include insights and a full replacement editor for automation rules.
-The editor reads the existing configuration first, preserves additional rule fields,
-requires confirmation, and reloads after saving.
+The editor reads the existing configuration first, preserves additional rule fields, requires confirmation, and reloads after saving.
 Account settings display the Screen recruiter ID and teams separately from Interview identity.
 Question Playback opens a timeline for each UUID result and supports verbose events.
 Viewing recorded events never executes candidate code.
