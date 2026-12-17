@@ -237,7 +237,8 @@ import XCTest
             for appearance in ["dark", "light"] {
                 let app = launchDemoApp(
                     appearance: appearance,
-                    windowSize: "960x720"
+                    windowSize: "960x720",
+                    throughAccountSetup: true
                 )
                 XCTAssertTrue(
                     row("Pairing: React Performance", in: app)
@@ -297,7 +298,7 @@ import XCTest
             try skipUnlessCapturingScreenshots()
 
             for (appearance, name) in [("dark", "appstore-dark"), ("light", "appstore-light")] {
-                let app = launchDemoApp(appearance: appearance)
+                let app = launchDemoApp(appearance: appearance, throughAccountSetup: true)
 
                 // Pads paint on launch; wait for them, then let the one-shot window resize
                 // (`applicationDidBecomeActive`) settle before capturing.
