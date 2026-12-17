@@ -1,6 +1,596 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ (Project)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (Proyecto)"
+          }
+        }
+      }
+    },
+    "%lld ms" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld milisegundos"
+          }
+        }
+      }
+    },
+    "Add External Question" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir pregunta externa"
+          }
+        }
+      }
+    },
+    "Add Question" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir pregunta"
+          }
+        }
+      }
+    },
+    "Add and Switch Environment" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir y cambiar de entorno"
+          }
+        }
+      }
+    },
+    "All automation rules will be removed." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se eliminarán todas las reglas de automatización."
+          }
+        }
+      }
+    },
+    "Automation" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatización"
+          }
+        }
+      }
+    },
+    "Automation saved." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatización guardada."
+          }
+        }
+      }
+    },
+    "Browse Organization" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explorar organización"
+          }
+        }
+      }
+    },
+    "Campaign Insights" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estadísticas de campaña"
+          }
+        }
+      }
+    },
+    "Create and activate a new environment on %@?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Crear y activar un nuevo entorno en %@?"
+          }
+        }
+      }
+    },
+    "Difficulty %lld" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dificultad %lld"
+          }
+        }
+      }
+    },
+    "Email address" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dirección de correo electrónico"
+          }
+        }
+      }
+    },
+    "Empty file" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivo vacío"
+          }
+        }
+      }
+    },
+    "Enable automation" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activar automatización"
+          }
+        }
+      }
+    },
+    "Evaluator material available" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Material de evaluación disponible"
+          }
+        }
+      }
+    },
+    "Examples" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ejemplos"
+          }
+        }
+      }
+    },
+    "External question ID" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ID de pregunta externa"
+          }
+        }
+      }
+    },
+    "Feedback ratings" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valoraciones"
+          }
+        }
+      }
+    },
+    "Feedback requires an opted-in organization and administrator access." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La organización debe activar los comentarios y debes tener permisos de administración."
+          }
+        }
+      }
+    },
+    "Filter this page" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtrar esta página"
+          }
+        }
+      }
+    },
+    "Find Organization Users" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar usuarios de la organización"
+          }
+        }
+      }
+    },
+    "Include verbose events" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incluir eventos detallados"
+          }
+        }
+      }
+    },
+    "Invitations" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invitaciones"
+          }
+        }
+      }
+    },
+    "Language or template slug" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lenguaje o identificador de plantilla"
+          }
+        }
+      }
+    },
+    "Library" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biblioteca"
+          }
+        }
+      }
+    },
+    "Look Up" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar"
+          }
+        }
+      }
+    },
+    "Next Page" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Página siguiente"
+          }
+        }
+      }
+    },
+    "No artifacts available." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay archivos disponibles."
+          }
+        }
+      }
+    },
+    "No feedback collected." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se han recibido comentarios."
+          }
+        }
+      }
+    },
+    "No matching questions on this page." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay preguntas que coincidan en esta página."
+          }
+        }
+      }
+    },
+    "No matching users." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay usuarios que coincidan."
+          }
+        }
+      }
+    },
+    "No pads." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay pads."
+          }
+        }
+      }
+    },
+    "No playback events available." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay eventos de reproducción disponibles."
+          }
+        }
+      }
+    },
+    "No questions." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay preguntas."
+          }
+        }
+      }
+    },
+    "Pad Feedback" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comentarios sobre los pads"
+          }
+        }
+      }
+    },
+    "Pad Review" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisión del pad"
+          }
+        }
+      }
+    },
+    "Personal" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Individual"
+          }
+        }
+      }
+    },
+    "Playback Events" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eventos de reproducción"
+          }
+        }
+      }
+    },
+    "Preparing artifacts. Check again" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparando archivos. Volver a comprobar"
+          }
+        }
+      }
+    },
+    "Preparing file. Check again" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparando archivo. Volver a comprobar"
+          }
+        }
+      }
+    },
+    "Previous Page" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Página anterior"
+          }
+        }
+      }
+    },
+    "Private Artifacts" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivos privados"
+          }
+        }
+      }
+    },
+    "Project files (JSON array of path and contents)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivos del proyecto (matriz JSON con rutas y contenidos)"
+          }
+        }
+      }
+    },
+    "Project template" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plantilla de proyecto"
+          }
+        }
+      }
+    },
+    "Question Catalogue" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catálogo de preguntas"
+          }
+        }
+      }
+    },
+    "Question Playback" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproducción de la pregunta"
+          }
+        }
+      }
+    },
+    "Remove All Rules" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar todas las reglas"
+          }
+        }
+      }
+    },
+    "Replace All Rules" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reemplazar todas las reglas"
+          }
+        }
+      }
+    },
+    "Replace campaign automation?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Reemplazar la automatización de la campaña?"
+          }
+        }
+      }
+    },
+    "Review and edit all rules (JSON)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisar y editar todas las reglas (JSON)"
+          }
+        }
+      }
+    },
+    "Save Automation" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar automatización"
+          }
+        }
+      }
+    },
+    "Saved. Reloading settings…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardado. Volviendo a cargar la configuración…"
+          }
+        }
+      }
+    },
+    "Scope" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ámbito"
+          }
+        }
+      }
+    },
+    "Scores" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puntuaciones"
+          }
+        }
+      }
+    },
+    "Screen recruiter" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Responsable de selección de Screen"
+          }
+        }
+      }
+    },
+    "Tag" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etiqueta"
+          }
+        }
+      }
+    },
+    "Unavailable" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No disponible"
+          }
+        }
+      }
+    },
+    "View Pad" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver pad"
+          }
+        }
+      }
+    },
     "" : {
       "shouldTranslate" : false
     },
