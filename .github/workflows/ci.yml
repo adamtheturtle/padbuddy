@@ -177,6 +177,10 @@ jobs:
         run: scripts/test-create-package-adoption-issue.sh
 
   build-platforms:
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
     name: Build (${{ matrix.name }})
     if: ${{ !inputs.vision_only }}
     needs: swift-lint
@@ -255,6 +259,7 @@ jobs:
       - name: SwiftLint analyzer rules
         if: matrix.derived-data == 'macos' || matrix.derived-data == 'ios'
         env:
+          GH_TOKEN: ${{ github.token }}
           SWIFTLINT_IMPORT_PLATFORM: ${{ matrix.derived-data }}
           SWIFTLINT_ANALYZER_DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
