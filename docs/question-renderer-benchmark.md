@@ -31,7 +31,8 @@ XCTest also records process CPU and physical memory metrics in the result bundle
 
 Hardware: Mac17,2, arm64. macOS 27.2 (26B123), Xcode 27.1, Debug configuration.
 Dependencies: buddy-kit 0.19.1 and CoderPadKit 0.6.2.
-All four tests passed. The historical results include a favorite update measurement that the current benchmark no longer collects.
+Passed four benchmark tests.
+The historical results include a favorite update measurement that the current benchmark no longer collects.
 The [raw measurements](benchmarks/question-renderers-2026-10-29.json) retain the per-iteration samples and process metrics.
 
 | Surface | Renderer | Construct ms | Scroll/layout p95 ms | Selection ms | Favorite update ms | Live hosting views | Process CPU s |
