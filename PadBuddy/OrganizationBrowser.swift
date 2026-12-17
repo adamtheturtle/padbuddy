@@ -14,53 +14,65 @@ struct OrganizationBrowser: View {
                     Text("Organization").tag(true)
                     Text("Personal").tag(false)
                 }.pickerStyle(.segmented)
-                NavigationLink("Pads") {
-                    ReviewLoad(load: pads) { items in
-                        List(items) { item in
-                            NavigationLink(item.title.isEmpty ? item.id : item.title) {
-                                PadDetailView(client: client, pad: item)
-                            }
-                        }
-                        .overlay {
-                            if items.isEmpty {
-                                Text("No pads.")
-                            }
-                        }
-                    }
-                }
-                NavigationLink("Questions") {
-                    ReviewLoad(load: questions) { items in
-                        List(items) { item in
-                            NavigationLink(item.title) {
-                                QuestionDetailView(client: client, question: item, accountID: accountID)
-                            }
-                        }
-                        .overlay {
-                            if items.isEmpty {
-                                Text("No questions.")
-                            }
-                        }
-                    }
-                }
+                padLink
+                questionLink
             }
             Section("Organization") {
                 NavigationLink("Pad Feedback") { FeedbackBrowser(client: client) }
                 NavigationLink("Question Catalogue") { CatalogueBrowser(client: client) }
             }
-            Section("Find Organization Users") {
-                TextField("Email address", text: $email).onSubmit { search() }
-                Button("Look Up") { search() }
-                ReviewLoad {
-                    try await client.organizationUsers(email: lookup.isEmpty ? nil : lookup)
-                } content: { users in
-                    if users.isEmpty {
-                        Text("No matching users.")
+            userLookup
+        }
+    }
+
+    private var padLink: some View {
+        NavigationLink("Pads") {
+            ReviewLoad(load: pads) { items in
+                List(items) { item in
+                    NavigationLink(item.title.isEmpty ? item.id : item.title) {
+                        PadDetailView(client: client, pad: item)
                     }
-                    ForEach(users, id: \.email) { user in
-                        LabeledContent(user.name ?? user.email, value: user.email)
+                }
+                .overlay {
+                    if items.isEmpty {
+                        Text("No pads.")
                     }
-                }.id(lookup)
+                }
             }
+        }
+    }
+
+    private var questionLink: some View {
+        NavigationLink("Questions") {
+            ReviewLoad(load: questions) { items in
+                List(items) { item in
+                    NavigationLink(item.title) {
+                        QuestionDetailView(client: client, question: item, accountID: accountID)
+                    }
+                }
+                .overlay {
+                    if items.isEmpty {
+                        Text("No questions.")
+                    }
+                }
+            }
+        }
+    }
+
+    private var userLookup: some View {
+        Section("Find Organization Users") {
+            TextField("Email address", text: $email).onSubmit { search() }
+            Button("Look Up") { search() }
+            ReviewLoad {
+                try await client.organizationUsers(email: lookup.isEmpty ? nil : lookup)
+            } content: { users in
+                if users.isEmpty {
+                    Text("No matching users.")
+                }
+                ForEach(users, id: \.email) { user in
+                    LabeledContent(user.name ?? user.email, value: user.email)
+                }
+            }.id(lookup)
         }
     }
 
