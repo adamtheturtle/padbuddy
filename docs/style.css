@@ -400,7 +400,9 @@ h2 { font-size: 1.4rem; margin: 0 0 .6em; }
 
 .feature-shot-dialog {
   position: fixed;
-  width: min(920px, calc(100vw - 32px));
+
+  /* Keep the 1228px menu capture at 2x with 12px padding and a 1px border per side. */
+  width: min(640px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   padding: 12px;
   overflow: auto;
