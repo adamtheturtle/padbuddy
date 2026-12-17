@@ -60,7 +60,7 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/CoderPadMCP.git",
       "version": {
-        "version": "0.5.0",
+        "revision": "9c7be06082ad1d1feb4d748f8e5ea00d752db6b3",
       },
     }, {
       "kind": "remote",
@@ -78,7 +78,7 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/CoderPadKit.git",
       "version": {
-        "version": "0.7.3",
+        "revision": "b53e009249f5a1dfadf269795da7a143c554e63c",
       },
     }, {
       "kind": "remote",

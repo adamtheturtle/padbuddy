@@ -79,6 +79,7 @@ struct ScreenTestDetailView: View {
                 header
                 detailsSection
                 ScreenQuestionResultsView(session: session)
+                AssessmentPlayback(client: client, session: session).id(fetchIdentity)
                 ScreenAIConversationsSection(client: client, session: session)
                 ScreenProjectArchivesSection(client: client, session: session)
                 if let report = session.report {

@@ -181,6 +181,11 @@ extension QuestionsView {
             // (trailing window toolbar, Finder-style); this column only owns the section
             // actions below.
             .toolbar(id: "questions") {
+                ToolbarItem(id: "catalogue", placement: .automatic) {
+                    ReviewSheet(title: "Question Catalogue", icon: "books.vertical") {
+                        CatalogueBrowser(client: client)
+                    }.id(client.taskIdentity)
+                }
                 #if os(iOS)
                     ToolbarItem(id: "questions-actions", placement: .topBarTrailing) {
                         HStack(spacing: 8) {

@@ -104,6 +104,9 @@ struct ScreenCampaignDefinitionContent: View {
 
     var body: some View {
         Form {
+            AssessmentReview(client: client, campaignID: details.id)
+                .id(ScreenCampaignDefinitionIdentity(accountID: accountID, clientIdentity: client.taskIdentity,
+                                                     campaignID: details.id))
             Section {
                 Text(verbatim: details.name).font(.headline).textSelection(.enabled)
                 LabeledContent("Campaign ID", value: String(details.id))

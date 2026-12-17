@@ -159,6 +159,12 @@ struct PadDetailView: View { // swiftlint:disable:this type_body_length
             ToolbarSpacer(.fixed)
         #endif
         detailReloadToolbarItem
+        ToolbarItem(id: "review-files", placement: detailToolbarLeadingPlacement) {
+            ReviewSheet(title: "Pad Review", icon: "doc.text.magnifyingglass") {
+                PadReview(client: client, pad: pad, environments: environments) { await load() }
+                    .id(pad.id)
+            }.id(client.taskIdentity)
+        }
         ToolbarItem(id: "favorite", placement: detailToolbarLeadingPlacement) {
             Button { toggleFavorite() } label: {
                 Label(isFavorite ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites"),
@@ -363,7 +369,6 @@ struct PadDetailView: View { // swiftlint:disable:this type_body_length
         #endif
     }
 
-    @ViewBuilder
     private func exportDialog(_ content: some View) -> some View {
         #if !os(macOS)
             content.fileExporter(
