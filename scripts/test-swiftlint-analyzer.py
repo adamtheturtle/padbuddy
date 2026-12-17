@@ -100,6 +100,7 @@ class AnalyzerTests(unittest.TestCase):
         gh.write_text("""#!/bin/sh
 case "$2" in
     */pulls) printf '%s\\t%s\\t%s\\n' "$GITHUB_SHA" "$TEST_HEAD" "$TEST_BASE" ;;
+    */runs*status=*) exit 1 ;;
     */runs\\?*) echo 17 ;;
     */jobs\\?*) echo "$TEST_STATUS" ;;
     *) exit 1 ;;
