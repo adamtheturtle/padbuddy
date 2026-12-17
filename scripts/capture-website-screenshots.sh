@@ -61,8 +61,8 @@ declare -a SHOTS=(
 )
 # The hero is shipped at two widths (see the srcset in docs/index.html).
 declare -a HERO_BASENAMES=("screenshot-pads" "screenshot-pads-light")
-HERO_2X_WIDTH=2144
-HERO_1X_WIDTH=1100
+HERO_1X_WIDTH=1040
+HERO_2X_WIDTH=$((2 * HERO_1X_WIDTH))
 
 # --- Args -------------------------------------------------------------------
 
@@ -218,8 +218,13 @@ for index in "${!SHOTS[@]}"; do
 
   if [ "${INSTALL}" -eq 1 ]; then
     if [[ " ${HERO_BASENAMES[*]} " == *" ${dest_base} "* ]]; then
-      # The hero ships at two widths for its srcset.
-      sips --resampleWidth "${HERO_2X_WIDTH}" "${src}" --out "${INSTALL_DIR}/${dest_base}@2x.png" >/dev/null
+      # Preserve native Retina pixels. Enlarging a 1x capture blurs the text.
+      width="$(sips -g pixelWidth "${src}" | awk '/pixelWidth:/ {print $2}')"
+      if [ "${width}" != "${HERO_2X_WIDTH}" ]; then
+        echo "Expected a ${HERO_2X_WIDTH}px-wide Retina capture for ${name}, got ${width}px. Recapture on a 2x display." >&2
+        exit 1
+      fi
+      cp "${src}" "${INSTALL_DIR}/${dest_base}@2x.png"
       sips --resampleWidth "${HERO_1X_WIDTH}" "${src}" --out "${INSTALL_DIR}/${dest_base}.png" >/dev/null
     else
       cp "${src}" "${INSTALL_DIR}/${dest_base}.png"
