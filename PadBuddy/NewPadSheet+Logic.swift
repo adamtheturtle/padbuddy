@@ -326,7 +326,7 @@ extension NewPadSheet {
         isSubmitting = true
         error = nil
         defer { isSubmitting = false }
-        let body = Self.normalizedCreateBody(Self.CreateDraft(
+        var body = Self.normalizedCreateBody(Self.CreateDraft(
             title: title,
             language: language,
             ownerEmail: ownerEmail,
@@ -338,6 +338,10 @@ extension NewPadSheet {
             teamID: selectedTeamID,
             access: accessDraft
         ))
+        if selectedQuestionID == nil, body.language == nil, liveLanguages.contains(where: { $0.slug == language }) {
+            body.language = language
+            body.allowUnknownLanguage = true
+        }
         do {
             let context = AccountClientContext(client: client, targetAccountID: targetAccountID)
             guard let account = context.resolve(in: AccountsStore.shared.accounts) else {

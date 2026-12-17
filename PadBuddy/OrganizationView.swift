@@ -162,6 +162,9 @@ struct OrganizationView: View {
                         StaleRefreshBanner(message: quotaError) { Task { await reloadQuota() } }
                     }
                     statTiles
+                    ReviewSheet(title: "Browse Organization", icon: "building.2") {
+                        OrganizationBrowser(client: client, accountID: accountID)
+                    }.id(client.taskIdentity)
                     if let supported = organization?.singleSignOnSupported {
                         singleSignOnSection(supported)
                     }
@@ -195,7 +198,6 @@ struct OrganizationView: View {
     /// with a calendar glyph so users don't have to open the generic overflow
     /// with a calendar glyph so users do not have to open the generic overflow
     /// before choosing a date window.
-    @ViewBuilder
     private var periodPicker: some View {
         #if os(macOS)
             Picker("Period", selection: $period) {
@@ -313,7 +315,6 @@ struct OrganizationView: View {
     }
 }
 
-@ViewBuilder
 private func organizationUsersGrid(_ users: [OrganizationUser]) -> some View {
     #if os(macOS)
         VStack(spacing: 0) {

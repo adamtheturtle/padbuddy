@@ -3,6 +3,14 @@
 All notable changes to the CoderPad macOS app are recorded here.
 Versions follow the `v<MARKETING_VERSION>` tags that drive the release pipeline; the build number rises monotonically with every release.
 
+## v0.4.0
+
+- Review private pad artifacts and load final file contents on demand.
+- Add external questions to active pads and choose from live language and project options.
+- Browse organization pads, questions, feedback and the question catalogue.
+- Look up interviewers by email and check the account behind a Screen token.
+- Review campaign insights, edit automation rules and inspect question playback events.
+
 ## v0.3.2
 
 - Fix an accessibility inspection crash in selectable code previews.

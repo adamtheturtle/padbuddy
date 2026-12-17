@@ -122,12 +122,36 @@ import XCTest
                 "Other seeded demo pads should be listed too"
             )
 
+            // Querying selectable code through accessibility used to recurse in
+            // SwiftUI's label resolution and crash the app. Rendering alone does
+            // not exercise this path, so keep it in the existing launch smoke flow.
+            clickRow("Onsite: Senior Backend Engineer", in: app)
+            let codeTab = app.buttons["Code"].firstMatch
+            XCTAssertTrue(codeTab.waitForExistence(timeout: Self.listLoadTimeout))
+            let review = app.buttons["Pad Review"].firstMatch
+            XCTAssertTrue(review.waitForExistence(timeout: 5))
+            review.click()
+            let done = app.buttons["Done"].firstMatch
+            XCTAssertTrue(done.waitForExistence(timeout: 5))
+            done.click()
+            codeTab.click()
+            XCTAssertTrue(codeTab.isSelected)
+            let source = app.descendants(matching: .any)
+                .matching(identifier: "source-code").firstMatch
+            XCTAssertTrue(source.waitForExistence(timeout: Self.listLoadTimeout))
+            let spokenSource = source.label + (source.value as? String ?? "")
+            XCTAssertTrue(spokenSource.contains("Line 1, def two_sum"))
+            XCTAssertTrue(spokenSource.contains("Line 2,"))
+
             // ⌘2 → Questions, and the seeded questions load there.
             app.typeKey("2", modifierFlags: .command) // View ▸ Questions
             XCTAssertTrue(row("Two Sum", in: app).waitForExistence(timeout: Self.listLoadTimeout),
                           "A seeded demo question should appear after switching to Questions")
 
-            // Exercise the toolbar replacement when entering Screen as well.
+            // With a question selected, switching to Screen replaces both toolbars.
+            // AppKit previously crashed during layout in this transition.
+            XCTAssertTrue(app.buttons["Question Catalogue"].firstMatch.waitForExistence(timeout: 5))
+            clickRow("Two Sum", in: app)
             let screen = app.windows["main"].buttons["Screen"].firstMatch
             XCTAssertTrue(screen.waitForExistence(timeout: 5))
             screen.click()
@@ -139,21 +163,6 @@ import XCTest
                 row("Onsite: Senior Backend Engineer", in: app).waitForExistence(timeout: Self.listLoadTimeout),
                 "Returning to Pads should show the pad list again"
             )
-
-            // Querying selectable code through accessibility used to recurse in
-            // SwiftUI's label resolution and crash the app. Rendering alone does
-            // not exercise this path, so keep it in the existing launch smoke flow.
-            clickRow("Onsite: Senior Backend Engineer", in: app)
-            let codeTab = app.buttons["Code"].firstMatch
-            XCTAssertTrue(codeTab.waitForExistence(timeout: Self.listLoadTimeout))
-            codeTab.click()
-            XCTAssertTrue(codeTab.isSelected)
-            let source = app.descendants(matching: .any)
-                .matching(identifier: "source-code").firstMatch
-            XCTAssertTrue(source.waitForExistence(timeout: Self.listLoadTimeout))
-            let spokenSource = source.label + (source.value as? String ?? "")
-            XCTAssertTrue(spokenSource.contains("Line 1, def two_sum"))
-            XCTAssertTrue(spokenSource.contains("Line 2,"))
         }
 
         /// Captures real, PII-free screenshots of the seeded demo account for the

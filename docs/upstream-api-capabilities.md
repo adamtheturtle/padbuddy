@@ -104,3 +104,15 @@ Use documented API-key endpoints and a known, consented fixture account.
 Record sanitized field presence and behavior rather than API keys, participant details, or private project contents.
 A capability is complete when its live contract, SDK support, app behavior, and regression coverage are present.
 Update the independent checkboxes in #2887 as each capability arrives; downstream work can merge while the umbrella remains open.
+
+## Native review and organization browsing
+
+Pad Review requests the owner-only artifact index on demand.
+Private download links remain outside exports and caches.
+The file viewer uses the Base64 file path to request final text when inline text is absent.
+If CoderPad is still preparing the files, the reviewer can retry the request.
+
+Browse Organization offers personal and organization listings, an email lookup and administrator feedback.
+Question Catalogue displays metadata and vocabulary independently of regular question browsing.
+External question submission activates a new environment after confirmation.
+Native creation also discovers languages and templates from the API.

@@ -9,7 +9,33 @@ Tracking issues:
 This checklist is scoped to the parts of the app identified in the platform parity audit.
 It gives each broad issue a concrete definition of done and separates source inspection from device verification.
 
-## Accessibility — completed 2026-11-12
+## Accessibility — completed 2026-12-17
+
+Xcode 27 ran all six macOS accessibility checks through `XCUIApplication.performAccessibilityAudit` on the isolated 0.4.0 demo build.
+Xcode flagged 293 warnings across eight screens, including repeat findings.
+The contrast column includes 49 failures and 51 near passes across all screens.
+Hit Region and Element Detection each returned zero warnings.
+
+| Surface | Action | Contrast | Element Description | Parent/Child |
+|---|---:|---:|---:|---:|
+| Pad list | 1 | 5 | 28 | 1 |
+| Pad detail | 2 | 12 | 31 | 3 |
+| Pad Review | 2 | 14 | 40 | 0 |
+| Pad Code | 1 | 4 | 34 | 5 |
+| Question list | 1 | 12 | 6 | 1 |
+| Question detail | 3 | 22 | 8 | 6 |
+| Screen campaign list | 0 | 9 | 6 | 0 |
+| Settings | 0 | 22 | 14 | 0 |
+
+Switching from a selected question to Screen crashed during AppKit toolbar layout in the first run.
+After moving the catalogue button below the list, the same interaction completed and the campaign search field appeared.
+The audit also opened and dismissed Pad Review and navigated to Code.
+No further blocking issues were observed in that run.
+The warnings include repeated descriptions, unknown roles and parent relationships across screens.
+See [#5619](https://github.com/adamtheturtle/padbuddy/issues/5619) for the ongoing accessibility investigation.
+VoiceOver and physical device checks remain outstanding.
+
+### Previous macOS audit — 2026-11-12
 
 Xcode 27 Accessibility Inspector ran against the isolated macOS 0.3.2 release candidate, including the SDK 0.7.2 starter-file changes.
 Element Description, Hit Region, Contrast, Element Detection, Parent/Child, and Action checks were enabled. Inspector reported 298 warnings and 96 duplicates, across ten completed runs; [#5619](https://github.com/adamtheturtle/padbuddy/issues/5619) records their counts and remaining investigation.
