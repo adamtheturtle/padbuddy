@@ -21,6 +21,19 @@ struct SectionContent: View {
     @Binding var screenSearch: String
 
     var body: some View {
+        #if os(macOS)
+            if section == .screen {
+                ScreenColumn { column }
+            } else {
+                column
+            }
+        #else
+            column
+        #endif
+    }
+
+    @ViewBuilder
+    private var column: some View {
         if store.isMergedView {
             mergedContent
         } else if let account = store.currentAccount {
@@ -125,6 +138,25 @@ struct SectionContent: View {
         AnyView(MergedScreenView(search: $screenSearch))
     }
 }
+
+#if os(macOS)
+    /// Let AppKit finish removing the outgoing list and detail toolbar items
+    /// before the campaign list installs its own items in the window toolbar.
+    private struct ScreenColumn<Content: View>: View {
+        @ViewBuilder var content: () -> Content
+        @State private var ready = false
+
+        var body: some View {
+            if ready {
+                content()
+            } else {
+                Color.clear.onAppear {
+                    DispatchQueue.main.async { ready = true }
+                }
+            }
+        }
+    }
+#endif
 
 struct SectionDetail: View {
     @State private var store = AccountsStore.shared

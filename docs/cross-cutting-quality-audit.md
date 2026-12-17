@@ -41,6 +41,9 @@ The release compiler stopped before publishing 0.4.0.
 For 0.4.1, the organization browser extracts the pad link, question link and user lookup into computed views.
 Inlining those views and ignoring whitespace reproduced the original source, including control order, labels and actions.
 The MCP version points to the same commit as the 0.4.0 release project.
+The hosted navigation test under Thread Sanitizer later reproduced the toolbar crash when switching from a selected question to Screen.
+AppKit reported an invalid toolbar item size during layout.
+The macOS campaign list now waits a main queue turn before it installs the incoming toolbar.
 The measurements above come from the 0.4.0 demo session.
 The organization browser was outside that session's eight screens.
 
