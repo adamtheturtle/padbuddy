@@ -12,9 +12,9 @@ It gives each broad issue a concrete definition of done and separates source ins
 ## Accessibility — completed 2026-12-17
 
 Xcode 27 ran all six macOS accessibility checks through `XCUIApplication.performAccessibilityAudit` on the isolated 0.4.0 demo build.
-The eight completed audits reported 293 warnings before deduplication.
+Xcode flagged 293 warnings across eight screens, including repeat findings.
 The contrast column includes 49 failures and 51 near passes across all screens.
-Hit Region and Element Detection reported no warnings.
+Hit Region and Element Detection each returned zero warnings.
 
 | Surface | Action | Contrast | Element Description | Parent/Child |
 |---|---:|---:|---:|---:|
