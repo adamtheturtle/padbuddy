@@ -7,7 +7,7 @@
 //  file-length lint, mirroring the merged list's +Logic split.
 //
 
-import SwiftUI
+import Foundation
 
 extension QuestionsView {
     /// Filtered questions arranged by the active sort, memoized once per render by
@@ -24,13 +24,6 @@ extension QuestionsView {
         return listCache.sorted.filter { !doomed.contains($0.id) }
     }
 
-    /// The current account's favorite question ids, memoized once per render so a
-    /// membership test (filtering, sorting, every row's star) is O(1) and doesn't
-    /// rebuild the Set per row.
-    var favoriteIDSet: Set<Int> {
-        listCache.favoriteIDSet
-    }
-
     var availableLanguages: [String] {
         listCache.languages
     }
@@ -42,26 +35,15 @@ extension QuestionsView {
     /// Rebuild the per-render memo. A reference-type cache, so `body` can refresh it
     /// without mutating SwiftUI state mid-evaluation. Called once at the top of `body`.
     func refreshSorted() {
-        // Skip the filter+sort on selection-only body passes (mirrors #395). A click
-        // re-runs body several times and only the selection differs; the favorites
-        // revision is in the key so toggling a favorite still re-runs.
         let key = QuestionsListCache.Key(
             account: owningAccountID,
             questionsRevision: questionsRevision,
             filterSignature: filterSignature,
-            favoritesOnly: favoritesOnly,
-            sortRawValue: sort.rawValue,
-            favoritesRevision: favorites.revision
+            sortRawValue: sort.rawValue
         )
         guard listCache.key != key else { return }
 
         listCache.key = key
-        // Materialized only past the guard: building the Set to compare in the key
-        // allocated an array and a Set on every render, including the cached
-        // selection-cascade passes this memo exists to skip (#2085).
-        let favoriteIDs = Set(favorites.favorites(account: accounts.currentAccountID))
-        listCache.favoriteIDSet = favoriteIDs
-        let favoriteFilter = favoritesOnly ? favoriteIDs : nil
         let searchQuery = search.trimmingCharacters(in: .whitespacesAndNewlines)
         // Both sides lowercased/case-insensitive: a saved or deep-linked filter
         // may carry "Swift" or a mixed-case email while the API values differ
@@ -73,8 +55,7 @@ extension QuestionsView {
         let draftQuery = FilterValueValidation.draftState(draftFilter)
         let now = Date()
         let filtered = questions.filter { question in
-            (favoriteFilter?.contains(question.id) ?? true) &&
-                FilterOptionValues.language(question.language, matches: languageQuery) &&
+            FilterOptionValues.language(question.language, matches: languageQuery) &&
                 FilterOptionValues.owner(question.ownerEmail, matches: ownerFilter) &&
                 (typeFilter == nil || question.interviewType.rawValue == typeFilter) &&
                 (draftQuery == nil
@@ -121,8 +102,6 @@ extension QuestionsView {
         return matchesUpdated && matchesCreated
     }
 
-    /// Arrange `items` by the active sort. Favorites keep their natural position;
-    /// the Favorites chip filters the list down to them when needed.
     private func applySort(_ items: [Question]) -> [Question] {
         sort.sorted(items)
     }
@@ -134,7 +113,7 @@ extension QuestionsView {
 final class QuestionsListCache {
     var sorted: [Question] = []
     var rowPresentations: [Int: QuestionRowPresentation] = [:]
-    var favoriteIDSet: Set<Int> = []
+
     var languages: [String] = []
     var owners: [String] = []
     /// The inputs the cached rows were filtered+sorted for. A row click re-runs `body`
@@ -145,17 +124,9 @@ final class QuestionsListCache {
     var key: Key?
 
     struct Key: Equatable {
-        /// The owning account: two orgs can coincidentally share a revision,
-        /// filter signature, and favorite ids across an account swap, and the
-        /// previous org's cached rows must not be reused then (#1206).
         let account: UUID?
         let questionsRevision: Int
         let filterSignature: FilterSignature
-        let favoritesOnly: Bool
         let sortRawValue: String
-        /// Favorites drive both the favorites filter and each row's star, so a toggle
-        /// must re-run. `FavoriteQuestionsStore.revision` moves on every change, so
-        /// comparing it is an Int compare rather than a per-render Set build (#2085).
-        let favoritesRevision: Int
     }
 }

@@ -5,7 +5,7 @@
 //  Central cleanup for pad/question deletion broadcasts. List views used to own
 //  the persistent cleanup in their notification listeners, so deleting from a
 //  standalone detail window while no list was mounted left disk caches, Spotlight,
-//  favorites, and open-history stale (#721). This process-lifetime listener runs
+//  and open-history stale (#721). This process-lifetime listener runs
 //  regardless of view lifecycle; views still react to the same events, but only
 //  for their own visual state. Every operation here is idempotent, so a list
 //  view's own cache cleanup running alongside is harmless.
@@ -32,17 +32,6 @@ enum DeletionCleanup {
         !cacheReadiness.allSatisfy(\.self)
     }
 
-    /// Everything persisted or indexed under a deleted pad's id: the disk/memory
-    /// list cache (which also updates Spotlight, the widget snapshot, and the Dock
-    /// badge), the favorites entry (#722), the open-history timestamp (#723), and
-    /// the in-memory detail cache holding its event log and code (#719).
-    ///
-    /// With a known owning account (slugs can collide across custom servers, #761)
-    /// only that account's state is cleared. An account-less broadcast resolves
-    /// against the cached lists and applies only when exactly one account holds
-    /// the slug: sweeping every account removed account B's pins and activity
-    /// state for account A's same-slug delete (#1154). Ambiguous or unresolvable
-    /// legacy events are dropped.
     static func cleanUpDeletedPad(_ deletion: PadDeletion) {
         // A resident holder is not authoritative until every configured account's
         // disk snapshot has been consulted: an unconsulted account may contain the
@@ -78,10 +67,6 @@ enum DeletionCleanup {
 
     private static func cleanUpAuthoritativePad(_ deletion: PadDeletion) {
         guard let owner = deletion.account ?? soleCachedHolder(ofPad: deletion.id) else {
-            // At cold launch the list caches are still being read from disk, so an early
-            // account-less broadcast found no holder and was dropped for good — leaving
-            // that pad's cache, favourites, Spotlight entry, and history behind (#4609).
-            // Retrying while the caches fill costs nothing: every step below is idempotent.
             guard shouldRetryUnresolvedDeletion(cacheWarmInFlight:
                 AccountsStore.shared.accounts.map { PadsCacheStore.shared.isPrewarming($0.id) })
             else {
@@ -110,7 +95,6 @@ enum DeletionCleanup {
         // still configured. They used to sit behind the account lookup below, and an
         // account removed before its deletion broadcast arrived kept its pinned and
         // recently-opened entries for a pad that no longer exists (#2349).
-        FavoritePadsStore.shared.remove(deletion.id, account: owner)
         PadOpenedStore.shared.removePad(deletion.id, account: owner)
         if let account = AccountsStore.shared.accounts.first(where: { $0.id == owner }) {
             // The detail cache is keyed by pad + client credentials, so the owning
@@ -125,10 +109,6 @@ enum DeletionCleanup {
         }
     }
 
-    /// The question counterpart: the list cache (which also updates Spotlight) and
-    /// the starred-question entry (#722). Question deletions carry their owning
-    /// account because per-org ids collide; a bare id applies only when exactly
-    /// one account's cache holds it, mirroring the pad path (#1154).
     static func cleanUpDeletedQuestion(_ deletion: QuestionDeletion) {
         if deletion.account == nil {
             let accounts = AccountsStore.shared.accounts
@@ -186,8 +166,6 @@ enum DeletionCleanup {
             logger.info("Dropped a question deletion from stale account credentials")
             return
         }
-
-        FavoriteQuestionsStore.shared.remove(deletion.id, account: owner)
     }
 
     /// The one account whose cached pads contain `id`, or nil when none or

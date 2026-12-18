@@ -40,7 +40,7 @@ FEATURES
 • Browse pads — Find pads with search and filters for state, language, owner, team, type, and date.
 • Pad details — Review code, session events, participants, and interview metadata.
 • Create pads — Start a pad and seed it from a saved question.
-• Questions — Browse and search your question bank and mark favorites for quick access.
+• Questions — Browse and search your question bank.
 • Multiple accounts — Switch between CoderPad accounts, including self-hosted or regional deployments.
 • Made for mobile — An adaptive interface for iPhone and iPad that supports light and dark appearance.
 

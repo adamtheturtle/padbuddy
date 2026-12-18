@@ -33,15 +33,6 @@ struct CoderPadShortcuts: AppShortcutsProvider {
             systemImageName: "bolt.fill"
         )
         AppShortcut(
-            intent: NewPadFromFavoriteQuestionIntent(),
-            phrases: [
-                "New pad from favorite question in \(.applicationName)",
-                "Create pad from favorite question in \(.applicationName)"
-            ],
-            shortTitle: "Favorite Question Pad",
-            systemImageName: "star.square.on.square"
-        )
-        AppShortcut(
             intent: SearchPadsIntent(),
             phrases: ["Search \(.applicationName)", "Find pads in \(.applicationName)"],
             shortTitle: "Search Pads",
@@ -209,42 +200,6 @@ enum IntentAccountError: LocalizedError {
         case .offline:
             String(localized: "PadBuddy is offline, so it cannot create a pad. Try again once you're connected.")
         }
-    }
-}
-
-struct NewPadFromFavoriteQuestionIntent: AppIntent {
-    static let title: LocalizedStringResource = "New Pad from Favorite Question"
-    // Read by the AppIntents framework (Shortcuts metadata), not Swift.
-    // periphery:ignore
-    static let description = IntentDescription("Open PadBuddy and create a new pad from a favorite question.")
-    static let openAppWhenRun: Bool = true
-
-    @Parameter(title: "Question")
-    var question: FavoriteQuestionEntity
-
-    func perform() async throws -> some IntentResult {
-        // Cancellation during the wait throws and exits before routing (#844).
-        try await AppReadiness.waitUntilReady()
-        // Resolve persisted entity identity and publish the route in one main-actor
-        // transaction so account removal or re-key cannot intervene.
-        let identifier = question.id
-        try await MainActor.run {
-            guard let resolved = FavoriteQuestionQuery().resolvedEntities(for: [identifier]).first else {
-                throw IntentFavoriteQuestionError.noLongerAvailable
-            }
-            guard !NetworkMonitor.shared.isOffline else { throw IntentAccountError.offline }
-
-            AppNavigation.shared.routeNewPad(account: resolved.accountID, seedQuestionID: resolved.questionID)
-        }
-        return .result()
-    }
-}
-
-enum IntentFavoriteQuestionError: LocalizedError {
-    case noLongerAvailable
-
-    var errorDescription: String? {
-        String(localized: "That favorite question is no longer available. Choose another one in Shortcuts.")
     }
 }
 

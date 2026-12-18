@@ -50,16 +50,6 @@ extension Sidebar {
 
     // MARK: Selection
 
-    //
-    // The sidebar keeps a single selection on the active top-level row, the way Mail
-    // and Reminders do. The "Pads"/"Questions" row stays highlighted for as long as
-    // its list is the active section. Suggested searches are momentary actions rather
-    // than a selection: tapping one applies its filter but never highlights the row,
-    // and the parent row keeps the highlight so the selection never vanishes. Favorites
-    // stay plain jump-actions too: selecting one changes the detail, not the list's
-    // filter, so the "Questions" row stays current. Selection is *derived* from the
-    // active section (published into `AppNavigation`) rather than stored.
-
     /// In the combined view the per-account Suggested searches don't apply; the
     /// sidebar instead surfaces each merged list's "Mine" preset, which it toggles
     /// and reflects through `AppNavigation`.

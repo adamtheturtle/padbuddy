@@ -41,10 +41,10 @@ FUNCIONES
 La caché permite que la app se abra al instante.
 • Detalles del pad: lee el código con resaltado de sintaxis, recorre la cronología de la sesión y consulta participantes y datos de la entrevista.
 • Creación y gestión: crea un pad, usa una pregunta como punto de partida, edita sus datos o gestiona preguntas desde la app.
-• Preguntas: consulta y busca en tu banco de preguntas, marca favoritas para crear pads con un clic y crea o edita preguntas.
+• Preguntas: consulta y busca en tu banco de preguntas y crea o edita preguntas.
 • Organización y cuota: consulta los miembros de tu organización, las estadísticas de uso y la cuota de pads de tu plan.
 • Navegador integrado: abre un pad en una ventana de la app sin salir de ella.
-• Acceso rápido desde la barra de menús: crea un pad, abre pads recientes o inicia uno desde una pregunta favorita.
+• Acceso rápido desde la barra de menús: crea un pad, abre pads recientes o inicia uno desde una pregunta.
 • Varias cuentas: cambia entre cuentas de CoderPad, incluidas instalaciones propias y regiones distintas.
 • Modo claro y oscuro: una interfaz nativa para Mac que respeta tu apariencia elegida.
 

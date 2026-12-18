@@ -67,17 +67,6 @@ extension PadDetailView {
         saveCodeLocally()
     }
 
-    /// Honors a "Favorite" request from the Pad menu by toggling the same
-    /// per-account favorite state as the in-pane toolbar star.
-    func consumePendingFavoriteToggle() {
-        guard let request = nav.toggleFavoritePadID, request.id == pad.id,
-              request.account == nil || request.account == owningAccountID,
-              commandTargetIsCurrent(account: request.account, clientIdentity: request.clientIdentity) else { return }
-
-        nav.toggleFavoritePadID = nil
-        toggleFavorite()
-    }
-
     /// Consumes an "Edit Pad" request routed via `AppNavigation` from the Pad menu,
     /// opening the title editor.
     func consumePendingEdit() {

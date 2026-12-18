@@ -97,7 +97,7 @@ struct SelectionRestoreTests {
         #expect(target == nil)
     }
 
-    @Test func `does not restore a merged row while a favorite navigation is pending`() {
+    @Test func `does not restore a merged row while a navigation is pending`() {
         let target = MergedQuestionsView.rowToRestore(
             savedRowID: "acct-b:42", hasSelection: false, hasPendingNavigation: true,
             availableRowIDs: ["acct-b:42"]
@@ -242,24 +242,6 @@ struct FocusAccountEntityResolutionTests {
         let duplicate = Account(name: "Duplicate", apiKey: "key", id: id, userEmail: "same@example.com")
 
         #expect(AccountFocusIdentity.unique([first, duplicate]).map(\.name) == ["First"])
-    }
-}
-
-struct FocusedFavoriteStateTests {
-    private let accountID = UUID()
-
-    @Test func `pad favorite resolves only for the published pad and account`() {
-        let state = FocusedPadFavoriteState(padID: "pad-1", accountID: accountID, isFavorite: true)
-        #expect(state.value(for: "pad-1", accountID: accountID) == true)
-        #expect(state.value(for: "pad-2", accountID: accountID) == nil)
-        #expect(state.value(for: "pad-1", accountID: UUID()) == nil)
-    }
-
-    @Test func `question favorite resolves only for the published question and account`() {
-        let state = FocusedQuestionFavoriteState(questionID: 1, accountID: accountID, isFavorite: false)
-        #expect(state.value(for: 1, accountID: accountID) == false)
-        #expect(state.value(for: 2, accountID: accountID) == nil)
-        #expect(state.value(for: 1, accountID: UUID()) == nil)
     }
 }
 

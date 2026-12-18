@@ -6,8 +6,6 @@
 //  pads list. Kept out of the primary struct so its body-length stays small.
 //
 
-// swiftlint:disable file_length
-
 #if os(macOS)
     import AppKit
 #endif
@@ -40,8 +38,6 @@ extension MergedPadsView {
                 // Reopen the pad selected last session, once the seeded cache (or the
                 // reload below) provides a list to resolve it against.
                 restoreSelectedPadIfNeeded()
-                // A favourite tapped before the list loaded parked its bare slug;
-                // resolve it to a namespaced row id now that rows may exist (#758).
                 resolvePendingSlugSelection()
                 // Initial load, then refresh on the fixed app cadence.
                 await reload()
@@ -112,7 +108,6 @@ extension MergedPadsView {
             }
     }
 
-    /// The "Mine" preset / favourite / settle-on-selection observers.
     private var decoratedSync: some View {
         decoratedLifecycle
             // Keep the sidebar's "My Pads" row in sync with this list's "Mine"
@@ -131,16 +126,10 @@ extension MergedPadsView {
             .consumesWindowRequest(nav.mergedPadsActiveRequest) {
                 consumeMergedPadsActiveRequest(nav.mergedPadsActiveRequest)
             }
-            // A favourite pad tapped in the merged sidebar arrives here with its
-            // account: pad slugs are only unique per server, so the slug alone could
-            // select a different account's same-slug row (#758). Cleared once
-            // Focus-gated and attempted on appear: the tap can also switch the
-            // section, so the pending favourite is set before this list mounts and
-            // a change-only observer would drop it (#1016). Scroll the row into
-            .consumesWindowRequest(nav.pendingMergedFavoritePad) {
-                guard let request = nav.pendingMergedFavoritePad else { return }
+            .consumesWindowRequest(nav.pendingMergedPad) {
+                guard let request = nav.pendingMergedPad else { return }
 
-                nav.pendingMergedFavoritePad = nil
+                nav.pendingMergedPad = nil
                 if let requestedIdentity = request.clientIdentity {
                     let currentIdentity = accounts.mergeableAccounts
                         .first(where: { $0.id == request.account })?.makeClient().taskIdentity
@@ -347,23 +336,17 @@ extension MergedPadsView {
             PadRowHostableContent(
                 pad: row.item,
                 rowAccount: RowAccount(row.account),
-                ownerDisplay: directory.display(row.item.ownerEmail),
-                isFavorite: favoritePads.isFavorite(row.item.id, account: row.account.id),
-                onToggleFavorite: {
-                    favoritePads.toggle(row.item.id, title: row.item.title, account: row.account.id,
-                                        undoManager: undoManager)
-                }
+                ownerDisplay: directory.display(row.item.ownerEmail)
             )
             .accessibilityIdentifier("pad-row-\(row.account.id.uuidString)-\(row.item.id)")
             .fastListRowManualSelection(id: row.id, selection: $selectedIDs)
-            // iPad: drag onto the sidebar Favorites to pin, or out to Safari/Notes/Split View.
-            .favoriteDraggable(padFavoritePayload(row), title: row.item.title.isEmpty ? row.item.id : row.item.title)
+            .rowDraggable(row.item.webURL(fallbackBase: row.account.resolvedBaseURL),
+                          title: row.item.title.isEmpty ? row.item.id : row.item.title)
             // iPad: the row's context menu with a compact preview (macOS uses the FastList
             // `NSMenu` path below instead).
-            .favoriteRowContextMenu(padTableMenuItems(row),
-                                    title: row.item.title.isEmpty ? row.item.id : row.item.title)
+            .rowContextMenuPreview(padTableMenuItems(row),
+                                   title: row.item.title.isEmpty ? row.item.id : row.item.title)
         }
-        .rowContentID(mergedPadListReloadID)
         // Double-click opens the pad's native detail in its own window with the
         // originating account (#354); Return opens its live URL in the browser.
         .onDoubleClick { row in
@@ -371,17 +354,6 @@ extension MergedPadsView {
             openWindow(id: "pad", value: PadWindowID(account: row.account.id, id: row.item.id))
         }
         .onReturnKey { openPad($0) }
-        .swipeActions(edge: .leading) { row in
-            let starred = favoritePads.isFavorite(row.item.id, account: row.account.id)
-            return [SwipeAction(
-                title: starred ? String(localized: "Unfavorite") : String(localized: "Favorite"),
-                tint: Color(platformColor: .systemYellow),
-                systemImage: starred ? "star.slash" : "star.fill"
-            ) {
-                favoritePads.toggle(row.item.id, title: row.item.title, account: row.account.id,
-                                    undoManager: undoManager)
-            }]
-        }
         .swipeActions(edge: .trailing) { row in
             isReadOnly ? [] : [SwipeAction(title: String(localized: "Delete"), role: .destructive,
                                            systemImage: "trash") {
@@ -390,29 +362,9 @@ extension MergedPadsView {
         }
         #if os(macOS)
         .onRowDrag { padPasteboardItem($0) }
-        #endif
-        // iPad drag is attached to the row content above via `.favoriteDraggable` so it can
-        // carry the favorite payload alongside the URL; `FastList.onRowDragURL` (URL only)
-        // would add a second, conflicting `.draggable`. The iPad context menu is likewise
-        // attached to the row content (`.favoriteRowContextMenu`) so its long-press preview
-        // stays compact; `FastList`'s `NSMenu` path here is macOS-only.
-        #if os(macOS)
         .rowContextMenu { padTableMenuItems($0) }
         #endif
         .onTopRowChange { scheduleTopRowPersistence($0) }
         .scrollToRow(id: pendingScrollToID) { pendingScrollToID = nil }
-        #if os(macOS)
-            .onDragSession(began: FavoriteDragLifecycle.onBegan(in: windowScope),
-                           ended: FavoriteDragLifecycle.onEnded(in: windowScope))
-        #endif
-    }
-
-    /// Reloads the rows when any account's favourites change. The store's revision
-    /// stands in for the per-account joined favourite ids this used to build on
-    /// every body pass, selection-only re-renders included (#2101); a change to the
-    /// mergeable account set changes the rows' own ids, so the list reloads for that
-    /// without the ids being restated here.
-    private var mergedPadListReloadID: FavoritesReloadID {
-        FavoritesReloadID(account: nil, revision: favoritePads.revision)
     }
 }

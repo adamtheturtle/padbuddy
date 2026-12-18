@@ -12,14 +12,6 @@ import os
 nonisolated extension WidgetSharedStore {
     static let legacyCorruptRequestPrefix = "corrupt-"
 
-    /// Deletes shared-container debris the normal paths can't reach.
-    ///
-    /// Per-account snapshots and favourites for accounts this install no longer
-    ///   has: files left by a previous install, a migration, or a teardown that
-    ///   didn't complete, still holding pad and question titles (#2603).
-    ///
-    /// `liveAccountIDs` is passed in rather than read from `AccountsStore.shared`,
-    /// matching the rest of `WidgetSync`.
     static func sweepStaleFiles(liveAccountIDs: Set<String>) {
         guard let container = containerURL(purpose: "shared container sweep"),
               let urls = try? FileManager.default.contentsOfDirectory(
@@ -72,9 +64,9 @@ nonisolated extension WidgetSharedStore {
             return age > abandonedClaimLifetime || age < -futureModificationTolerance
         }
         // Per-account files name their account, so one whose account is gone is
-        // orphaned. Only these two prefixes are account-keyed; the default snapshot
+        // orphaned. Include legacy question snapshots; the default snapshot
         // and the account index are not, and must survive.
-        for prefix in [padsFilePrefix, favoritesFilePrefix] where name.hasPrefix(prefix) {
+        for prefix in [padsFilePrefix, "widget-favorites-"] where name.hasPrefix(prefix) {
             let account = name.dropFirst(prefix.count).replacingOccurrences(of: ".json", with: "")
             return !liveAccountIDs.contains(String(account))
         }

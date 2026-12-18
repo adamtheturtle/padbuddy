@@ -14,7 +14,6 @@
     struct PadCommands: Commands {
         @FocusedValue(\.focusedPad) private var pad
         @FocusedValue(\.focusedPadAccountID) private var padAccountID
-        @FocusedValue(\.focusedPadFavoriteState) private var favoriteState
         @FocusedValue(\.isReadOnly) private var isReadOnly
         @FocusedValue(\.padHasSavableCode) private var padHasSavableCode
         @FocusedValue(\.padSortSelection) private var sortSelection
@@ -24,12 +23,6 @@
             guard let pad else { return false }
 
             return pad.isEnded
-        }
-
-        private var isFavorite: Bool? {
-            guard let pad else { return nil }
-
-            return favoriteState?.value(for: pad.id, accountID: padAccountID)
         }
 
         private var browserURL: URL? {
@@ -80,14 +73,6 @@
                 }
                 .keyboardShortcut("e", modifiers: [.command])
                 .disabled(pad == nil || isReadOnly == true)
-
-                Button(isFavorite == true ? "Remove from Favorites" : "Add to Favorites") {
-                    guard let pad else { return }
-
-                    AppNavigation.shared.toggleFavoritePadID = .init(id: pad.id, account: padAccountID)
-                }
-                .keyboardShortcut("d", modifiers: [.command])
-                .disabled(pad == nil || isFavorite == nil)
 
                 if let sortSelection {
                     Menu("Sort By") {
@@ -170,16 +155,9 @@
     struct QuestionCommands: Commands {
         @FocusedValue(\.focusedQuestion) private var question
         @FocusedValue(\.focusedQuestionAccountID) private var questionAccountID
-        @FocusedValue(\.focusedQuestionFavoriteState) private var favoriteState
         @FocusedValue(\.focusedQuestionLink) private var questionLink
         @FocusedValue(\.isReadOnly) private var isReadOnly
         @FocusedValue(\.questionSortSelection) private var sortSelection
-
-        private var isFavorite: Bool? {
-            guard let question else { return nil }
-
-            return favoriteState?.value(for: question.id, accountID: questionAccountID)
-        }
 
         private var questionURL: URL? {
             guard let question else { return nil }
@@ -213,14 +191,6 @@
                 }
                 .keyboardShortcut("e", modifiers: [.command, .option])
                 .disabled(question == nil || isReadOnly == true)
-
-                Button(isFavorite == true ? "Remove from Favorites" : "Add to Favorites") {
-                    guard let question else { return }
-
-                    AppNavigation.shared.toggleFavoriteQuestionID = .init(id: question.id, account: questionAccountID)
-                }
-                .keyboardShortcut("d", modifiers: [.command, .shift])
-                .disabled(question == nil || isFavorite == nil)
 
                 if let sortSelection {
                     Menu("Sort By") {

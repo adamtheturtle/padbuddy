@@ -32,40 +32,12 @@ extension FocusedValues {
 }
 
 extension FocusedValues {
-    @Entry var focusedPadFavoriteState: FocusedPadFavoriteState?
-}
-
-struct FocusedPadFavoriteState: Equatable {
-    let padID: String
-    let accountID: UUID?
-    let isFavorite: Bool
-
-    func value(for padID: String, accountID: UUID?) -> Bool? {
-        self.padID == padID && self.accountID == accountID ? isFavorite : nil
-    }
-}
-
-extension FocusedValues {
     /// The question selected in the active window's list, published via
     /// `focusedSceneValue` so the Question menu commands can act on it whenever the
     /// window is frontmost — the Questions-pane counterpart to `focusedPad`.
     @Entry var focusedQuestion: Question?
     /// The account owning `focusedQuestion` (#1816-#1819).
     @Entry var focusedQuestionAccountID: UUID?
-}
-
-extension FocusedValues {
-    @Entry var focusedQuestionFavoriteState: FocusedQuestionFavoriteState?
-}
-
-struct FocusedQuestionFavoriteState: Equatable {
-    let questionID: Int
-    let accountID: UUID?
-    let isFavorite: Bool
-
-    func value(for questionID: Int, accountID: UUID?) -> Bool? {
-        self.questionID == questionID && self.accountID == accountID ? isFavorite : nil
-    }
 }
 
 extension FocusedValues {

@@ -9,10 +9,10 @@
 
 #if os(macOS)
     import AppKit
+#else
+    import Foundation
 #endif
 import FastList
-import SwiftUI
-import UniformTypeIdentifiers
 
 extension MergedPadsView {
     /// The right-click menu for a combined-pads row, built as AppKit `MenuItem`s
@@ -38,17 +38,11 @@ extension MergedPadsView {
             ]
         }
         let copyURL = row.item.webURL(fallbackBase: row.account.resolvedBaseURL)
-        let starred = favoritePads.isFavorite(row.item.id, account: row.account.id)
         return [
             .button(title: String(localized: "Open Pad")) {
                 selectedIDs = [row.id]
                 openPad(row)
             },
-            .button(title: starred ? String(localized: "Remove from Favorites")
-                : String(localized: "Add to Favorites")) {
-                    favoritePads.toggle(row.item.id, title: row.item.title, account: row.account.id,
-                                        undoManager: undoManager)
-                },
             .separator,
             .button(title: String(localized: "Copy Pad ID")) { Clipboard.copy(row.item.id) },
             .button(title: String(localized: "Copy Pad URL"), isEnabled: copyURL != nil) {
@@ -74,26 +68,6 @@ extension MergedPadsView {
         rows.compactMap { $0.item.webURL(fallbackBase: $0.account.resolvedBaseURL)?.absoluteString }
     }
 
-    /// The iPad drag payload for a combined-pads row: the internal `FavoriteDrop` carrying
-    /// the *originating* account (so it drops onto the sidebar Favorites and pins to the
-    /// right account, #297) plus the web URL (so external drops still receive a link). `nil`
-    /// — non-draggable — when the pad has no URL, mirroring `padPasteboardItem` on macOS.
-    func padFavoritePayload(_ row: AccountScoped<Account, Pad>) -> FavoriteDragPayload? {
-        guard let url = row.item.webURL(fallbackBase: row.account.resolvedBaseURL) else { return nil }
-
-        return FavoriteDragPayload(
-            drop: .pad(
-                account: row.account.id,
-                id: row.item.id,
-                title: row.item.title.isEmpty ? row.item.id : row.item.title
-            ),
-            url: url
-        )
-    }
-
-    // The drag payload for a combined-pads row: the pad's web URL (external link
-    // drops) plus the internal `FavoriteDrop` JSON carrying the *originating* account
-    // (so it drops onto the sidebar Favorites and pins to the right account, #297).
     #if os(macOS)
         func padPasteboardItem(_ row: AccountScoped<Account, Pad>) -> NSPasteboardItem? {
             if selectedIDs.count > 1, selectedIDs.contains(row.id) {
@@ -105,13 +79,6 @@ extension MergedPadsView {
             let item = NSPasteboardItem()
             item.setString(url.absoluteString, forType: .URL)
             item.setString(url.absoluteString, forType: .string)
-            if let data = try? JSONEncoder().encode(FavoriteDrop.pad(
-                account: row.account.id,
-                id: row.item.id,
-                title: row.item.title.isEmpty ? row.item.id : row.item.title
-            )) {
-                item.setData(data, forType: NSPasteboard.PasteboardType(UTType.coderpadFavorite.identifier))
-            }
             return item
         }
     #endif

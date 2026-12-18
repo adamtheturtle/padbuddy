@@ -65,10 +65,6 @@ final class AccountHealthMonitor {
     @ObservationIgnored private var currentLoop: Task<Void, Never>?
     @ObservationIgnored private var sweepLoop: Task<Void, Never>?
 
-    var unauthorizedAccountIDs: Set<UUID> {
-        Set(verdicts.filter { $0.value == .unauthorized }.keys)
-    }
-
     private init() {}
 
     /// Re-checks current and other eligible accounts on a fixed interval (#1777).

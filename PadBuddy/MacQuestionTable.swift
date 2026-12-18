@@ -36,9 +36,6 @@
         }
     }
 
-    // Native AppKit protocol callbacks must remain on this generic coordinator's primary
-    // declaration, so the representable is slightly longer than the usual view limit.
-    // swiftlint:disable type_body_length
     /// Native AppKit renderer for the macOS Questions lists. The generic `FastList` path
     /// hosts SwiftUI rows in recycled `NSHostingView`s; question rows are busy enough that
     /// hosting churn shows up during fast scrolls. This table keeps the same list behaviors
@@ -51,17 +48,14 @@
         var onScrolledToID: () -> Void
         var presentation: (Item) -> QuestionRowPresentation
         var rowAccount: (Item) -> RowAccount?
-        var isFavorite: (Item) -> Bool
-        var toggleFavorite: (Item) -> Void
+
         var onDoubleClick: (Item) -> Void
         var onReturn: (Item) -> Void
-        var leadingActions: (Item) -> [SwipeAction]
+
         var trailingActions: (Item) -> [SwipeAction]
         var pasteboardItem: (Item) -> NSPasteboardItem?
         var menuItems: (Item) -> [MenuItem]
         var onTopRowChange: (Item.ID?) -> Void
-        var onDragSessionBegan: (NSDraggingSession) -> Void = { _ in }
-        var onDragSessionEnded: () -> Void = {}
 
         func makeCoordinator() -> Coordinator {
             Coordinator(self)
@@ -110,12 +104,6 @@
             )
             NotificationCenter.default.addObserver(
                 context.coordinator,
-                selector: #selector(Coordinator.liveScrollChanged),
-                name: NSScrollView.didLiveScrollNotification,
-                object: scroll
-            )
-            NotificationCenter.default.addObserver(
-                context.coordinator,
                 selector: #selector(Coordinator.liveScrollEnded),
                 name: NSScrollView.didEndLiveScrollNotification,
                 object: scroll
@@ -152,7 +140,6 @@
             private var topRowReportTask: Task<Void, Never>?
             private var topRowReport = MacQuestionTopRowReport<Item.ID>()
             var scrollRequest = MacQuestionScrollRequest<Item.ID>()
-            var dragSessionIsActive = false
 
             init(_ parent: MacQuestionTable) {
                 self.parent = parent
@@ -196,13 +183,7 @@
                     ?? MacQuestionCellView(identifier: .macQuestionCell)
                 cell.configure(
                     presentation: parent.presentation(item),
-                    account: parent.rowAccount(item),
-                    isFavorite: parent.isFavorite(item),
-                    onToggleFavorite: { [weak self] in
-                        guard let self else { return }
-
-                        parent.toggleFavorite(item)
-                    }
+                    account: parent.rowAccount(item)
                 )
                 cell.setAccessibilityIdentifier("question-row-\(String(describing: item.id))")
                 return cell
@@ -212,17 +193,6 @@
                 guard items.indices.contains(row) else { return nil }
 
                 return parent.pasteboardItem(items[row])
-            }
-
-            func tableView(_: NSTableView, draggingSession session: NSDraggingSession,
-                           willBeginAt _: NSPoint, forRowIndexes _: IndexSet) {
-                dragSessionIsActive = true
-                parent.onDragSessionBegan(session)
-            }
-
-            func tableView(_: NSTableView, draggingSession _: NSDraggingSession,
-                           endedAt _: NSPoint, operation _: NSDragOperation) {
-                endDragIfNeeded()
             }
 
             func applySelection(_ ids: Set<Item.ID>) {
@@ -261,12 +231,7 @@
                 return true
             }
 
-            @objc func liveScrollChanged() {
-                syncVisibleHoverStates()
-            }
-
             @objc func liveScrollEnded() {
-                syncVisibleHoverStates()
                 reportTopRow()
             }
 
@@ -274,7 +239,6 @@
             /// programmatic scrolling, not only AppKit's live-scroll gesture pair.
             /// Coalesce them because a single scroll produces many bounds updates.
             @objc func visibleBoundsChanged() {
-                syncVisibleHoverStates()
                 topRowReportTask?.cancel()
                 scheduleTopRowReport(delay: .milliseconds(150))
             }
@@ -303,16 +267,6 @@
                 parent.onTopRowChange(id)
             }
 
-            private func syncVisibleHoverStates() {
-                guard let tableView else { return }
-
-                let visibleRows = tableView.rows(in: tableView.visibleRect)
-                for row in visibleRows.location ..< NSMaxRange(visibleRows) {
-                    let cell = tableView.view(atColumn: 0, row: row, makeIfNecessary: false) as? MacQuestionCellView
-                    cell?.updateHoverStateFromMouseLocation()
-                }
-            }
-
             func tableView(
                 _: NSTableView,
                 rowActionsForRow row: Int,
@@ -321,7 +275,9 @@
                 guard items.indices.contains(row) else { return [] }
 
                 let item = items[row]
-                let actions = edge == .leading ? parent.leadingActions(item) : parent.trailingActions(item)
+                guard edge == .trailing else { return [] }
+
+                let actions = parent.trailingActions(item)
                 return actions.map { action in
                     let rowAction = NSTableViewRowAction(
                         style: action.role == .destructive ? .destructive : .regular,
@@ -365,5 +321,4 @@
             }
         }
     }
-    // swiftlint:enable type_body_length
 #endif

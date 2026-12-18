@@ -10,7 +10,6 @@ extension MergedQuestionsView {
         [languageFilter, ownerFilter, typeFilter, draftFilter].compactMap(\.self).count
             + (accountFilter != nil ? 1 : 0)
             + (mineOnly ? 1 : 0)
-            + (favoritesOnly ? 1 : 0)
             + (updatedWindow.isActive ? 1 : 0)
             + (createdWindow.isActive ? 1 : 0)
     }
@@ -24,7 +23,6 @@ extension MergedQuestionsView {
             draftFilter,
             accountFilter?.uuidString,
             mineOnly ? "mine" : nil,
-            favoritesOnly ? "favorites" : nil,
             updatedWindow.signatureToken,
             createdWindow.signatureToken,
             dateFilterClockTick.description

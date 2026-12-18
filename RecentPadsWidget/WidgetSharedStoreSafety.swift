@@ -22,12 +22,11 @@ enum WidgetDataLoad {
 
 extension WidgetSharedStore {
     static func validatedNewPadRequest(
-        account: String?, question: Int?, requestID: UUID = UUID()
+        account: String?, requestID: UUID = UUID()
     ) -> WidgetNewPadRequest? {
-        guard question == nil || question.map({ $0 > 0 }) == true,
-              let owner = validatedAccount(account), owner != nil || question == nil else { return nil }
+        guard let owner = validatedAccount(account) else { return nil }
 
-        return WidgetNewPadRequest(account: owner, question: question, id: requestID)
+        return WidgetNewPadRequest(account: owner, id: requestID)
     }
 
     private static let maxSnapshotFileBytes = 1_048_576

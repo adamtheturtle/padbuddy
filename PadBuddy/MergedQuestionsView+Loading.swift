@@ -6,7 +6,7 @@
 //  "All Accounts" questions list.
 //
 
-import SwiftUI
+import Foundation
 
 extension MergedQuestionsView {
     func seedFromCache() {
@@ -157,14 +157,6 @@ extension MergedQuestionsView {
     // MergedQuestionsView+Mutations.swift to keep this file under the length lint.
 
     // MARK: - Actions
-
-    func toggleFavorite(_ row: MergedQuestionRow) {
-        favorites.toggle(row.item.id, title: row.item.displayTitle, account: row.account.id,
-                         undoManager: undoManager)
-        if favoritesOnly, !hasAnyFavorites {
-            favoritesOnly = false
-        }
-    }
 
     private func reportIneligibleAccounts() {
         for account in accounts.mergeableAccounts where !account.isInterviewFetchEligible {

@@ -9,7 +9,6 @@
     extension MacQuestionTable {
         static func dismantleNSView(_: NSScrollView, coordinator: Coordinator) {
             NotificationCenter.default.removeObserver(coordinator)
-            coordinator.endDragIfNeeded()
             coordinator.tableView = nil
         }
     }
@@ -17,13 +16,6 @@
     extension MacQuestionTable.Coordinator {
         func index(of id: Item.ID) -> Int? {
             indexByID[id]
-        }
-
-        func endDragIfNeeded() {
-            guard dragSessionIsActive else { return }
-
-            dragSessionIsActive = false
-            parent.onDragSessionEnded()
         }
 
         func resetScrollRequest() {

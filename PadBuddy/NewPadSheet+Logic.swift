@@ -162,8 +162,8 @@ extension NewPadSheet {
         return retained
     }
 
-    /// Resolves a seed that arrives after the initial list has been bounded. Widget,
-    /// deep-link, and Copy Settings actions can all change the selection while the
+    /// Resolves a seed that arrives after the initial list has been bounded.
+    /// Copy Settings actions can all change the selection while the
     /// sheet is mounted; fetch just that missing row instead of retaining the full
     /// bank solely for possible later seeds.
     func loadSelectedQuestion(_ id: Int) async {

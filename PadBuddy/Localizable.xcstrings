@@ -716,18 +716,18 @@
         }
       }
     },
-    "“%@” and its stored API key will be removed from this Mac. Downloaded pads, questions, organization, quota, pad details, favorites, recent-pad history, saved list state, and unfinished edits for this account will also be deleted. This can’t be undone." : {
+    "“%@” and its stored API key will be removed from this Mac. Downloaded pads, questions, organization, quota, pad details, recent-pad history, saved list state, and unfinished edits for this account will also be deleted. This can’t be undone." : {
       "localizations" : {
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” and its stored API key will be removed from this Mac. Downloaded pads, questions, organisation, quota, pad details, favourites, recent-pad history, saved list state, and unfinished edits for this account will also be deleted. This can’t be undone."
+            "value" : "“%@” and its stored API key will be removed from this Mac. Downloaded pads, questions, organisation, quota, pad details, recent-pad history, saved list state, and unfinished edits for this account will also be deleted. This can’t be undone."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«%@» y su clave de API guardada se eliminarán de este Mac. También se eliminarán los pads descargados, las preguntas, la organización, la cuota, los detalles de los pads, los favoritos, el historial de pads recientes, el estado guardado de las listas y las ediciones sin terminar de esta cuenta. Esta acción no se puede deshacer."
+            "value" : "«%@» y su clave de API guardada se eliminarán de este Mac. También se eliminarán los pads descargados, las preguntas, la organización, la cuota, los detalles de los pads, el historial de pads recientes, el estado guardado de las listas y las ediciones sin terminar de esta cuenta. Esta acción no se puede deshacer."
           }
         }
       }
@@ -2503,22 +2503,6 @@
         }
       }
     },
-    "Add %@ to Favorites" : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Add %@ to Favourites"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Añadir %@ a favoritos"
-          }
-        }
-      }
-    },
     "Add Variant" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2640,16 +2624,6 @@
         }
       }
     },
-    "Add Favorite" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añadir favorito"
-          }
-        }
-      }
-    },
     "Add code and a solution for another environment." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2707,22 +2681,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Añadir a %@"
-          }
-        }
-      }
-    },
-    "Add to Favorites" : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Add to Favourites"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Añadir a favoritos"
           }
         }
       }
@@ -6760,112 +6718,6 @@
         }
       }
     },
-    "Favorite" : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Favourite"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Marcar como favorito"
-          }
-        }
-      }
-    },
-    "Favorite Question" : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Favourite Question"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Pregunta favorita"
-          }
-        }
-      }
-    },
-    "Favorite Question Pad" : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Favourite Question Pad"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Pad desde pregunta favorita"
-          }
-        }
-      }
-    },
-    "Favorite Questions" : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Favourite Questions"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Preguntas favoritas"
-          }
-        }
-      }
-    },
-    "Favorited" : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Favourited"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "En favoritos"
-          }
-        }
-      }
-    },
-    "Favorites" : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Favourites"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Favoritos"
-          }
-        }
-      }
-    },
-    "Favorites Limit Reached" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Se alcanzó el límite de favoritos"
-          }
-        }
-      }
-    },
     "Fetch the candidate's report as a PDF." : {
       "localizations" : {
         "es" : {
@@ -8384,16 +8236,6 @@
         }
       }
     },
-    "Move Favorite" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mover favorito"
-          }
-        }
-      }
-    },
     "Move Up" : {
       "localizations" : {
         "es" : {
@@ -8536,22 +8378,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nuevo pad a partir de %@"
-          }
-        }
-      }
-    },
-    "New Pad from Favorite Question" : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New Pad from Favourite Question"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Nuevo Pad desde una pregunta favorita"
           }
         }
       }
@@ -9438,22 +9264,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Abrir ventana de pad"
-          }
-        }
-      }
-    },
-    "Open PadBuddy and create a new pad from a favorite question." : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open PadBuddy and create a new pad from a favourite question."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Abre PadBuddy y crea un nuevo pad a partir de una pregunta favorita."
           }
         }
       }
@@ -11177,64 +10987,12 @@
         }
       }
     },
-    "Remove %@ from Favorites" : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Remove %@ from Favourites"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Quitar %@ de favoritos"
-          }
-        }
-      }
-    },
-    "Remove Favorite" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eliminar favorito"
-          }
-        }
-      }
-    },
-    "Remove Favorite from %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eliminar favorito de %@"
-          }
-        }
-      }
-    },
     "Remove File" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eliminar archivo"
-          }
-        }
-      }
-    },
-    "Remove from Favorites" : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Remove from Favourites"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Quitar de favoritos"
           }
         }
       }
@@ -11550,16 +11308,6 @@
         }
       }
     },
-    "Restore Favorite Order" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restaurar el orden de favoritos"
-          }
-        }
-      }
-    },
     "Restore Template Files" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11597,22 +11345,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ restaurado"
-          }
-        }
-      }
-    },
-    "Restored default favorite order" : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restored default favourite order"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se restauró el orden predeterminado de favoritos"
           }
         }
       }
@@ -13409,22 +13141,6 @@
         }
       }
     },
-    "That favorite question is no longer available. Choose another one in Shortcuts." : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That favourite question is no longer available. Choose another one in Shortcuts."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esa pregunta favorita ya no está disponible. Elige otra en Atajos."
-          }
-        }
-      }
-    },
     "That folder does not look like %@'s configuration folder and has no %@ in it yet. PadBuddy would create one at %@." : {
       "localizations" : {
         "en" : {
@@ -14065,26 +13781,6 @@
         }
       }
     },
-    "This account already has %lld favorite pads. Remove one before adding another." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Esta cuenta ya tiene %lld pads favoritos. Elimina uno antes de añadir otro."
-          }
-        }
-      }
-    },
-    "This account already has %lld favorite questions. Remove one before adding another." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Esta cuenta ya tiene %lld preguntas favoritas. Elimina una antes de añadir otra."
-          }
-        }
-      }
-    },
     "This account cannot be sent to Apple Watch." : {
       "localizations" : {
         "es" : {
@@ -14657,22 +14353,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Deshacer"
-          }
-        }
-      }
-    },
-    "Unfavorite" : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Unfavourite"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Quitar de favoritos"
           }
         }
       }

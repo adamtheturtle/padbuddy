@@ -63,25 +63,19 @@
                 PadRowHostableContent(
                     pad: CoreRowPreviewFixtures.pad,
                     rowAccount: nil,
-                    ownerDisplay: "Ada Lovelace",
-                    isFavorite: false,
-                    onToggleFavorite: {}
+                    ownerDisplay: "Ada Lovelace"
                 )
                 Divider()
                 PadRowHostableContent(
                     pad: CoreRowPreviewFixtures.pad,
                     rowAccount: CoreRowPreviewFixtures.account,
-                    ownerDisplay: "Ada Lovelace",
-                    isFavorite: true,
-                    onToggleFavorite: {}
+                    ownerDisplay: "Ada Lovelace"
                 )
                 Divider()
                 QuestionRowHostableContent(
                     question: CoreRowPreviewFixtures.question,
                     presentation: nil,
-                    rowAccount: CoreRowPreviewFixtures.account,
-                    isFavorite: true,
-                    onToggleFavorite: {}
+                    rowAccount: CoreRowPreviewFixtures.account
                 )
             }
             .frame(width: width)

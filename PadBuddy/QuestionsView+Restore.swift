@@ -3,7 +3,7 @@
 //  coderpad
 //
 
-import SwiftUI
+import Foundation
 
 extension QuestionsView {
     static func selectedQuestionKey(_ account: UUID) -> String {
@@ -74,18 +74,6 @@ extension QuestionsView {
         return savedID
     }
 
-    /// Restore the previously-open question once its list is loaded. Marks the restore
-    /// complete as soon as questions exist (so later changes persist), then reselects
-    /// via `questionToRestore` — which yields to a pending favorite or queued request
-    /// so an explicit navigation always wins.
-    /// Whether a queued navigation is going to choose a question itself, in which case
-    /// the restore must stand aside.
-    ///
-    /// This used to yield to *any* queued questions request. Most of them don't touch
-    /// the selection at all — applying a search, or opening the create sheet — so a
-    /// request queued for one of those reasons silently discarded the user's last-open
-    /// question for no benefit (#2500). Only a request that actually names a question
-    /// competes with the restore.
     private var hasPendingSelectionNavigation: Bool {
         pendingSelectQuestionID != nil || nav.questionsRequest?.selectQuestionID != nil
     }

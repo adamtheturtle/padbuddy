@@ -12,9 +12,7 @@
 #endif
 import FastList
 import MacPullToRefresh
-import os
 import SwiftUI
-import UniformTypeIdentifiers
 
 extension PadsView {
     @ViewBuilder
@@ -108,30 +106,12 @@ extension PadsView {
         private func compactPadRow(_ pad: Pad) -> some View {
             PadRowHostableContent(
                 pad: pad,
-                ownerDisplay: directory.display(pad.ownerEmail),
-                isFavorite: favoritePads.isFavorite(pad.id, account: accounts.currentAccountID),
-                onToggleFavorite: {
-                    guard let account = accounts.currentAccountID else { return }
-
-                    favoritePads.toggle(pad.id, title: pad.title, account: account, undoManager: undoManager)
-                }
+                ownerDisplay: directory.display(pad.ownerEmail)
             )
             .accessibilityIdentifier("pad-row-\(pad.id)")
             .tag(pad.id)
             .contentShape(Rectangle())
             .onTapGesture { selectedIDs = [pad.id] }
-            .swipeActions(edge: .leading) {
-                Button {
-                    guard let account = accounts.currentAccountID else { return }
-
-                    favoritePads.toggle(pad.id, title: pad.title, account: account, undoManager: undoManager)
-                } label: {
-                    let isFavorite = favoritePads.isFavorite(pad.id, account: accounts.currentAccountID)
-                    Label(isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"),
-                          systemImage: isFavorite ? "star.slash" : "star.fill")
-                }
-                .tint(.yellow)
-            }
             .swipeActions(edge: .trailing) {
                 if !isReadOnly {
                     Button(role: .destructive) {
@@ -302,45 +282,21 @@ extension PadsView {
     }
 
     private var padList: some View {
-        // NSTableView-backed (#439): a SwiftUI `List` rebuilds every row on each
-        // selection and stalled large lists, and `.equatable()` rows can't be made
-        // both lazy and click-safe. An `NSTableView` recycles only visible rows — like
-        // Mail — so the list does ~0 work on selection regardless of length, while each
-        // row still hosts the SwiftUI content (favorite star, drag, context menu).
         FastList(filtered, selection: $selectedIDs) { pad in
             PadRowHostableContent(
                 pad: pad,
-                ownerDisplay: directory.display(pad.ownerEmail),
-                isFavorite: favoritePads.isFavorite(pad.id, account: accounts.currentAccountID),
-                onToggleFavorite: {
-                    guard let account = accounts.currentAccountID else { return }
-
-                    favoritePads.toggle(pad.id, title: pad.title, account: account, undoManager: undoManager)
-                }
+                ownerDisplay: directory.display(pad.ownerEmail)
             )
             .accessibilityIdentifier("pad-row-\(pad.id)")
             .fastListRowManualSelection(id: pad.id, selection: $selectedIDs)
-            // iPad: drag onto the sidebar Favorites to pin, or out to Safari/Notes/Split View.
-            .favoriteDraggable(padFavoritePayload(pad), title: pad.title.isEmpty ? pad.id : pad.title)
+            .rowDraggable(pad.webURL(fallbackBase: client.baseURL), title: pad.title.isEmpty ? pad.id : pad.title)
             // iPad: the row's context menu with a compact preview (macOS uses the FastList
             // `NSMenu` path below instead).
-            .favoriteRowContextMenu(padTableMenuItems(pad), title: pad.title.isEmpty ? pad.id : pad.title)
+            .rowContextMenuPreview(padTableMenuItems(pad), title: pad.title.isEmpty ? pad.id : pad.title)
         }
-        .rowContentID(padListReloadID)
+        .rowContentID(accounts.currentAccountID)
         .onDoubleClick { openPadDetailWindow($0) }
         .onReturnKey { openPad($0) }
-        .swipeActions(edge: .leading) { pad in
-            let starred = favoritePads.isFavorite(pad.id, account: accounts.currentAccountID)
-            return [SwipeAction(
-                title: starred ? String(localized: "Unfavorite") : String(localized: "Favorite"),
-                tint: Color(platformColor: .systemYellow),
-                systemImage: starred ? "star.slash" : "star.fill"
-            ) {
-                guard let account = accounts.currentAccountID else { return }
-
-                favoritePads.toggle(pad.id, title: pad.title, account: account, undoManager: undoManager)
-            }]
-        }
         .swipeActions(edge: .trailing) { pad in
             isReadOnly ? [] : [SwipeAction(title: String(localized: "Delete"), role: .destructive,
                                            systemImage: "trash") {
@@ -349,21 +305,10 @@ extension PadsView {
         }
         #if os(macOS)
         .onRowDrag { padPasteboardItem($0) }
-        #endif
-        // iPad drag is attached to the row content above via `.favoriteDraggable` so it can
-        // carry the favorite payload alongside the URL; `FastList.onRowDragURL` (URL only)
-        // would add a second, conflicting `.draggable`. The iPad context menu is likewise
-        // attached to the row content (`.favoriteRowContextMenu`) so its long-press preview
-        // stays compact; `FastList`'s `NSMenu` path here is macOS-only.
-        #if os(macOS)
         .rowContextMenu { padTableMenuItems($0) }
         #endif
         .onTopRowChange { scheduleTopRowPersistence($0) }
         .scrollToRow(id: pendingScrollToID) { pendingScrollToID = nil }
-        #if os(macOS)
-            .onDragSession(began: FavoriteDragLifecycle.onBegan(in: windowScope),
-                           ended: FavoriteDragLifecycle.onEnded(in: windowScope))
-        #endif
         #if DEBUG
             // Still prints the per-selection stall; row evals should now be ~0 since
             // NSTableView doesn't re-host rows on a selection change (#439).
@@ -371,32 +316,6 @@ extension PadsView {
         #endif
     }
 
-    /// Reloads the rows when the current account's favourites change. The store's
-    /// revision stands in for the joined favourite ids this used to rebuild on every
-    /// body pass, selection-only re-renders included (#2101).
-    private var padListReloadID: FavoritesReloadID {
-        FavoritesReloadID(account: accounts.currentAccountID, revision: favoritePads.revision)
-    }
-
-    /// The iPad drag payload for a pad row: the internal `FavoriteDrop` (so it can be
-    /// dropped on the sidebar Favorites to pin it, #297) plus the web URL (so external
-    /// drops still receive a link). `nil` — non-draggable — when there's no current
-    /// account or the pad has no URL, mirroring `padPasteboardItem` on macOS.
-    func padFavoritePayload(_ pad: Pad) -> FavoriteDragPayload? {
-        guard let account = owningAccountID,
-              let url = pad.webURL(fallbackBase: client.baseURL) else { return nil }
-
-        return FavoriteDragPayload(
-            drop: .pad(account: account, id: pad.id, title: pad.title.isEmpty ? pad.id : pad.title),
-            url: url
-        )
-    }
-
-    // The drag payload for a pad row in the `NSTableView`-backed list: the pad's web
-    // URL (so external apps receive a link) plus the internal `FavoriteDrop` JSON (so
-    // it can be dropped on the sidebar Favorites to pin it, #297). Built at the AppKit
-    // layer because the hosted SwiftUI content is hit-transparent — a SwiftUI
-    // `.draggable` there would never grab.
     #if os(macOS)
         private func padPasteboardItem(_ pad: Pad) -> NSPasteboardItem? {
             if selectedIDs.count > 1, selectedIDs.contains(pad.id) {
@@ -409,19 +328,6 @@ extension PadsView {
             let item = NSPasteboardItem()
             item.setString(url.absoluteString, forType: .URL)
             item.setString(url.absoluteString, forType: .string)
-            if let account = owningAccountID {
-                do {
-                    // The shared coder avoids constructing a fresh encoder per drag (#2104).
-                    let data = try encodedFavoriteDrop(.pad(
-                        account: account,
-                        id: pad.id,
-                        title: pad.title.isEmpty ? pad.id : pad.title
-                    ))
-                    item.setData(data, forType: NSPasteboard.PasteboardType(UTType.coderpadFavorite.identifier))
-                } catch {
-                    persistenceLogger.error("\(error.localizedDescription, privacy: .public)")
-                }
-            }
             return item
         }
     #endif
@@ -450,18 +356,11 @@ extension PadsView {
             ]
         }
         let copyURL = pad.webURL(fallbackBase: client.baseURL)
-        let starred = favoritePads.isFavorite(pad.id, account: accounts.currentAccountID)
         return [
             .button(title: String(localized: "Open Pad")) {
                 selectedIDs = [pad.id]
                 openPad(pad)
             },
-            .button(title: starred ? String(localized: "Remove from Favorites")
-                : String(localized: "Add to Favorites")) {
-                    guard let account = accounts.currentAccountID else { return }
-
-                    favoritePads.toggle(pad.id, title: pad.title, account: account, undoManager: undoManager)
-                },
             .separator,
             .button(title: String(localized: "Copy Pad ID")) { Clipboard.copy(pad.id) },
             .button(title: String(localized: "Copy Pad URL"), isEnabled: copyURL != nil) {

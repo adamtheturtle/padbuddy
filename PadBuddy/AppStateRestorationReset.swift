@@ -74,7 +74,7 @@ struct RestoredStateConfirmationModifier: ViewModifier {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This does not remove accounts, credentials, cached content, favorites, "
+            Text("This does not remove accounts, credentials, cached content, "
                 + "or unfinished creation drafts.")
         }
     }

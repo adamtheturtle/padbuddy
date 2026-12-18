@@ -1,14 +1,5 @@
-//
-//  Accounts+PadOpened.swift
-//  coderpad
-//
-//  Per-account pad-open tracking, split from Accounts+FavoritePads.swift to keep
-//  that file within the file-length lint budget.
-//
-
 import Foundation
 import os
-import SwiftUI
 
 /// Per-account record of when each pad was last opened.
 /// Scoped per account (a pad id only means something within its org) and
@@ -23,8 +14,6 @@ final class PadOpenedStore {
     private var removedAt: [UUID: [String: Date]] = [:]
     private static let key = "padLastOpened.v1"
     private static let tombstonesKey = "padLastOpened.tombstones.v1"
-    /// The iCloud mirror is keyed by each account's stable sync id, like the favourites
-    /// mirror, so pad-open state follows the user across their Macs (#536).
     private static let cloudKey = "padLastOpened.cloud.v1"
     private static let cloudTombstonesKey = "padLastOpened.tombstones.cloud.v1"
     /// singleton that lives for the whole process, so it's never explicitly stopped.
@@ -187,8 +176,6 @@ final class PadOpenedStore {
         save()
     }
 
-    /// Deletes a removed account's entries from both mirrored cloud blobs, mirroring
-    /// `FavoritesOrderStore.removeFromCloud` (#1150).
     private func removeFromCloud(syncID: String) {
         guard CloudSyncStore.shared.isAvailable else { return }
 

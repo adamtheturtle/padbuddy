@@ -16,8 +16,8 @@ The app talks only to CoderPad's own API, using an API key that you supply.
 - **Your CoderPad API key** is stored in Apple's Keychain as a synchronizable item.
   If iCloud Keychain is enabled for your Apple Account, Apple may synchronize it across your trusted devices.
   The app otherwise sends the key only in requests directly to your configured CoderPad API.
-- **Selected preferences and favorites** can synchronize through Apple's iCloud key-value store when iCloud is available.
-  This includes pad/question sorting and filters, saved-search state, appearance, notification and browser preferences, favorite pad/question identifiers, and favorite ordering.
+- **Selected preferences** can synchronize through Apple's iCloud key-value store when iCloud is available.
+  This includes pad/question sorting and filters, saved-search state, appearance, notification and browser preferences.
   Apple processes this sync under your Apple Account settings.
 - **Cached CoderPad content and device-specific UI state** stay in the app's local container and are not uploaded by the app.
 
@@ -41,8 +41,7 @@ It does not knowingly collect any information from anyone, including children.
 ## Your control
 
 You can remove your API key and local account data at any time by removing the account in the app's Settings.
-Removing an account also removes its account-scoped favorites from the app's iCloud store.
-You can stop further preference and favorite synchronization by disabling iCloud access for PadBuddy in your system Apple Account settings.
+You can stop further preference synchronization by disabling iCloud access for PadBuddy in your system Apple Account settings.
 Deleting the app removes its local data; Apple controls retention of synchronized Keychain and iCloud data.
 There are no developer-side accounts to delete, because the app never creates any.
 

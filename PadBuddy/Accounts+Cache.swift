@@ -240,10 +240,6 @@ final class PadsCacheStore {
         // Reflect this account's active-pad count in the Dock badge (summed across
         // every account inside `refresh`), now that the complete list is in hand.
         DockBadgeController.refresh()
-        // Keep stored favourite-pad titles current now that fresh pads (and their
-        // titles) are in hand — tracks renames and names a pad favourited while
-        // still untitled, so the sidebar shows a current title (#654).
-        FavoritePadsStore.shared.refreshTitles(from: pads, account: accountID)
         let persistenceEpoch = persistenceEpochs.advance(for: accountID)
         let epochStore = persistenceEpochs
         writeQueue.enqueue {
@@ -418,8 +414,8 @@ final class QuestionsCacheStore {
         return questions.prefix(CacheRecordLimit.maximumElements).filter { $0.id > 0 && seen.insert($0.id).inserted }
     }
 
-    /// `persist: false` updates only the in-memory snapshot, skipping disk, Spotlight,
-    /// favorites, and widget side effects. Used while streaming pages so a canceled view
+    /// `persist: false` updates only the in-memory snapshot, skipping disk and
+    /// Spotlight updates. Used while streaming pages so a canceled view
     /// load still leaves warm rows for a quick section switch back.
     ///
     /// `client` is the client the questions were fetched through; results whose
@@ -454,12 +450,6 @@ final class QuestionsCacheStore {
         guard persist else { return }
 
         SpotlightIndexer.updateQuestions(questions, account: accountID)
-        // Keep stored favourite titles current now that fresh questions (and their
-        // titles) are in hand — this upgrades legacy id-only favourites and tracks
-        // renames, so the sidebar never shows a "Question #id" placeholder (#325).
-        FavoriteQuestionsStore.shared.refreshTitles(from: questions, account: accountID)
-        // Refresh the widget's favourite-question titles for this account too.
-        WidgetSync.syncFavorites(account: accountID)
         let persistenceEpoch = persistenceEpochs.advance(for: accountID)
         let epochStore = persistenceEpochs
         writeQueue.enqueue {

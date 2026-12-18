@@ -39,13 +39,6 @@ extension QuestionsView {
             DateRangeFilterChip(title: String(localized: "Created"), window: $createdWindow,
                                 options: PadDateRange.options)
                 .measuresFilterBarWidth()
-            // Only shown while the account has starred questions: unstarring the
-            // last favorite auto-clears the filter (see `toggleFavorite`), and an
-            // always-empty Favorites view isn't worth a chip (#1008).
-            if hasAnyFavorites {
-                ToggleFilterChip(title: String(localized: "Favorites"), icon: "star", isOn: $favoritesOnly)
-                    .measuresFilterBarWidth()
-            }
             if hasActiveFilters {
                 FilterResetChip(action: clearAllFilters)
                     .help("Reset filters to account defaults (⇧⌘K)")
@@ -81,9 +74,6 @@ extension QuestionsView {
         if let draftFilter {
             active.append("Status: \(draftFilter.capitalized)")
         }
-        if favoritesOnly {
-            active.append("Favorites")
-        }
         if updatedWindow.isActive {
             active.append("Updated date")
         }
@@ -95,9 +85,6 @@ extension QuestionsView {
     }
 
     func apply(_ saved: NamedSearch) {
-        // Applying a recall chip turns Favorites off; the two are mutually
-        // exclusive presets in the search bar.
-        favoritesOnly = false
         search = saved.search
         languageFilter = saved.languageFilter
         ownerFilter = saved.ownerFilter
@@ -121,28 +108,18 @@ extension QuestionsView {
         ownerFilter = nil
         typeFilter = nil
         draftFilter = nil
-        favoritesOnly = false
         updatedWindow = DateWindow()
         createdWindow = DateWindow()
-    }
-
-    /// Whether the current account has at least one starred question, gating the
-    /// Favorites preset chip. A live store read (not the per-render `favoriteIDSet`
-    /// memo), so the chip and the auto-clear guard both see a star toggled this
-    /// same pass; mirrors `MergedQuestionsView.hasAnyFavorites`.
-    var hasAnyFavorites: Bool {
-        favorites.hasFavorites(account: accounts.currentAccountID)
     }
 
     var hasActiveFilters: Bool {
         let hasSearch = !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return hasSearch || languageFilter != nil || ownerFilter != nil || typeFilter != nil
-            || draftFilter != nil || favoritesOnly || updatedWindow.isActive || createdWindow.isActive
+            || draftFilter != nil || updatedWindow.isActive || createdWindow.isActive
     }
 
     func isActiveSearch(_ saved: NamedSearch) -> Bool {
-        !favoritesOnly
-            && updatedWindow == (saved.updatedWindow ?? DateWindow())
+        updatedWindow == (saved.updatedWindow ?? DateWindow())
             && createdWindow == (saved.createdWindow ?? DateWindow())
             && FilterSignature.make([search, languageFilter, ownerFilter, typeFilter, draftFilter])
             == FilterSignature.make([
@@ -209,12 +186,6 @@ extension QuestionsView {
         LiveFilterPersistence.shared.flush(key: Self.liveFilterKey(account))
     }
 
-    /// Restore the persisted live filters for the current account, once. A pending
-    /// request (handled by `applyPendingRequest`) is applied afterward so it always
-    /// wins over a restored snapshot. The `Favorites` preset isn't part of the saved
-    /// `NamedSearch`, matching how `PadsView` leaves its "Mine" preset unpersisted.
-    /// Guarded so a later `onAppear` (tab switch, window reopen) can't reapply the
-    /// saved snapshot over filters the user changed this session (#1639).
     func restoreFilters() {
         guard !didRestoreFilters, let account = accounts.currentAccountID else { return }
 
@@ -245,7 +216,6 @@ extension QuestionsView {
         languageFilter = nil; ownerFilter = nil
         typeFilter = nil; draftFilter = nil
         updatedWindow = DateWindow(); createdWindow = DateWindow()
-        favoritesOnly = false
         restoreFilters()
         didRestoreSelection = false
     }

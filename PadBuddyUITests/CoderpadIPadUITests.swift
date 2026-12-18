@@ -251,27 +251,6 @@ import XCTest
             app.tap()
         }
 
-        /// The favorite star is visible and tappable on iPad; it is not hover-gated there.
-        func testFavoriteStarIsTappable() {
-            let app = launchSeeded()
-
-            let padTitle = "Pairing: React Performance"
-            XCTAssertTrue(app.staticTexts[padTitle].waitForExistence(timeout: 12))
-
-            let star = app.buttons.matching(
-                NSPredicate(format: "label CONTAINS[c] %@ AND label BEGINSWITH[c] %@", padTitle, "Add")
-            ).firstMatch
-            XCTAssertTrue(star.waitForExistence(timeout: 5),
-                          "The favorite star should be visible and hittable on iPad.")
-            star.tap()
-
-            let unstar = app.buttons.matching(
-                NSPredicate(format: "label CONTAINS[c] %@ AND label BEGINSWITH[c] %@", padTitle, "Remove")
-            ).firstMatch
-            XCTAssertTrue(unstar.waitForExistence(timeout: 5),
-                          "Tapping the star should toggle the favorite state.")
-        }
-
         /// Long-press exposes the same row actions as the AppKit context menu (#576).
         func testPadRowLongPressShowsContextActions() {
             let app = launchSeeded()

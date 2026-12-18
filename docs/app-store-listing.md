@@ -69,10 +69,10 @@ Additional languages can be added later (tracked separately in #111).
 > Your pads stay cached so the app opens instantly.
 > • Pad detail — Read the code with syntax highlighting (single- and multi-file), step through the session event timeline, and see the whiteboard, notes, and participants.
 > • Create and manage — Start a new pad, seed it from a question, edit details, end an interview, or delete a pad — all from the app.
-> • Questions — Browse and search your question bank, star your favorites for one-click new pads, and create or edit questions.
+> • Questions — Browse and search your question bank and create or edit questions.
 > • Organization & quota — See your organization's members and pad-usage stats, and keep an eye on your plan's pad quota.
 > • Built-in pad browser — Open a pad in an in-app browser window instead of leaving the app.
-> • Menu bar quick access — Create a new pad, jump to your recent pads, or start one from a favorite question straight from the menu bar.
+> • Menu bar quick access — Create a new pad, jump to your recent pads, or start one from a question straight from the menu bar.
 > • Multiple accounts — Switch between CoderPad accounts, including self-hosted or regional deployments.
 > • Saved searches — Name and recall your most useful filter combinations.
 > • Light and dark — A clean Mac-native interface that follows your appearance.

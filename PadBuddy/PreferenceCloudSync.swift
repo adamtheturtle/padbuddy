@@ -1,29 +1,5 @@
-//
-//  PreferenceCloudSync.swift
-//  coderpad
-//
-//  iCloud sync for the plain app-global preferences (#536). The per-account
-//  collections (favourites) ride their own stores' sync-id-keyed mirrors; this
-//  handles the flat scalar UserDefaults the Settings
-//  window writes - appearance, sort order, browser choice, and so on.
-//
-//  Model: last-writer-wins per key. For a single user's preferences that's the right
-//  behaviour - the most recent change on any Mac becomes the truth everywhere. The
-//  loop that would otherwise form (cloud change -> write UserDefaults -> local-change
-//  notification -> push back to cloud) is broken by VALUE, not timing: every push and
-//  pull first checks the two sides already differ, so applying a pulled value makes
-//  the subsequent push a no-op and the system converges.
-//
-//  A no-op whenever iCloud is unavailable, so the Developer ID build (which can't carry
-//  the ubiquity entitlement) behaves exactly as before. Credentials deliberately stay
-//  out of this KVS mirror; saved accounts use the system iCloud Keychain path instead
-//  (#678). Device-local choices such as launch-at-login are also excluded.
-//
-
 import Foundation
 import os
-
-// swiftlint:disable file_length
 
 /// Observable so the Settings alert actually re-renders when an issue is raised
 /// after the view is on screen: `SettingsView` holds this store in `@State`, which

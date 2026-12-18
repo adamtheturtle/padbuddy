@@ -105,9 +105,6 @@ private struct QuestionRowInfo: View, Equatable {
             .frame(maxWidth: .infinity, alignment: .leading)
             .clipped()
         }
-        // Read the title + metadata block as one VoiceOver element with a
-        // coherent label (mirroring PadRow), rather than stopping on each chip
-        // and label separately; the favorite star stays its own action.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(presentation.accessibilityLabel)
     }
@@ -171,11 +168,6 @@ private struct QuestionRowInfo: View, Equatable {
     }
 }
 
-/// The question row as hosted inside the `NSTableView`-backed `FastList` (#439). The
-/// title/metadata block is `.allowsHitTesting(false)` so left-clicks pass through the
-/// `NSHostingView` to the table for native selection; only the favorite star stays
-/// hittable. Mirrors ``PadRowHostableContent``. Selection, double-click, swipe, drag,
-/// and the context menu are the table's job.
 struct QuestionRowHostableContent: View {
     let question: Question
     /// Precomputed row strings/badges. The list cache supplies this on macOS hot paths;
@@ -184,13 +176,6 @@ struct QuestionRowHostableContent: View {
     /// The account this row belongs to, named on the row only in the merged list
     /// (`nil` in the per-account list). (#604)
     var rowAccount: RowAccount?
-    /// Resolved by the list owner so the hosted row doesn't read the `@Observable`
-    /// favorites store while `NSTableView` recycles cells during scroll (#633).
-    var isFavorite: Bool
-    /// Toggles the favorite via the owning view's method (which may also clear the
-    /// Favorites filter when the last star is removed), rather than the store directly.
-    var onToggleFavorite: () -> Void
-    @State private var isHovering = false
     #if os(iOS)
         @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
@@ -207,37 +192,16 @@ struct QuestionRowHostableContent: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .clipped()
                 .layoutPriority(0)
-            if usesTrailingFavoriteAction {
-                favoriteButton(title: rowPresentation.title)
-            } else {
-                favoriteButton(title: rowPresentation.title)
-                if showsTrailingDateSlot {
-                    trailingDatePlaceholder
-                }
+
+            if showsTrailingDateSlot {
+                trailingDatePlaceholder
             }
         }
         .padding(.vertical, 4)
-        .padRowTrailingActionInset(enabled: !usesTrailingFavoriteAction)
+        .rowTrailingInset(enabled: !usesInlineAccountTintRail)
         .fixedFastListRowHeight()
         .accountTintRailOverlay(rowAccount, enabled: !usesInlineAccountTintRail)
         .fastListRowInsets()
-        #if os(macOS)
-            .onHover { isHovering = $0 }
-            .onChange(of: hoverIdentity) { _, _ in isHovering = false }
-        #endif
-    }
-
-    private func favoriteButton(title: String) -> some View {
-        FavoriteStarButton(
-            isFavorite: isFavorite,
-            title: title,
-            onToggle: onToggleFavorite,
-            isRowHovered: isHovering
-        )
-    }
-
-    private var hoverIdentity: FavoriteRowHoverIdentity {
-        FavoriteRowHoverIdentity(itemID: String(question.id), account: rowAccount)
     }
 
     private var trailingDatePlaceholder: some View {
@@ -245,14 +209,6 @@ struct QuestionRowHostableContent: View {
             .frame(width: FastListRowMetrics.dateColumnWidth)
             .layoutPriority(1)
             .allowsHitTesting(false)
-    }
-
-    private var usesTrailingFavoriteAction: Bool {
-        #if os(iOS)
-            horizontalSizeClass == .compact
-        #else
-            false
-        #endif
     }
 
     private var showsTrailingDateSlot: Bool {

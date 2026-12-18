@@ -247,16 +247,9 @@ struct PadBuddyApp: App {
             AppNavigation.shared.show(.questions)
 
         case "new-pad":
-            // Backs the Dock menu's New Pad item (the widget and Control Center buttons
-            // now route through `CreatePadIntent`/`applicationDidBecomeActive` instead,
-            // since they can't open this custom scheme). Switch to Pads and open the
-            // create sheet, the same flow as ⌘N - optionally pinning an account and
-            // seeding a favourite question, via the shared `routeNewPad`.
             let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
             let account = components?.queryItems?.first(where: { $0.name == "account" }).map { $0.value ?? "" }
-            let seedQuestionID = components?.queryItems?
-                .first(where: { $0.name == "question" })?.value.flatMap(Int.init)
-            AppNavigation.shared.routeNewPad(account: account, seedQuestionID: seedQuestionID)
+            AppNavigation.shared.routeNewPad(account: account)
 
         case "new-question":
             AppNavigation.shared.routeNewQuestion()

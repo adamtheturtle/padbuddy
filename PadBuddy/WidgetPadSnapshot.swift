@@ -15,7 +15,7 @@
 //
 
 import Foundation
-import OSLog
+import os
 
 /// Writes the recent-pads snapshots into the App Group container shared with the
 /// widget (the widget reads them back through its own parallel `WidgetSharedStore`
@@ -44,16 +44,8 @@ nonisolated enum WidgetSharedStore {
     private static let defaultPadsFile = "recent-pads.json"
     private static let accountsFile = "widget-accounts.json"
     static let padsFilePrefix = "recent-pads-"
-    static let favoritesFilePrefix = "widget-favorites-"
     static let logger = Logger(subsystem: "com.coderpad.app", category: "widget-shared-store")
 
-    /// One coder each for the whole store, rather than one per read or write.
-    /// `loadSnapshot` runs on every timeline refresh and the configuration queries
-    /// read the account index and favourites per query, so a fresh coder was being
-    /// allocated and thrown away on each of them (#2135). Both types are stateless
-    /// once configured — nothing here mutates their options — so one shared instance
-    /// behaves identically. `nonisolated(unsafe)` because these are read from
-    /// whichever thread the widget or the app's write queue happens to be on.
     static let encoder = JSONEncoder()
     static let decoder = JSONDecoder()
 
@@ -78,11 +70,6 @@ nonisolated enum WidgetSharedStore {
         guard let account, !account.isEmpty else { return defaultPadsFile }
 
         return "recent-pads-\(fileSafeAccount(account)).json"
-    }
-
-    /// File holding `account`'s favourite questions, for the New Pad button picker.
-    private static func favoritesFileName(account: String) -> String {
-        "widget-favorites-\(fileSafeAccount(account)).json"
     }
 
     static func containerURL(purpose: String) -> URL? {
@@ -130,15 +117,7 @@ nonisolated enum WidgetSharedStore {
         return false
     }
 
-    /// Atomic, and — on iOS — protected until the device is first unlocked.
-    ///
-    /// These files hold pad titles and favourite-question titles, and the writes took
-    /// the platform default, which on iOS leaves them readable while the device is
-    /// locked (#2600). `.completeUntilFirstUserAuthentication` rather than
-    /// `.complete`: a widget's timeline is rebuilt in the background well after the
-    /// user last unlocked, and `.complete` would make those reads fail and blank the
-    /// widget. macOS has no file-protection classes, so it keeps the plain atomic
-    /// write; the container there is already inside the user's sandboxed home.
+    /// Background timeline refreshes need access after the first unlock, even while locked.
     private static var writeOptions: Data.WritingOptions {
         #if os(iOS)
             [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
@@ -183,28 +162,11 @@ nonisolated enum WidgetSharedStore {
         save(unique, fileName: accountsFile, purpose: "widget account index")
     }
 
-    /// The most favourites written for one account.
-    ///
-    /// The whole list used to be serialized, so a large organization bloated the App
-    /// Group and slowed every widget configuration and read (#2186). The picker shows
-    /// a bounded list anyway, and favourites are already in the user's chosen order,
-    /// so the ones beyond this cap were never reachable from the widget.
-    static let maxStoredFavorites = 200
-
-    /// Atomically replaces `account`'s favourite-questions list.
-    static func saveFavorites(_ favorites: [WidgetQuestion], account: String) {
-        save(Array(favorites.prefix(maxStoredFavorites)),
-             fileName: favoritesFileName(account: account),
-             purpose: "widget favorite questions")
-    }
-
     /// Moves UUID-keyed files written by older versions onto the stable widget id.
     /// Existing stable files win, making this safe to repeat at every account sync.
     static func migrateAccountFiles(from legacyAccount: String, to stableAccount: String) {
         migrateFile(from: padsFileName(account: legacyAccount), to: padsFileName(account: stableAccount),
                     purpose: "recent pads identity migration")
-        migrateFile(from: favoritesFileName(account: legacyAccount), to: favoritesFileName(account: stableAccount),
-                    purpose: "favorite questions identity migration")
     }
 
     private static func migrateFile(from sourceName: String, to destinationName: String, purpose: String) {
@@ -221,11 +183,8 @@ nonisolated enum WidgetSharedStore {
         }
     }
 
-    /// Removes a removed account's per-account snapshot and favourites so they stop
-    /// lingering.
     static func deletePads(account: String) {
         remove(padsFileName(account: account), purpose: "account recent pads snapshot")
-        remove(favoritesFileName(account: account), purpose: "account favorite questions")
         // Queued handoffs naming this account outlived it, so a later drain routed a
         // create or open against an account that no longer exists (#2187).
         if !discardPendingRequests(account: account) {

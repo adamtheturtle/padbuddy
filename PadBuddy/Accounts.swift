@@ -135,7 +135,7 @@ extension Account: StorableAccount {
     /// different org), so the store invalidates this account's caches on update.
     /// Servers compare by canonical identity, not raw URL strings: a cosmetic edit
     /// (letter case, a trailing slash, an explicit default port) is the same
-    /// backend and must not purge caches, favorites, widget data, and per-account
+    /// backend and must not purge caches, widget data, and per-account
     /// UI state (#1156).
     nonisolated func pointsAtDifferentBackend(than other: Account) -> Bool {
         apiKey != other.apiKey || overrideServerIdentity != other.overrideServerIdentity
@@ -201,12 +201,7 @@ extension Account: StorableAccount {
                 WidgetSync.clearCurrent()
             }
         },
-        // Re-key shares the removal teardown but must not tombstone the widget
-        // snapshot: the account persists, so the tombstone would block every
-        // future widget refresh (#1022). The hooks hand over the full removed /
-        // previous account (buddy-kit 0.15.0); teardown is keyed by its id, plus
-        // its stable sync identity so the cloud-mirrored favorite order can be
-        // deleted too (#1150).
+        // Re-keying keeps the account alive, so only removal tombstones the widget snapshot.
         onRemoved: { tearDownAccountData($0.id, syncID: $0.syncID, isRekey: false) },
         onRekeyed: { tearDownAccountData($0.id, syncID: $0.syncID, isRekey: true) },
         logger: persistenceLogger
@@ -230,14 +225,6 @@ extension Account: StorableAccount {
     return nil
 }
 
-/// Drops everything keyed by a removed or re-keyed account: the network caches, the
-/// Spotlight index, the cached unauthorized verdict, and the personal data (favorites,
-/// pad-open history) — so a removed key leaves nothing behind
-/// and a re-keyed account (possibly a different org) can't re-attach stale per-org data
-/// (a leftover favorite id could even reattach to an unrelated question). #379
-///
-/// The caches keyed by client identity rather than account id are purged separately by
-/// ``ClientCacheTeardown``, which recovers the removed account's old credentials.
 @MainActor private func tearDownAccountData(_ id: UUID, syncID: String?, isRekey: Bool) {
     clearAccountCaches(id, isRekey: isRekey)
     clearAccountPreferencesAndDrafts(id, syncID: syncID)
@@ -264,9 +251,6 @@ extension Account: StorableAccount {
     ScreenCampaignSelectionStore.removeSelection(for: id)
     FilterSuggestionPreferences.shared.removeDismissals(account: id)
     AccountHealthMonitor.shared.clearUnauthorized(id)
-    FavoritePadsStore.shared.remove(account: id, syncID: syncID)
-    FavoriteQuestionsStore.shared.remove(account: id, syncID: syncID)
-    FavoritesOrderStore.shared.remove(account: id, syncID: syncID)
     PadOpenedStore.shared.remove(account: id, syncID: syncID)
     LiveFilterPersistence.shared.cancel(account: id)
     AccountScopedDefaults.purge(account: id)

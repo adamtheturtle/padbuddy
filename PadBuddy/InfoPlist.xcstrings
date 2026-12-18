@@ -37,38 +37,6 @@
         }
       }
     },
-    "CoderPad Favorite" : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "CoderPad Favourite"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Favorito de CoderPad"
-          }
-        }
-      }
-    },
-    "CoderPad Favorite Reorder" : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "CoderPad Favourite Reorder"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Reordenar favoritos de CoderPad"
-          }
-        }
-      }
-    },
     "New Pad" : {
       "localizations" : {
         "es" : {

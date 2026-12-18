@@ -29,6 +29,5 @@ They run against the seeded `-uiTesting` demo account and cover:
 
 - tapping a pad row replaces the "Select a pad" placeholder with detail content
 - the iPad Document Actions menu exposes Print, Export as Markdown, and Save Code
-- the favorite star is visible and toggles on iPad
 
 The existing macOS UI flow tests remain in `PadBuddyUITests/PadBuddyUITests.swift` behind `#if os(macOS)` because they use macOS-specific interaction APIs such as `XCUIElement.click()`.

@@ -8,7 +8,6 @@
 //
 
 import Foundation
-import SwiftUI
 
 /// A named filter+search snapshot. The fields are a superset across the pad and
 /// question lists — pads use state/team/dateRange, questions use draft — so one
@@ -158,11 +157,6 @@ enum SavedSearchKind: String, Codable, Hashable {
     case questions
 }
 
-/// The merged ("All Accounts") lists' persisted live-filter snapshot: the shared
-/// `NamedSearch` body plus the merged-only account and preset filters it cannot
-/// carry. Persisting only the `NamedSearch` subset silently broadened results on
-/// the next launch whenever an account filter or a Mine/Favorites preset was
-/// active (#913).
 struct MergedFilterSnapshot: Codable {
     var search: NamedSearch
     var accountFilter: UUID?
@@ -178,15 +172,13 @@ struct MergedFilterSnapshot: Codable {
     /// draft accounts with no resolvable sync id, carry nil.
     var accountFilterSyncID: String?
     var mineOnly: Bool
-    var favoritesOnly: Bool
 
     init(search: NamedSearch, accountFilter: UUID? = nil, accountFilterSyncID: String? = nil,
-         mineOnly: Bool = false, favoritesOnly: Bool = false) {
+         mineOnly: Bool = false) {
         self.search = search
         self.accountFilter = accountFilter
         self.accountFilterSyncID = accountFilterSyncID
-        (self.mineOnly, self.favoritesOnly) = Self.exclusivePresets(mineOnly: mineOnly,
-                                                                    favoritesOnly: favoritesOnly)
+        self.mineOnly = mineOnly
     }
 
     /// Lenient decoding so a snapshot persisted before a field existed still loads.
@@ -195,21 +187,6 @@ struct MergedFilterSnapshot: Codable {
         search = try container.decode(NamedSearch.self, forKey: .search)
         accountFilter = try container.decodeIfPresent(UUID.self, forKey: .accountFilter)
         accountFilterSyncID = try container.decodeIfPresent(String.self, forKey: .accountFilterSyncID)
-        (mineOnly, favoritesOnly) = try Self.exclusivePresets(
-            mineOnly: container.decodeIfPresent(Bool.self, forKey: .mineOnly) ?? false,
-            favoritesOnly: container.decodeIfPresent(Bool.self, forKey: .favoritesOnly) ?? false
-        )
-    }
-
-    /// Enforces that at most one preset is on.
-    ///
-    /// The two are mutually exclusive in the UI — each toolbar toggle turns the
-    /// other off — but they were decoded independently, so a snapshot corrupted or
-    /// written by a build that let both be set restored a list constrained to
-    /// "mine AND favorited", which is usually empty and offers no clue why (#2574).
-    /// Favorites wins: it is the narrower, more deliberate pick, and it is the one
-    /// whose toggle is visible in the merged questions bar.
-    private static func exclusivePresets(mineOnly: Bool, favoritesOnly: Bool) -> (Bool, Bool) {
-        favoritesOnly ? (false, true) : (mineOnly, false)
+        mineOnly = try container.decodeIfPresent(Bool.self, forKey: .mineOnly) ?? false
     }
 }

@@ -81,26 +81,15 @@ struct CreatePadIntent: AppIntent {
         true
     }
 
-    /// The account to switch to first (its UUID string), when the button was
-    /// configured to seed from a favourite question; nil creates a blank pad in the
-    /// current account. The seed question's id travels alongside it.
     @Parameter(title: "Account")
     var account: String?
-
-    @Parameter(title: "Question")
-    var question: Int?
 
     private var requestID = UUID()
 
     init() {}
 
-    init(account: String?, question: Int?) {
-        self.account = account
-        self.question = question
-    }
-
     func perform() async throws -> some IntentResult {
-        guard WidgetSharedStore.requestNewPad(account: account, question: question, requestID: requestID) else {
+        guard WidgetSharedStore.requestNewPad(account: account, requestID: requestID) else {
             throw WidgetIntentError.handoffFailed
         }
 

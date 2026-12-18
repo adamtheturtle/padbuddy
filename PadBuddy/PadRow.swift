@@ -48,9 +48,6 @@ private struct PadRowInfo: View, Equatable {
             .frame(maxWidth: .infinity, alignment: .leading)
             .clipped()
         }
-        // Read the title + metadata block as one VoiceOver element with a coherent
-        // label, rather than stopping on each badge/label separately. The favorite
-        // star stays its own action.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(presentation.accessibilityLabel)
     }
@@ -100,11 +97,6 @@ private struct PadRowDateLabel: View {
                     .help("Updated \(labels.tooltip)")
                     .frame(minWidth: FastListRowMetrics.dateColumnWidth, alignment: .trailing)
             } else {
-                // A `minWidth` frame is a floor, not a ceiling: an empty, infinitely
-                // flexible `Color.clear` inside one would grab all the row's leftover
-                // width (it has `layoutPriority(1)`), squishing the title and dragging
-                // the star left. Reserve exactly the column width so undated rows keep
-                // the star/date column aligned with dated rows without expanding (#635).
                 Color.clear
                     .frame(width: FastListRowMetrics.dateColumnWidth)
             }
@@ -114,121 +106,7 @@ private struct PadRowDateLabel: View {
     }
 }
 
-/// Inline favorite toggle on a pad/question row, à la Mail's flag: visible when pinned
-/// or when the pointer is over the row. The button always occupies its slot, so rows
-/// don't shift as the pointer moves.
-struct FavoriteStarButton: View {
-    let isFavorite: Bool
-    /// The row's display title, used only to phrase the accessibility label.
-    let title: String
-    let onToggle: () -> Void
-    var isRowHovered = false
-    /// Bumped on each tap to drive a light haptic on the toggle (#611). Tied to the tap,
-    /// not `isFavorite`, so a favorite changed elsewhere doesn't buzz this row.
-    @State private var feedbackTrigger = 0
-    var body: some View {
-        buttonWithFeedback
-            // The star is small visually, but its layout slot is the 44pt touch minimum on
-            // touch devices so the tappable area matches where the control appears.
-            .touchTarget()
-            // Highlight the star under the iPad trackpad/Magic Keyboard pointer (#586).
-            .pointerHoverEffect()
-        #if os(macOS)
-            // While invisible, the star must be neither clickable nor a VoiceOver
-            // stop: an invisible-but-live control toggled favorites on stray
-            // clicks and gave VoiceOver an undiscoverable element (#1711). The
-            // row's context menu still offers the favorite toggle throughout.
-            .opacity(isFavorite || isRowHovered ? 1 : 0)
-            .allowsHitTesting(isFavorite || isRowHovered)
-            .accessibilityHidden(!(isFavorite || isRowHovered))
-        #else
-            .opacity(1)
-        #endif
-            .help(isFavorite
-                ? String(localized: "Remove from Favorites")
-                : String(localized: "Add to Favorites"))
-            .accessibilityLabel(isFavorite ? "Remove \(title) from Favorites"
-                : "Add \(title) to Favorites")
-    }
-
-    @ViewBuilder
-    private var buttonWithFeedback: some View {
-        let button = Button {
-            feedbackTrigger += 1
-            onToggle()
-        } label: {
-            Image(systemName: isFavorite ? "star.fill" : "star")
-                .font(starFont)
-                .foregroundStyle(starStyle)
-                .contentTransition(.symbolEffect(.replace))
-                .accessibilityHidden(true)
-                .frame(width: minimumTouchTarget, height: minimumTouchTarget)
-                .background(starBackground, in: Circle())
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-
-        // Light tactile confirmation on touch devices; unavailable before visionOS 26 (#611).
-        #if os(visionOS)
-            if #available(visionOS 26.0, *) {
-                button.sensoryFeedback(.impact(flexibility: .soft), trigger: feedbackTrigger)
-            } else {
-                button
-            }
-        #else
-            button.sensoryFeedback(.impact(flexibility: .soft), trigger: feedbackTrigger)
-        #endif
-    }
-
-    private var starFont: Font {
-        #if os(iOS) || os(visionOS)
-            .body
-        #else
-            .caption
-        #endif
-    }
-
-    private var starStyle: AnyShapeStyle {
-        if isFavorite {
-            return AnyShapeStyle(.yellow)
-        }
-        if isRowHovered {
-            return AnyShapeStyle(Color.fastListRowPrimaryLabel)
-        }
-        #if os(visionOS)
-            return AnyShapeStyle(Color.fastListRowPrimaryLabel.opacity(0.74))
-        #else
-            return AnyShapeStyle(.secondary)
-        #endif
-    }
-
-    private var starBackground: Color {
-        if isFavorite {
-            return .yellow.opacity(0.16)
-        }
-        if isRowHovered {
-            return .secondary.opacity(0.10)
-        }
-        #if os(visionOS)
-            return .primary.opacity(0.08)
-        #else
-            return .clear
-        #endif
-    }
-
-    private var minimumTouchTarget: CGFloat {
-        #if os(iOS) || os(visionOS)
-            44
-        #else
-            18
-        #endif
-    }
-}
-
 extension Pad {
-    /// The row's primary label: the trimmed title, or the slug when the title is
-    /// empty *or whitespace-only* — an all-whitespace API title used to render a
-    /// blank primary label and blank favorite/accessibility text (#1713).
     var displayListTitle: String {
         let title = ExternalText.singleLine(title, limit: 200)
         if !title.isEmpty {
@@ -240,10 +118,6 @@ extension Pad {
 }
 
 enum FastListRowMetrics {
-    /// Fixed width of the right-aligned trailing date column shared by pad and question
-    /// rows. Reserving one common width keeps the favorite star seated in the same
-    /// horizontal slot across both lists (star, then date), so the star doesn't jump
-    /// when switching between Pads and Questions (#635, #650).
     static let dateColumnWidth: CGFloat = 78
 
     /// Fixed hosted-row height for the AppKit `FastList` backend. Pad and question rows
@@ -253,23 +127,12 @@ enum FastListRowMetrics {
     static let macHeight: CGFloat = 64
 }
 
-/// The pad row as hosted inside the `NSTableView`-backed `FastList` (#439). The
-/// title/metadata block is `.allowsHitTesting(false)` so left-clicks pass straight
-/// through the `NSHostingView` to the table for native selection; only the favorite
-/// star stays hittable so it can be toggled. Selection, double-click, swipe, drag, and
-/// the context menu are the table's job — so there's no `.contentShape`, `.draggable`,
-/// or `.contextMenu` here (those would re-swallow the click).
 struct PadRowHostableContent: View {
     let pad: Pad
     /// The account this row belongs to, named on the row only in the merged list
     /// (`nil` in the per-account list). (#604)
     var rowAccount: RowAccount?
     var ownerDisplay: String
-    /// Resolved by the list owner so the hosted row doesn't read the `@Observable`
-    /// favorites store while `NSTableView` recycles cells during scroll (#633).
-    var isFavorite: Bool
-    var onToggleFavorite: () -> Void
-    @State private var isHovering = false
     #if os(iOS)
         @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
@@ -288,46 +151,16 @@ struct PadRowHostableContent: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .clipped()
             .layoutPriority(0)
-            if usesTrailingFavoriteAction {
+
+            if showsTrailingDate {
                 PadRowDateLabel(updated: pad.informativeUpdatedAt)
-                favoriteButton
-            } else {
-                favoriteButton
-                if showsTrailingDate {
-                    PadRowDateLabel(updated: pad.informativeUpdatedAt)
-                }
             }
         }
         .padding(.vertical, 4)
-        .padRowTrailingActionInset(enabled: !usesTrailingFavoriteAction)
+        .rowTrailingInset(enabled: !usesInlineAccountTintRail)
         .fixedFastListRowHeight()
         .accountTintRailOverlay(rowAccount, enabled: !usesInlineAccountTintRail)
         .fastListRowInsets()
-        #if os(macOS)
-            .onHover { isHovering = $0 }
-            .onChange(of: hoverIdentity) { _, _ in isHovering = false }
-        #endif
-    }
-
-    private var favoriteButton: some View {
-        FavoriteStarButton(
-            isFavorite: isFavorite,
-            title: pad.displayListTitle,
-            onToggle: onToggleFavorite,
-            isRowHovered: isHovering
-        )
-    }
-
-    private var hoverIdentity: FavoriteRowHoverIdentity {
-        FavoriteRowHoverIdentity(itemID: pad.id, account: rowAccount)
-    }
-
-    private var usesTrailingFavoriteAction: Bool {
-        #if os(iOS)
-            horizontalSizeClass == .compact
-        #else
-            false
-        #endif
     }
 
     private var showsTrailingDate: Bool {
