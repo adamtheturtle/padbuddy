@@ -23,19 +23,18 @@
                     CoderPad data (your pads, questions, quota, and organization) so you can \
                     ask them about it in plain language.
                     """)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary)
                 } header: {
                     Text("What it does")
                 }
 
                 Section {
                     Toggle("Enable the MCP server", isOn: mcpServerEnabledBinding)
-                } footer: {
                     Text("""
                     When off, the server refuses to run, so assistants you have already added \
                     lose access the next time they start.
                     """)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary)
                 }
 
                 if mcpServerEnabled {

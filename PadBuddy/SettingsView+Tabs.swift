@@ -15,6 +15,7 @@ extension SettingsView {
                 Section {
                     Toggle(isOn: $launchAtLogin) {
                         Label("Launch at login", systemImage: "power")
+                            .foregroundStyle(Color.primary)
                     }
                     .onChange(of: launchAtLogin) { _, enabled in
                         // The rollback assignment below re-runs this handler with
@@ -55,7 +56,9 @@ extension SettingsView {
                         }
                     } label: {
                         Label("Show PadBuddy in", systemImage: "macwindow")
+                            .foregroundStyle(Color.primary)
                     }
+                    .pickerStyle(.segmented)
                     .onChange(of: presence) { _, _ in
                         // Switch the activation policy immediately; the menu-bar icon follows
                         // the same preference via the MenuBarExtra's isInserted binding.
@@ -169,6 +172,7 @@ extension SettingsView {
                 AppearancePicker(selection: appearanceSchemeBinding)
             } label: {
                 Label("Appearance", systemImage: "circle.lefthalf.filled")
+                    .foregroundStyle(Color.primary)
             }
         #else
             if horizontalSizeClass == .compact {
