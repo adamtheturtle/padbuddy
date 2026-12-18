@@ -236,6 +236,27 @@ extension ScreenCampaignCreationTests {
         #expect(draft.validationMessage != nil)
     }
 
+    @Test @MainActor
+    func `logo upload checks account before campaign creation`() async throws {
+        let client = ScreenClient.mock(key: "campaign-logo-" + UUID().uuidString)
+        let before = try await client.listCampaigns()
+        let model = ScreenCampaignCreationModel()
+        var draft = validDraft()
+        draft.options.customCommunication = true
+        draft.options.logo = try ScreenCampaignLogo(bytes: Data("GIF89a".utf8), filename: "logo.gif")
+        var checks = 0
+        let result = await model.create(draft, client: client, isCurrent: {
+            checks += 1
+            return checks == 1
+        })
+        #expect(result == nil)
+        #expect(checks == 2)
+        #expect(try await client.listCampaigns() == before)
+        let id = await model.create(draft, client: client, isCurrent: { true })
+        #expect(id != nil)
+        #expect(try await client.listCampaigns().count == before.count + 1)
+    }
+
     @Test
     func `logo types`() throws {
         #expect(try ScreenCampaignLogo(bytes: Data("GIF89a".utf8), filename: "logo").type == .gif)
