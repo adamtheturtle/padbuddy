@@ -74,7 +74,15 @@ private struct PadRowInfo: View, Equatable {
             AccountMetaLabel(account: account)
         }
         if let language = presentation.language {
-            MetaLabel(text: language)
+            #if os(visionOS)
+                Text(language)
+                    .font(.caption)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .foregroundStyle(Color.fastListRowSecondaryLabel)
+            #else
+                MetaLabel(text: language)
+            #endif
         }
         if presentation.interviewType == .takeHome {
             InterviewType.takeHome.chip
