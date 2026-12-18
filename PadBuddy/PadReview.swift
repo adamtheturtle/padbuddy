@@ -11,6 +11,9 @@ struct PadReview: View {
     var body: some View {
         List {
             if !isReadOnly, pad.status == .active {
+                NavigationLink("Switch to Bank Question") {
+                    BankQuestionEditor(client: client, padID: pad.id, reload: reload)
+                }
                 NavigationLink("Add External Question") {
                     ExternalQuestionEditor(client: client, padID: pad.id, reload: reload)
                 }
@@ -155,6 +158,54 @@ private struct ExternalQuestionEditor: View {
         defer { submitting = false }
         do {
             try await client.addExternalQuestion(padID: padID, question: draft.question())
+            await reload()
+            dismiss()
+        } catch {
+            failure = error.localizedDescription
+        }
+    }
+}
+
+private struct BankQuestionEditor: View {
+    let client: CoderPadClient
+    let padID: String
+    let reload: () async -> Void
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.isReadOnly) private var isReadOnly
+    @State private var identifier = ""
+    @State private var confirming = false
+    @State private var saving = false
+    @State private var failure: String?
+
+    private var questionID: Int? {
+        guard let value = Int(identifier.trimmingCharacters(in: .whitespacesAndNewlines)), value > 0 else { return nil }
+
+        return value
+    }
+
+    var body: some View {
+        Form {
+            TextField("Bank question ID", text: $identifier)
+            Text("Switching changes the active question for everyone in this pad. The pad must support environments.")
+            if let failure {
+                Text(failure).foregroundStyle(.red)
+            }
+            Button("Switch Question") { confirming = true }
+                .disabled(questionID == nil)
+                .confirmationDialog("Switch questions for everyone in \(padID)?", isPresented: $confirming) {
+                    Button("Switch Question") { Task { await submit() } }
+                }
+        }
+        .formStyle(.grouped).disabled(isReadOnly || saving)
+    }
+
+    private func submit() async {
+        guard !isReadOnly, !saving, let questionID else { return }
+
+        saving = true
+        defer { saving = false }
+        do {
+            try await client.updatePadWithoutRefetch(PadUpdate(id: padID, questionID: questionID))
             await reload()
             dismiss()
         } catch {

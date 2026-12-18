@@ -11,6 +11,30 @@ It gives each broad issue a concrete definition of done and separates source ins
 
 ## Accessibility — completed 2026-12-18
 
+The [macOS 0.5.0 audit](https://github.com/adamtheturtle/padbuddy/actions/runs/50393434040) ran on a hosted Mac with Xcode 27 and the isolated demo account.
+Across 12 checkpoints, including two visits to Settings, XCTest recorded 311 reports compared with 331 on the same route in 0.4.4.
+These counts include repeat reports.
+
+| Category | Reports |
+| --- | ---: |
+| Description or role | 174 |
+| Contrast | 115 |
+| Parent and child relationships | 12 |
+| Actions | 10 |
+
+On Pads, contrast reports fell from 11 to four.
+All seven date warnings cleared.
+The review tabs, keyboard hint and toolbar still drew contrast warnings.
+In Accounts, XCTest now identifies the selected account as selected static text.
+The unknown account role and unnamed outline warnings cleared, but XCTest flagged the selected row for contrast.
+
+The navigation and window reopening tests passed.
+The audit recorded findings without failing the tests.
+Issue #5619 tracks the remaining findings, including pad row roles and the sort action.
+Spoken VoiceOver output still needs a manual check.
+
+### Previous macOS audit for 0.4.4 — 2026-12-18
+
 The [macOS 0.4.4 Settings audit](https://github.com/adamtheturtle/padbuddy/actions/runs/50302897085) tested the layout in #5692 with the isolated demo account on a hosted Mac.
 Xcode 27 checked General after the switch to segmented controls and MCP Server after the warning moved into the form.
 

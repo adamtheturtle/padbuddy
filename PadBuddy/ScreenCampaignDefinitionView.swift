@@ -130,6 +130,20 @@ struct ScreenCampaignDefinitionContent: View {
                             }
                         }
 
+                    case let .questionWithFollowUp(id, followUp):
+                        ForEach([id, followUp], id: \.self) { questionID in
+                            NavigationLink {
+                                ScreenBankQuestionDetailView(client: client, bankIdentity: .init(
+                                    accountID: accountID, clientIdentity: client.taskIdentity
+                                ), questionID: questionID)
+                            } label: {
+                                VStack(alignment: .leading) {
+                                    Text(questionID == id ? "Question" : "Follow-up question")
+                                    Text(verbatim: questionID.uuidString).font(.caption)
+                                }
+                            }
+                        }
+
                     case let .randomQuestionSet(configuration):
                         DisclosureGroup("Random question set \(index + 1)") {
                             ScreenCampaignRandomSelectionDetails(configuration: configuration)

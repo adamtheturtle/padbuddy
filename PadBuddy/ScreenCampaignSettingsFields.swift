@@ -68,6 +68,7 @@ struct ScreenRandomQuestionFields: View {
 
     var body: some View {
         TextField("Domain", text: $draft.domain)
+        TextField("Domain ID", text: $draft.domainID)
         TextField("Skills separated by commas", text: $draft.skills)
         Picker("Random question type", selection: $draft.questionType) {
             Text("Default").tag(ScreenRandomQuestionConfiguration.QuestionType?.none)

@@ -19,11 +19,17 @@ struct ScreenCampaignCreationSheet: View {
             Form {
                 Section("Campaign") {
                     TextField("Name", text: $draft.name)
+                    Picker("Product", selection: $draft.product) {
+                        Text("Default").tag(ScreenCampaignCreation.Product?.none)
+                        Text("Screen").tag(ScreenCampaignCreation.Product?.some(.screen))
+                        Text("Qualify").tag(ScreenCampaignCreation.Product?.some(.qualify))
+                    }
                     TextField("Team UUID (optional)", text: $draft.teamID)
                     Text("Creating in \(accountName)").font(.caption)
                 }
                 questions
                 ScreenCampaignSettingsFields(draft: $draft.settings)
+                ScreenCampaignOptionFields(options: $draft.options)
                 if let message = draft.validationMessage ?? model.error {
                     Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
                 }
@@ -78,6 +84,13 @@ struct ScreenCampaignCreationSheet: View {
                     } else {
                         Picker("Question", selection: $question.questionID) {
                             Text("Choose a question").tag(UUID?.none)
+                            ForEach(bank.questions) { summary in
+                                Text(verbatim: ScreenBankText.localized(summary.title) ?? summary.id.uuidString)
+                                    .tag(Optional(summary.id))
+                            }
+                        }
+                        Picker("Follow-up question", selection: $question.followUp) {
+                            Text("None").tag(UUID?.none)
                             ForEach(bank.questions) { summary in
                                 Text(verbatim: ScreenBankText.localized(summary.title) ?? summary.id.uuidString)
                                     .tag(Optional(summary.id))

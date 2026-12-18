@@ -98,8 +98,8 @@ private struct PadRowDateLabel: View {
             if let updated {
                 let labels = RelativeDateLabel.labels(for: updated)
                 Text(labels.relative)
-                    .font(.caption)
-                    .foregroundStyle(Color.fastListRowSecondaryLabel)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(Color.fastListRowPrimaryLabel)
                     .lineLimit(1)
                     .fixedSize()
                     .help("Updated \(labels.tooltip)")

@@ -149,20 +149,21 @@ struct DetailSelectionPlaceholder: View {
                 Label("Tap a row in the list to continue", systemImage: "hand.tap")
             #endif
         }
-        .font(.caption)
+        .font(.callout.weight(.medium))
         .foregroundStyle(.primary)
+        .multilineTextAlignment(.center)
     }
 
     private var cardBackground: AnyShapeStyle {
-        if reduceTransparency {
-            #if os(macOS)
-                AnyShapeStyle(Color(nsColor: .windowBackgroundColor))
-            #else
+        #if os(macOS)
+            AnyShapeStyle(Color(nsColor: .textBackgroundColor))
+        #else
+            if reduceTransparency {
                 AnyShapeStyle(Color(uiColor: .systemBackground))
-            #endif
-        } else {
-            AnyShapeStyle(.regularMaterial)
-        }
+            } else {
+                AnyShapeStyle(.regularMaterial)
+            }
+        #endif
     }
 }
 

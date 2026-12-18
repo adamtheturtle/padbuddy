@@ -73,10 +73,13 @@ struct AccountRow: View {
                     .font(.callout.weight(.semibold))
                     .lineLimit(1)
                 HStack(spacing: 6) {
-                    Label(statusText, systemImage: statusSymbol)
-                        .font(.caption)
-                        .foregroundStyle(statusColor)
-                        .lineLimit(1)
+                    Label {
+                        Text(statusText).foregroundStyle(.primary)
+                    } icon: {
+                        Image(systemName: statusSymbol).foregroundStyle(statusColor)
+                    }
+                    .font(.caption)
+                    .lineLimit(1)
                     if account.hasScreenAccess {
                         Image(systemName: "person.crop.rectangle.stack.fill")
                             .font(.caption)
@@ -91,6 +94,7 @@ struct AccountRow: View {
         .padding(.vertical, 6)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
+        .accessibilityAddTraits(.isStaticText)
     }
 
     private var hasInvalidKey: Bool {
