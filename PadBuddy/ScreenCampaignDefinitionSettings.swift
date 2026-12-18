@@ -76,6 +76,9 @@ struct ScreenCampaignRandomSelectionDetails: View {
             if let domain = configuration.domain {
                 LabeledContent("Domain", value: domain)
             }
+            if let domainID = configuration.domainID {
+                LabeledContent("Domain ID", value: String(domainID))
+            }
             if let skills = configuration.skills {
                 LabeledContent("Skills", value: skills.joined(separator: ", "))
             }

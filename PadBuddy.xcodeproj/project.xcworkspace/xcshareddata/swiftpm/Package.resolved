@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/CoderPadKit.git",
       "state" : {
-        "revision" : "bb3230c19af37561f6f8d44f71f4e964aa25910f",
-        "version" : "0.8.0"
+        "revision" : "c4489da69c155813fee30da9a35913e91448f810",
+        "version" : "0.9.0"
       }
     },
     {
@@ -42,8 +42,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/CoderPadMCP.git",
       "state" : {
-        "revision" : "fad0604f6d6670bafec8f6794fd357f4204a2d42",
-        "version" : "0.7.0"
+        "revision" : "2e2a4fe12dde59c551b6db48385fc659fdf9ff47",
+        "version" : "0.8.0"
       }
     },
     {

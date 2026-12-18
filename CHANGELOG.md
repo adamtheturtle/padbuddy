@@ -3,6 +3,13 @@
 All notable changes to the CoderPad macOS app are recorded here.
 Versions follow the `v<MARKETING_VERSION>` tags that drive the release pipeline; the build number rises monotonically with every release.
 
+## v0.5.0
+
+- Switch everyone in an active pad to a bank question from Pad Review.
+- Create Screen campaigns with follow-up questions, domain IDs, product selection, automation, custom messages and a logo.
+- Add matching MCP tools and options, including dry runs.
+- Improve contrast for pad dates, selection hints and account status text.
+
 ## v0.4.4
 
 - Fix a crash when reopening the main window with an existing account.

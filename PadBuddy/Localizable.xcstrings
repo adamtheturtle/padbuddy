@@ -1,6 +1,246 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Automation and Communication" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatización y comunicación"
+          }
+        }
+      }
+    },
+    "Automation rules (JSON array)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reglas de automatización (matriz JSON)"
+          }
+        }
+      }
+    },
+    "Bank question ID" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ID de la pregunta del banco"
+          }
+        }
+      }
+    },
+    "Choose Logo…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir logotipo…"
+          }
+        }
+      }
+    },
+    "Choose a PNG, JPEG or GIF logo." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige un logotipo PNG, JPEG o GIF."
+          }
+        }
+      }
+    },
+    "Choose a domain name or a domain ID, not both." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige el nombre o el ID del dominio, pero no ambos."
+          }
+        }
+      }
+    },
+    "Choose a file no larger than 50 MiB." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige un archivo de hasta 50 MiB."
+          }
+        }
+      }
+    },
+    "Choose a regular file." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige un archivo normal."
+          }
+        }
+      }
+    },
+    "Communication (JSON object)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comunicación (objeto JSON)"
+          }
+        }
+      }
+    },
+    "Creating the campaign uploads this logo first." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al crear la campaña, se subirá primero este logotipo."
+          }
+        }
+      }
+    },
+    "Customize candidate communication" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personalizar la comunicación con los candidatos"
+          }
+        }
+      }
+    },
+    "Domain ID" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ID de dominio"
+          }
+        }
+      }
+    },
+    "Enter a JSON object containing only the listed communication fields." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduce un objeto JSON que solo contenga los campos de comunicación indicados."
+          }
+        }
+      }
+    },
+    "Enter automation rules as a nonempty JSON array of objects." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduce las reglas de automatización como una matriz JSON de objetos no vacía."
+          }
+        }
+      }
+    },
+    "Follow-up question" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pregunta de seguimiento"
+          }
+        }
+      }
+    },
+    "Logo" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logotipo"
+          }
+        }
+      }
+    },
+    "Optional fields: welcome_page, end_page, invitation_email, reminder_emails." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Campos opcionales: welcome_page, end_page, invitation_email, reminder_emails."
+          }
+        }
+      }
+    },
+    "Qualify" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualify"
+          }
+        }
+      }
+    },
+    "Reading logo…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leyendo el logotipo…"
+          }
+        }
+      }
+    },
+    "Remove Logo" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar logotipo"
+          }
+        }
+      }
+    },
+    "Switch Question" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar pregunta"
+          }
+        }
+      }
+    },
+    "Switch questions for everyone in %@?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cambiar la pregunta para todos los participantes de %@?"
+          }
+        }
+      }
+    },
+    "Switch to Bank Question" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar a una pregunta del banco"
+          }
+        }
+      }
+    },
+    "Switching changes the active question for everyone in this pad. The pad must support environments." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El cambio afecta a la pregunta activa de todos los participantes de este pad. El pad debe admitir entornos."
+          }
+        }
+      }
+    },
     "%@ (Project)" : {
       "localizations" : {
         "es" : {

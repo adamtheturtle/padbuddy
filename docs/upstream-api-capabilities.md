@@ -5,6 +5,19 @@ Keep it open until the remaining capabilities and their integration are complete
 This inventory distinguishes documented contracts, released SDK support, app integration, and live verification.
 Mock fixtures and HTTP 401 authentication failures do not establish a live contract's availability.
 
+## Campaigns and pad updates
+
+[The reference check](https://github.com/adamtheturtle/coderpad-openapi/actions/workflows/reference.yml) compares the published methods and paths with both shared specifications each week.
+It also reports changes in referenced schemas against the reviewed definitions.
+The 18 December 2026 review covered 31 Interview and 26 Screen operations.
+
+The Python SDK and CLI support bank question switching, optional quota counts, binary file markers, campaign options and temporary logos.
+CoderPadKit 0.9.0 supports campaign product, automation, communication, a single follow-up and random selection by domain ID.
+CoderPadMCP 0.8.0 exposes these options and temporary logo uploads to accounts with Screen writes enabled.
+PadBuddy offers bank question switching in Pad Review and the Screen options in New Screen Campaign.
+Logo uploads require account permission and happen before campaign creation.
+Local tests use synthetic data.
+
 ## Person identity and roles
 
 The documented [current-user endpoint](https://developers.coderpad.io/reference/getuser) exists.

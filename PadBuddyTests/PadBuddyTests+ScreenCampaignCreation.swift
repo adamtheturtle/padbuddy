@@ -206,3 +206,41 @@ struct ScreenCampaignCreationTests {
         ScreenCampaignDraft(name: "Native Campaign", questions: [ScreenCampaignQuestionDraft(questionID: UUID())])
     }
 }
+
+extension ScreenCampaignCreationTests {
+    @Test
+    func `campaign options and follow ups`() {
+        let first = UUID()
+        let second = UUID()
+        var draft = ScreenCampaignDraft(name: "Campaign")
+        draft.questions = [.init(questionID: first, followUp: second), .init(random: .init(domainID: "12"))]
+        draft.product = .qualify
+        draft.options.automationEnabled = true
+        #expect(draft.validationMessage != nil)
+        draft.options.rules = #"[{"actions":[]}]"#
+        draft.options.customCommunication = true
+        draft.options.messages = #"{"logo":"untrusted"}"#
+        #expect(draft.validationMessage != nil)
+        draft.options.messages = "{}"
+        draft.options.uploadedLogo = "temporary"
+        #expect(draft.validationMessage == nil)
+        #expect(draft.request.questions == [.questionWithFollowUp(first, followUp: second),
+                                            .randomQuestionSet(.init(domainID: 12))])
+        #expect(draft.request.communication?["logo"] == .string("temporary"))
+        #expect(draft.request.product == .qualify)
+        #expect(draft.request.automation?.enabled == true)
+        draft.questions[1].random?.domain = "Swift"
+        #expect(draft.validationMessage != nil)
+        draft.questions[1].random?.domain = ""
+        draft.questions[0].followUp = first
+        #expect(draft.validationMessage != nil)
+    }
+
+    @Test
+    func `logo types`() throws {
+        #expect(try ScreenCampaignLogo(bytes: Data("GIF89a".utf8), filename: "logo").type == .gif)
+        #expect(try ScreenCampaignLogo(bytes: Data([255, 216, 255]), filename: "logo").type == .jpeg)
+        #expect(try ScreenCampaignLogo(bytes: Data([137, 80, 78, 71, 13, 10, 26, 10]), filename: "logo").type == .png)
+        #expect(throws: CoderPadError.self) { try ScreenCampaignLogo(bytes: Data(), filename: "logo.png") }
+    }
+}

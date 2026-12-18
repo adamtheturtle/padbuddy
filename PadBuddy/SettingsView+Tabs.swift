@@ -295,8 +295,10 @@ extension SettingsView {
                         isCurrent: account.id == store.currentAccountID && !store.isMergedView
                     )
                     .tag(account.id)
+                    .accessibilityAddTraits(selectedAccountID == account.id ? .isSelected : [])
                 }
             }
+            .accessibilityLabel("Accounts")
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
 
