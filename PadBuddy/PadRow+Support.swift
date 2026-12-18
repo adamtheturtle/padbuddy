@@ -109,7 +109,8 @@ extension Color {
         #if os(iOS)
             Color(platformColor: .secondaryLabel).opacity(0.88)
         #elseif os(visionOS)
-            secondary.opacity(0.96)
+            // Secondary can resolve to dark text on the spatial list material.
+            .primary
         #else
             primary.opacity(0.8)
         #endif
