@@ -58,6 +58,7 @@ struct NewPadSheet: View {
     @State var title = ""
     @State var titleEdited = false
     @State var titleAutofilledFromQuestionID: Int?
+    @State var liveLanguages: [EnvironmentChoice] = []
     @State var language = "python3"
     /// Set once the user picks a language themselves, so a late-arriving org
     /// default doesn't overwrite their choice.
@@ -123,7 +124,6 @@ struct NewPadSheet: View {
             }
     }
 
-    @ViewBuilder
     private var sheetContent: some View {
         #if os(iOS)
             NavigationStack {
@@ -166,14 +166,7 @@ struct NewPadSheet: View {
                 }
 
                 if selectedQuestionID == nil {
-                    Picker("Language", selection: languageSelection) {
-                        ForEach(CoderPadLanguages.pickerOptions, id: \.self) {
-                            Text($0.coderPadLanguageDisplayName).tag($0)
-                        }
-                        if !CoderPadLanguages.pickerOptions.contains(language) {
-                            Text(language.coderPadLanguageDisplayName).tag(language)
-                        }
-                    }
+                    liveLanguagePicker
                 }
 
                 LabeledContent("Owner") {
@@ -195,7 +188,7 @@ struct NewPadSheet: View {
 
                 Toggle("Private", isOn: $isPrivate)
                 Toggle("Execution enabled", isOn: $executionEnabled)
-                PadAccessFields(draft: $accessDraft, creation: true)
+                PadAccessFields(draft: $accessDraft, creation: true, client: client)
             }
             .formStyle(.grouped)
             .onChange(of: selectedQuestionID) { _, newValue in
@@ -274,7 +267,7 @@ struct NewPadSheet: View {
 
     /// The language picker's binding, marking the choice as user-made so the org
     /// default no longer overrides it.
-    private var languageSelection: Binding<String> {
+    var languageSelection: Binding<String> {
         Binding(get: { language }, set: {
             language = $0
             languageEdited = true

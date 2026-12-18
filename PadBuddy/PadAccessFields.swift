@@ -3,6 +3,7 @@ import SwiftUI
 struct PadAccessFields: View {
     @Binding var draft: PadAccessDraft
     var creation = false
+    var client: CoderPadClient?
 
     var body: some View {
         Section("Interviewer Access and Coaching") {
@@ -11,6 +12,9 @@ struct PadAccessFields: View {
             if draft.replaceEmails {
                 TextField("Allowed interviewer emails", text: $draft.emails, axis: .vertical)
                     .lineLimit(2 ... 6)
+                if let client {
+                    InterviewerLookup(client: client, draft: $draft).id(client.taskIdentity)
+                }
                 Text("An empty list removes all explicitly allowed interviewers. The owner keeps access.")
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -64,7 +68,7 @@ struct PadAccessEditor: View {
                         Text("The service did not provide the allowed interviewer list.")
                     }
                 }
-                PadAccessFields(draft: $draft)
+                PadAccessFields(draft: $draft, client: client)
                 if let error = model.error ?? draft.validationMessage {
                     Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
                 }
@@ -94,5 +98,47 @@ struct PadAccessEditor: View {
         #if os(macOS)
             .frame(minWidth: 500, minHeight: 420)
         #endif
+    }
+}
+
+private struct InterviewerLookup: View {
+    let client: CoderPadClient
+    @Binding var draft: PadAccessDraft
+    @State private var email = ""
+    @State private var requested = ""
+
+    var body: some View {
+        DisclosureGroup("Find Organization Users") {
+            TextField("Email address", text: $email)
+                .onChange(of: email) { requested = "" }
+            Button("Look Up") { requested = EmailValidation.normalized(email) }
+                .disabled(!EmailValidation.isPlausibleAddress(EmailValidation.normalized(email)))
+            if !requested.isEmpty {
+                ReviewLoad {
+                    try await client.organizationUsers(email: requested)
+                } content: { users in
+                    if users.isEmpty {
+                        Text("No matching users.")
+                    }
+                    ForEach(users, id: \.email) { user in
+                        Button {
+                            draft.appendInterviewer(user.email)
+                        } label: {
+                            Label(user.email, systemImage: "person.badge.plus")
+                        }
+                    }
+                }.id(requested)
+            }
+        }
+    }
+}
+
+extension PadAccessDraft {
+    mutating func appendInterviewer(_ email: String) {
+        let address = EmailValidation.normalized(email)
+        guard let existing = replacementEmails, !existing.contains(address),
+              EmailValidation.isPlausibleAddress(address) else { return }
+
+        emails = (existing + [address]).joined(separator: ", ")
     }
 }

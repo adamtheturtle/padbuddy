@@ -9,13 +9,11 @@
 //  community stats.
 //
 
-#if os(macOS)
-    import AppKit
-#else
+#if !os(macOS)
     import QuickLook
+    import UniformTypeIdentifiers
 #endif
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct ScreenTestDetailView: View {
     let client: ScreenClient
@@ -79,6 +77,7 @@ struct ScreenTestDetailView: View {
                 header
                 detailsSection
                 ScreenQuestionResultsView(session: session)
+                AssessmentPlayback(client: client, session: session).id(fetchIdentity)
                 ScreenAIConversationsSection(client: client, session: session)
                 ScreenProjectArchivesSection(client: client, session: session)
                 if let report = session.report {

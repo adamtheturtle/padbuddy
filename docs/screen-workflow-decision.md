@@ -54,3 +54,11 @@ Create focused issues only when a concrete API-backed workflow is confirmed:
 - Add native campaign archive/pin/edit actions if the Screen API supports them.
 - Add bulk resend/cancel/delete only after designing partial-failure UI.
 - Add richer report sharing/export controls if user testing shows users need additional report controls.
+
+## Assessment review
+
+Campaign details include insights and a full replacement editor for automation rules.
+The editor reads the existing configuration first, preserves additional rule fields, requires confirmation, and reloads after saving.
+Account settings display the Screen recruiter ID and teams separately from Interview identity.
+Question Playback opens a timeline for each UUID result and supports verbose events.
+Viewing recorded events never executes candidate code.

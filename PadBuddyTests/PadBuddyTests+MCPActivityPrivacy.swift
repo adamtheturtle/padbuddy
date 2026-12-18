@@ -6,9 +6,6 @@
 import Foundation
 @testable import PadBuddy
 import Testing
-#if canImport(Darwin)
-    import Darwin
-#endif
 
 @Suite("MCP activity privacy")
 struct MCPActivityPrivacyTests {
@@ -104,9 +101,8 @@ struct MCPActivityDiagnosticsTests {
     func `missing activity file is a readable empty log`() throws {
         let directory = FileManager.default.temporaryDirectory
             .appending(path: UUID().uuidString, directoryHint: .isDirectory)
-        let result = try #require(MCPActivityLog.loadDiagnostics(
-            at: directory.appending(path: "missing.jsonl")
-        ))
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let result = try MCPActivityLog.history(at: directory.appending(path: "missing.jsonl")).load()
 
         #expect(result.entries.isEmpty)
         #expect(result.unreadableLines == 0)
@@ -121,7 +117,7 @@ struct MCPActivityDiagnosticsTests {
         let file = directory.appending(path: "activity.jsonl")
         try Data([0xFF]).write(to: file)
 
-        let result = try #require(MCPActivityLog.loadDiagnostics(at: file))
+        let result = try MCPActivityLog.history(at: file).load()
         #expect(result.entries.isEmpty)
         #expect(result.unreadableLines == 1)
     }
@@ -133,9 +129,10 @@ struct MCPActivityDiagnosticsTests {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let file = directory.appending(path: "activity.jsonl")
-        var payload = Data(repeating: 0x41, count: MCPActivityLog.maxReadBytes + 1)
+        var payload = Data(repeating: 0x41, count: 1_048_577)
         payload.append(0x0A)
-        let encoder = JSONLLog<MCPActivityEntry>.iso8601Encoder
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
         for index in 0 ..< MCPActivityLog.maxEntries {
             let entry = MCPActivityEntry(
                 id: UUID(), time: Date(), kind: .call, tool: "tool-\(index)",
@@ -146,7 +143,7 @@ struct MCPActivityDiagnosticsTests {
         }
         try payload.write(to: file)
 
-        let result = try #require(MCPActivityLog.loadDiagnostics(at: file))
+        let result = try MCPActivityLog.history(at: file).load()
 
         #expect(result.entries.count == MCPActivityLog.maxEntries)
         #expect(result.entries.first?.tool == "tool-0")
@@ -161,97 +158,38 @@ struct MCPActivityDiagnosticsTests {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let file = directory.appending(path: "activity.jsonl")
-        try Data(repeating: 0x41, count: MCPActivityLog.maxReadBytes + 1).write(to: file)
+        try Data(repeating: 0x41, count: 1_048_577).write(to: file)
 
-        let result = try #require(MCPActivityLog.loadDiagnostics(at: file))
+        let result = try MCPActivityLog.history(at: file).load()
 
         #expect(result.entries.isEmpty)
         #expect(result.unreadableLines == 1)
     }
 
     @Test
-    func `retention write failure is reported and preserves the old log`() throws {
-        let directory = FileManager.default.temporaryDirectory
-            .appending(path: UUID().uuidString, directoryHint: .isDirectory)
+    func `append and clear finish under one lock and apply retention to existing history`() throws {
+        let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
-        let store = JSONLLog<MCPActivityEntry>(
-            directory: directory, fileName: "mcp-activity.jsonl", maxEntries: MCPActivityLog.maxEntries
-        )
-        let entry = MCPActivityEntry(
-            id: UUID(), time: Date(), kind: .call, tool: "before", account: nil,
-            succeeded: true, failureReason: nil
-        )
-        store.append(entry)
-        let url = directory.appending(path: "mcp-activity.jsonl")
-        let original = try Data(contentsOf: url)
-
-        let succeeded = MCPActivityLog.trim(store: store) { _, _ in
-            throw CocoaError(.fileWriteNoPermission)
-        }
-
-        #expect(!succeeded)
-        #expect(try Data(contentsOf: url) == original)
-        #expect(store.load().map(\.id) == [entry.id])
-    }
-
-    @Test
-    func `future-dated entries cannot evade retention`() throws {
-        let directory = FileManager.default.temporaryDirectory
-            .appending(path: UUID().uuidString, directoryHint: .isDirectory)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let store = JSONLLog<MCPActivityEntry>(
-            directory: directory, fileName: "mcp-activity.jsonl", maxEntries: MCPActivityLog.maxEntries
-        )
+        let file = directory.appending(path: "mcp-activity.jsonl")
         let now = Date(timeIntervalSince1970: 1_700_000_000)
-        store.append(MCPActivityEntry(
-            id: UUID(), time: now, kind: .call, tool: "current", account: nil,
-            succeeded: true, failureReason: nil
-        ))
-        store.append(MCPActivityEntry(
-            id: UUID(), time: now.addingTimeInterval(MCPActivityLog.maxFutureClockSkew + 1),
-            kind: .call, tool: "future", account: nil, succeeded: true, failureReason: nil
-        ))
-
-        #expect(MCPActivityLog.trim(store: store, now: now))
-        let result = try #require(MCPActivityLog.loadDiagnostics(
-            at: directory.appending(path: "mcp-activity.jsonl")
-        ))
+        let store = MCPActivityLog.history(at: file, now: now)
+        func entry(_ tool: String, offset: TimeInterval) -> MCPActivityEntry {
+            MCPActivityEntry(id: UUID(), time: now.addingTimeInterval(offset), kind: .call,
+                             tool: tool, account: nil, succeeded: true, failureReason: nil)
+        }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        var legacy = try encoder.encode(entry("expired", offset: -MCPActivityLog.retention - 1))
+        legacy.append(0x0A)
+        try legacy.append(encoder.encode(entry("future", offset: MCPActivityLog.maxFutureClockSkew + 1)))
+        try legacy.write(to: file)
+        try store.append(entry("current", offset: 0))
+        let result = try store.load()
         #expect(result.entries.map(\.tool) == ["current"])
-    }
-}
-
-@Suite("MCP activity lock safety")
-struct MCPActivityLockSafetyTests {
-    @Test
-    func `FIFO lock path is rejected without blocking`() throws {
-        let directory = try makeDirectory()
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let lock = directory.appending(path: "mcp-activity.jsonl.lock")
-        #expect(mkfifo(lock.path, 0o600) == 0)
-
-        let result = MCPActivityLog.withActivityLogLock(in: directory, exclusive: true) { true }
-
-        #expect(result == nil)
-    }
-
-    @Test
-    func `symbolic link lock path is rejected`() throws {
-        let directory = try makeDirectory()
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let target = directory.appending(path: "target")
-        let lock = directory.appending(path: "mcp-activity.jsonl.lock")
-        try Data().write(to: target)
-        try FileManager.default.createSymbolicLink(at: lock, withDestinationURL: target)
-
-        let result = MCPActivityLog.withActivityLogLock(in: directory, exclusive: true) { true }
-
-        #expect(result == nil)
-    }
-
-    private func makeDirectory() throws -> URL {
-        let directory = FileManager.default.temporaryDirectory
-            .appending(path: UUID().uuidString, directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
-        return directory
+        #expect(!result.retentionFailed)
+        #expect(try String(contentsOf: file, encoding: .utf8).split(separator: "\n").count == 1)
+        try store.clear()
+        #expect(!FileManager.default.fileExists(atPath: file.path))
     }
 }

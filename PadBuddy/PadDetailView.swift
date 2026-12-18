@@ -5,9 +5,7 @@
 
 // swiftlint:disable file_length
 
-#if os(macOS)
-    import AppKit
-#else
+#if !os(macOS)
     import UIKit
     import UniformTypeIdentifiers
 #endif
@@ -158,6 +156,12 @@ struct PadDetailView: View { // swiftlint:disable:this type_body_length
             ToolbarSpacer(.fixed)
         #endif
         detailReloadToolbarItem
+        ToolbarItem(id: "review-files", placement: detailToolbarLeadingPlacement) {
+            ReviewSheet(title: "Pad Review", icon: "doc.text.magnifyingglass") {
+                PadReview(client: client, pad: pad, environments: environments) { await load() }
+                    .id(pad.id)
+            }.id(client.taskIdentity)
+        }
         if let url = pad.webURL(fallbackBase: client.baseURL) {
             ToolbarItem(id: "share-pad", placement: detailToolbarLeadingPlacement) {
                 ShareLink(item: url) {
@@ -196,6 +200,29 @@ struct PadDetailView: View { // swiftlint:disable:this type_body_length
             .defaultCustomization(.hidden)
         #endif
         #if !os(macOS) && !os(visionOS)
+            exportToolbarItems
+        #endif
+        // Opt-in only: hidden by default in the customizable toolbar so it
+        // doesn't crowd the common case, but available to add for users who end
+        // interviews often. Routes through the same confirmation as the Pad menu.
+        #if !os(visionOS)
+            ToolbarItem(id: "end-interview", placement: detailToolbarTrailingPlacement) {
+                Button(role: .destructive) {
+                    armEndInterview()
+                } label: {
+                    Label("End Interview", systemImage: "stop.circle")
+                }
+                .tint(.red)
+                .disabled(destructiveMutation.isActive || pad.status != .active || isReadOnly)
+                .help("End the live interview session")
+            }
+            .defaultCustomization(.hidden)
+        #endif
+    }
+
+    #if !os(macOS) && !os(visionOS)
+        @ToolbarContentBuilder
+        private var exportToolbarItems: some CustomizableToolbarContent {
             ToolbarItem(id: "print", placement: detailToolbarTrailingPlacement) {
                 Button { printPadDocument() } label: {
                     Label("Print", systemImage: "printer")
@@ -215,24 +242,8 @@ struct PadDetailView: View { // swiftlint:disable:this type_body_length
                 .disabled(!hasSavableCode)
             }
             .defaultCustomization(.hidden)
-        #endif
-        // Opt-in only: hidden by default in the customizable toolbar so it
-        // doesn't crowd the common case, but available to add for users who end
-        // interviews often. Routes through the same confirmation as the Pad menu.
-        #if !os(visionOS)
-            ToolbarItem(id: "end-interview", placement: detailToolbarTrailingPlacement) {
-                Button(role: .destructive) {
-                    armEndInterview()
-                } label: {
-                    Label("End Interview", systemImage: "stop.circle")
-                }
-                .tint(.red)
-                .disabled(destructiveMutation.isActive || pad.status != .active || isReadOnly)
-                .help("End the live interview session")
-            }
-            .defaultCustomization(.hidden)
-        #endif
-    }
+        }
+    #endif
 
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
@@ -347,7 +358,6 @@ struct PadDetailView: View { // swiftlint:disable:this type_body_length
         #endif
     }
 
-    @ViewBuilder
     private func exportDialog(_ content: some View) -> some View {
         #if !os(macOS)
             content.fileExporter(

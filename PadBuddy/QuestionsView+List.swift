@@ -160,6 +160,13 @@ extension QuestionsView {
             // The search field itself lives on the `NavigationSplitView` in `MainSplit`
             // (trailing window toolbar, Finder-style); this column only owns the section
             // actions below.
+            .safeAreaInset(edge: .bottom) {
+                ReviewSheet(title: "Question Catalogue", icon: "books.vertical") {
+                    CatalogueBrowser(client: client)
+                }
+                .id(client.taskIdentity)
+                .padding(.vertical, 6)
+            }
             .toolbar(id: "questions") {
                 #if os(iOS)
                     ToolbarItem(id: "questions-actions", placement: .topBarTrailing) {

@@ -74,6 +74,10 @@ extension AccountEditor {
             DisclosureGroup(isExpanded: $screenExpanded) {
                 screenFields
                     .padding(.top, 8)
+                if hasScreenKey, screenValidation == .valid || screenCredentialsSaveable,
+                   let client = draft.makeScreenClient() {
+                    ScreenOwner(client: client)
+                }
             } label: {
                 screenSectionHeader
             }

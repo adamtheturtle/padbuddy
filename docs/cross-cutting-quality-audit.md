@@ -9,7 +9,63 @@ Tracking issues:
 This checklist is scoped to the parts of the app identified in the platform parity audit.
 It gives each broad issue a concrete definition of done and separates source inspection from device verification.
 
-## Accessibility — completed 2026-11-12
+## Accessibility — completed 2026-12-18
+
+The [macOS 0.4.3 audit](https://github.com/adamtheturtle/padbuddy/actions/runs/50244689721) focused on Settings, where the app reports MCP activity.
+Xcode 27 ran `XCUIApplication.performAccessibilityAudit` on a GitHub-hosted Mac with the isolated demo account.
+The runner opened General and selected MCP Server.
+
+| Surface | Action | Contrast | Element Description |
+|---|---:|---:|---:|
+| General | 2 | 0 | 2 |
+| MCP Server | 0 | 2 | 2 |
+
+Both MCP contrast checks reported failures.
+The audit also reported one missing description before Settings opened.
+These warnings remain part of the [accessibility investigation](https://github.com/adamtheturtle/padbuddy/issues/5619).
+The runner did not reach the pad or question lists.
+The organization question list keeps its navigation label, destination and empty state in a separate view builder.
+VoiceOver and physical device checks remain outstanding.
+
+### Previous macOS audit — 2026-12-17
+
+Xcode 27 ran all six macOS accessibility checks through `XCUIApplication.performAccessibilityAudit` on the isolated 0.4.0 demo build.
+Xcode flagged 293 warnings across eight screens, including repeat findings.
+The contrast column includes 49 failures and 51 near passes across all screens.
+Hit Region and Element Detection each returned zero warnings.
+
+| Surface | Action | Contrast | Element Description | Parent/Child |
+|---|---:|---:|---:|---:|
+| Pad list | 1 | 5 | 28 | 1 |
+| Pad detail | 2 | 12 | 31 | 3 |
+| Pad Review | 2 | 14 | 40 | 0 |
+| Pad Code | 1 | 4 | 34 | 5 |
+| Question list | 1 | 12 | 6 | 1 |
+| Question detail | 3 | 22 | 8 | 6 |
+| Screen campaign list | 0 | 9 | 6 | 0 |
+| Settings | 0 | 22 | 14 | 0 |
+
+Switching from a selected question to Screen crashed during AppKit toolbar layout in the first run.
+After moving the catalogue button below the list, the same interaction completed and the campaign search field appeared.
+The audit also opened and dismissed Pad Review and navigated to Code.
+No further blocking issues were observed in that run.
+The warnings include repeated descriptions, unknown roles and parent relationships across screens.
+See [#5619](https://github.com/adamtheturtle/padbuddy/issues/5619) for the ongoing accessibility investigation.
+VoiceOver and physical device checks remain outstanding.
+
+### Version 0.4.1 source review — 2026-12-17
+
+The release compiler stopped before publishing 0.4.0.
+For 0.4.1, the organization browser extracts the pad link, question link and user lookup into computed views.
+Inlining those views and ignoring whitespace reproduced the original source, including control order, labels and actions.
+The MCP version points to the same commit as the 0.4.0 release project.
+The hosted navigation test under Thread Sanitizer later reproduced the toolbar crash when switching from a selected question to Screen.
+AppKit reported an invalid toolbar item size during layout.
+The macOS campaign list now waits a main queue turn before it installs the incoming toolbar.
+The measurements above come from the 0.4.0 demo session.
+The organization browser was outside that session's eight screens.
+
+### Previous macOS audit — 2026-11-12
 
 Xcode 27 Accessibility Inspector ran against the isolated macOS 0.3.2 release candidate, including the SDK 0.7.2 starter-file changes.
 Element Description, Hit Region, Contrast, Element Detection, Parent/Child, and Action checks were enabled. Inspector reported 298 warnings and 96 duplicates, across ten completed runs; [#5619](https://github.com/adamtheturtle/padbuddy/issues/5619) records their counts and remaining investigation.

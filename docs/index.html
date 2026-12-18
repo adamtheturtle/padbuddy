@@ -209,8 +209,11 @@
         </svg>
       </button>
       <figure class="feature-shot feature-shot--widget">
-        <img src="assets/screenshot-widget.png" width="528" height="304" loading="lazy" decoding="async"
-             alt="PadBuddy's recent pads widget showing upcoming and recent CoderPad interviews." />
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-widget-dark.png" />
+          <img src="assets/screenshot-widget.png?v=20261217-retina" width="1296" height="726" loading="lazy" decoding="async"
+               alt="PadBuddy’s Recent Pads widget with a New Pad button and three interviews showing languages and update times." />
+        </picture>
       </figure>
     </dialog>
     <p class="availability-note wrap reveal">Requires CoderPad Enterprise</p>
