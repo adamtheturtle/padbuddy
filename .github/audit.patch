@@ -73,7 +73,7 @@ index 88098fb..a6a7cae 100644
 +                Thread.sleep(forTimeInterval: 0.7)
 +                print("AXPAGE", page)
 +                try app.performAccessibilityAudit { issue in
-+                    print("AXISSUE", page, issue.auditType.rawValue, issue.compactDescription, issue.element?.label ?? "no label")
++                    print("AXISSUE", page, issue.auditType.rawValue, issue.compactDescription, issue.detailedDescription, issue.element?.debugDescription ?? "no element")
 +                    return true
 +                }
 +            }
