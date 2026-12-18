@@ -34,13 +34,13 @@ struct MarkdownText: View {
     var body: some View {
         #if os(tvOS)
             if raw.isEmpty {
-                Text("(empty)").foregroundStyle(.secondary)
+                Text("Empty").foregroundStyle(.secondary)
             } else {
                 structured
             }
         #else
             if raw.isEmpty {
-                Text("(empty)").foregroundStyle(.secondary)
+                Text("Empty").foregroundStyle(.secondary)
             } else if isRasterizedForPrint {
                 // Skip the selection overlay when rasterizing for print (#582); it can't be
                 // flattened into a bitmap and has no meaning on a static page. `.disabled` and
