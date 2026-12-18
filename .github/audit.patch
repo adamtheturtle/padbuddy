@@ -1,12 +1,10 @@
 diff --git a/PadBuddyUITests/PadBuddyUITests.swift b/PadBuddyUITests/PadBuddyUITests.swift
-index 88098fb..57c162d 100644
+index 88098fb..0387f2b 100644
 --- a/PadBuddyUITests/PadBuddyUITests.swift
 +++ b/PadBuddyUITests/PadBuddyUITests.swift
-@@ -80,8 +80,12 @@ import XCTest
-             if let windowSize {
+@@ -81,7 +81,10 @@ import XCTest
                  app.launchArguments += ["-uiTestingWindowSize", windowSize]
              }
-+            app.launchArguments += ["-uiTestingNoAccounts"]
              app.launch()
 -            app.showPadBuddyMainWindow()
 +            app.activate()
@@ -16,7 +14,7 @@ index 88098fb..57c162d 100644
              if throughAccountSetup {
                  app.addPadBuddyDemoAccountFromWelcome()
              }
-@@ -106,63 +110,85 @@ import XCTest
+@@ -106,63 +109,91 @@ import XCTest
          /// round-trip is a superset of the other two. UI tests stay a thin smoke layer;
          /// the unit + render tiers carry the real coverage.
          @MainActor
@@ -61,15 +59,6 @@ index 88098fb..57c162d 100644
 -            app.typeKey("2", modifierFlags: .command) // View ▸ Questions
 -            XCTAssertTrue(row("Two Sum", in: app).waitForExistence(timeout: Self.listLoadTimeout),
 -                          "A seeded demo question should appear after switching to Questions")
--
--            // With a question selected, switching to Screen replaces both toolbars.
--            // AppKit previously crashed during layout in this transition.
--            XCTAssertTrue(app.buttons["Question Catalogue"].firstMatch.waitForExistence(timeout: 5))
--            clickRow("Two Sum", in: app)
--            let screen = app.windows["main"].buttons["Screen"].firstMatch
--            XCTAssertTrue(screen.waitForExistence(timeout: 5))
--            screen.click()
--            XCTAssertTrue(app.searchFields["Search campaigns"].waitForExistence(timeout: Self.listLoadTimeout))
 +        func testSectionNavigationFlow() throws {
 +            defer {
 +                Thread.sleep(forTimeInterval: 7)
@@ -86,8 +75,16 @@ index 88098fb..57c162d 100644
 +                    }
 +                }
 +            }
-+            let app = launchDemoApp(windowSize: "1000x688")
-+
++            let app = launchDemoApp()
+ 
+-            // With a question selected, switching to Screen replaces both toolbars.
+-            // AppKit previously crashed during layout in this transition.
+-            XCTAssertTrue(app.buttons["Question Catalogue"].firstMatch.waitForExistence(timeout: 5))
+-            clickRow("Two Sum", in: app)
+-            let screen = app.windows["main"].buttons["Screen"].firstMatch
+-            XCTAssertTrue(screen.waitForExistence(timeout: 5))
+-            screen.click()
+-            XCTAssertTrue(app.searchFields["Search campaigns"].waitForExistence(timeout: Self.listLoadTimeout))
 +            func audit(_ page: String) throws {
 +                Thread.sleep(forTimeInterval: 0.7)
 +                print("AXPAGE", page)
@@ -96,9 +93,15 @@ index 88098fb..57c162d 100644
 +                    return true
 +                }
 +            }
-+            app.showPadBuddyMainWindow()
-+            try audit("Welcome")
-+            app.addPadBuddyDemoAccountFromWelcome()
++            print("AXTREE first", app.state.rawValue)
++            try audit("Landing")
++            if !app.windows.firstMatch.exists {
++                app.typeKey(",", modifierFlags: .command)
++                Thread.sleep(forTimeInterval: 2)
++                try audit("Settings")
++                app.typeKey("w", modifierFlags: .command)
++                app.typeKey("0", modifierFlags: .command)
++            }
 +            if row("Onsite: Senior Backend Engineer", in: app).waitForExistence(timeout: 10) {
 +                try audit("Pads")
 +                clickRow("Onsite: Senior Backend Engineer", in: app)
@@ -158,7 +161,7 @@ index 88098fb..57c162d 100644
          }
  
          /// Captures real, PII-free screenshots of the seeded demo account for the
-@@ -391,7 +417,10 @@ import XCTest
+@@ -391,7 +422,10 @@ import XCTest
              measure(metrics: [XCTApplicationLaunchMetric()]) {
                  app.launch()
              }

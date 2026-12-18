@@ -21,4 +21,18 @@ jobs:
             -testPlan CoreUI -destination "platform=macOS,arch=$(uname -m)" \
             -only-testing:PadBuddyUITests/CoderpadUITests/testSectionNavigationFlow \
             -onlyUsePackageVersionsFromResolvedFile CODE_SIGN_IDENTITY="-" ENABLE_APP_SANDBOX=NO \
-            | grep -E 'AXTREE|AXPAGE|AXISSUE|Test Case|error:|failed|succeeded'
+            | grep -E '    t =|AXTREE|AXPAGE|AXISSUE|Test Case|error:|failed|succeeded'
+      - name: Identify any demo application crashes
+        if: always()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          for p in (Path.home() / "Library/Logs/DiagnosticReports").rglob("*[pP]ad[bB]uddy*.ips"):
+              obj = json.loads(p.read_text().split("\n", 1)[1])
+              print(p.name, obj.get("exception"), obj.get("termination"))
+              for t in obj["threads"]:
+                  if t.get("triggered") or t.get("queue") == "com.apple.main-thread":
+                      print([f.get("symbol","") for f in t["frames"][:35]])
+          PY
+          /usr/bin/log show --last 5m --predicate 'process == "PadBuddy" AND (messageType == error OR messageType == fault)' --style compact | tail -50
