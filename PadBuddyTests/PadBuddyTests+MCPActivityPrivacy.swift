@@ -3,6 +3,7 @@
 //  PadBuddyTests
 //
 
+import ActivityHistory
 import Foundation
 @testable import PadBuddy
 import Testing

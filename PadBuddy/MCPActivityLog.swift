@@ -16,7 +16,7 @@
 //  log from an old snapshot while a headless process is appending (#763).
 //
 
-import BuddyAppKit
+import ActivityHistory
 import Foundation
 import os
 
