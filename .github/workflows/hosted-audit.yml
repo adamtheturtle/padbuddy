@@ -1,0 +1,24 @@
+name: Release accessibility audit
+on:
+  push:
+    branches: [check-mcp-contrast-dec]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: xcode-27
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Inspect the isolated demo account
+        shell: bash
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.app
+          git apply .github/audit.patch
+          xcodebuild test -project PadBuddy.xcodeproj -scheme PadBuddy -configuration Debug \
+            -testPlan CoreUI -destination "platform=macOS,arch=$(uname -m)" \
+            -only-testing:PadBuddyUITests/CoderpadUITests/testSectionNavigationFlow \
+            -onlyUsePackageVersionsFromResolvedFile CODE_SIGN_IDENTITY="-" ENABLE_APP_SANDBOX=NO \
+            | grep -E 'AXTREE|AXPAGE|AXISSUE|Test Case|error:|failed|succeeded'
