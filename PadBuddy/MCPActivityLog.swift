@@ -16,19 +16,9 @@
 //  log from an old snapshot while a headless process is appending (#763).
 //
 
+import BuddyAppKit
 import Foundation
-import MCPKit
 import os
-
-private struct MCPActivityDiagnosticsResult {
-    let entries: [MCPActivityEntry]
-    let unreadableLines: Int
-    let truncatedLeadingLine: Bool
-}
-
-#if canImport(Darwin)
-    import Darwin
-#endif
 
 /// One recorded MCP server event. `launch` marks a `--mcp` process starting; `call` marks
 /// one tool invocation.
@@ -73,25 +63,20 @@ nonisolated struct MCPActivityEntry: Codable, Identifiable, Hashable {
 /// Reads and writes the MCP activity log. All members are `nonisolated` so the headless
 /// server (which runs off the main actor) can append from any context.
 nonisolated enum MCPActivityLog {
-    /// The most recent entries kept; older ones are dropped when the app trims on load.
     static let maxEntries = 30
-    static let maxReadBytes = 1_048_576
     private static let logger = Logger(subsystem: "com.coderpad.app", category: "mcp-activity")
+    private static let fileURL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
+        .first?.appending(path: "com.coderpad.app/mcp-activity.jsonl")
 
-    /// Backing store: MCPKit's JSONL log in the shared container, keeping the same
-    /// directory (`com.coderpad.app`), filename (`mcp-activity.jsonl`), cap, and ISO-8601
-    /// date coding as the previous hand-rolled implementation, so existing logs read back
-    /// unchanged. Nil only if Application Support can't be resolved, in which case every
-    /// operation is a safe no-op (matching the old `fileURL == nil` guards).
-    private static let store: JSONLLog<MCPActivityEntry>? = {
-        guard let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-        else { return nil }
+    static func history(at url: URL, now: Date = Date()) -> ActivityHistory<MCPActivityEntry> {
+        let cutoff = now.addingTimeInterval(-retention)
+        let latest = now.addingTimeInterval(maxFutureClockSkew)
+        return ActivityHistory(url: url, limit: maxEntries) { entry in
+            guard entry.time >= cutoff, entry.time <= latest else { return nil }
 
-        let dir = base.appending(path: "com.coderpad.app", directoryHint: .isDirectory)
-        return JSONLLog(directory: dir, fileName: "mcp-activity.jsonl", maxEntries: maxEntries)
-    }()
-
-    static let lockFileName = "mcp-activity.jsonl.lock"
+            return entry.bounded
+        }
+    }
 
     // MARK: - Writing (headless server)
 
@@ -101,9 +86,9 @@ nonisolated enum MCPActivityLog {
     static func recordLaunch(account: String?) {
         guard UserDefaults.standard.bool(forKey: MCPServer.enabledDefaultsKey) else { return }
 
-        appendLocked(MCPActivityEntry(id: UUID(), time: Date(), kind: .launch, tool: nil,
-                                      account: sanitizedField(account, cap: 100),
-                                      succeeded: nil, failureReason: nil))
+        append(MCPActivityEntry(id: UUID(), time: Date(), kind: .launch, tool: nil,
+                                account: sanitizedField(account, cap: 100),
+                                succeeded: nil, failureReason: nil))
     }
 
     /// Record one tool call: its name, the account served, whether it succeeded,
@@ -112,32 +97,23 @@ nonisolated enum MCPActivityLog {
     static func recordCall(tool: String, account: String?, succeeded: Bool, failureReason: String? = nil) {
         guard UserDefaults.standard.bool(forKey: MCPServer.enabledDefaultsKey) else { return }
 
-        appendLocked(MCPActivityEntry(id: UUID(), time: Date(), kind: .call,
-                                      tool: sanitizedField(tool, cap: 64),
-                                      account: sanitizedField(account, cap: 100),
-                                      succeeded: succeeded,
-                                      failureReason: failureReason.flatMap(sanitizedReason)))
+        append(MCPActivityEntry(id: UUID(), time: Date(), kind: .call,
+                                tool: sanitizedField(tool, cap: 64),
+                                account: sanitizedField(account, cap: 100),
+                                succeeded: succeeded,
+                                failureReason: failureReason.flatMap(sanitizedReason)))
     }
 
-    /// Appends an entry and enforces the cap and retention window in the same
-    /// locked section.
-    ///
-    /// Trimming used to happen only from the GUI's poll, so an install that never
-    /// opened the MCP settings pane — the normal case for someone who wired up a
-    /// client once and left it running — grew the file without bound and kept
-    /// account display names far past the retention window (#2549). Doing it here
-    /// costs a few reads of a file that is at most `maxEntries` lines in its steady
-    /// state, and needs no extra lock: the append already holds the exclusive one.
-    private static func appendLocked(_ entry: MCPActivityEntry) {
-        withLockedStore { store in
-            store.append(entry)
-            _ = trim(store: store)
+    private static func append(_ entry: MCPActivityEntry) {
+        guard let fileURL else { return }
+
+        do {
+            try history(at: fileURL).append(entry)
+        } catch {
+            logger.error("Could not record MCP activity: \(error)")
         }
     }
 
-    /// Bounds a recorded tool/account string: first line only, control characters
-    /// stripped, and capped, so one malformed identifier can't make every retained
-    /// JSONL line enormous (#1758).
     static func sanitizedField(_ value: String?, cap: Int) -> String? {
         guard let value else { return nil }
 
@@ -181,160 +157,25 @@ nonisolated enum MCPActivityLog {
 
     /// How long entries are retained. The log stores account display names in a
     /// shared on-disk file, and a low-use install must not preserve them
-    /// indefinitely — anything older is dropped by `trimIfNeeded` (#1145).
+    /// indefinitely — anything older is dropped when loading or appending (#1145).
     static let retention: TimeInterval = 30 * 24 * 60 * 60
     /// Small wall-clock skew is harmless; timestamps beyond it are corrupt remote
     /// input and must not pin privacy-sensitive activity indefinitely.
     static let maxFutureClockSkew: TimeInterval = 5 * 60
 
-    /// The entries plus how many stored lines failed to decode, so the activity
-    /// view can say unreadable entries were skipped — a corrupted log (torn write,
-    /// failed lock) must be distinguishable from "no MCP use" (#1146). The count
-    /// is exact whenever the file is within its cap (its steady state after
-    /// trims); between trims it can undercount. Read under a shared lock (#1755).
-    /// As `loadWithDiagnostics`, but `nil` when the log could not be read at all —
-    /// no shared container, or the advisory lock wasn't obtained within its bounded
-    /// wait — as opposed to being read and found empty.
-    ///
-    /// The polling UI needs the difference: treating an unreadable log as empty, or
-    /// silently keeping the previous entries, both present stale activity as current
-    /// (#2554). Note that a *missing file* still reads as an empty log, which is
-    /// correct: that is what "no MCP use yet" looks like.
-    static func loadWithDiagnosticsIfReadable() -> (entries: [MCPActivityEntry], unreadableLines: Int)? {
-        guard let store else { return nil }
+    static func loadWithDiagnosticsIfReadable() -> ActivityHistory<MCPActivityEntry>.Snapshot? {
+        guard let fileURL else { return nil }
 
-        let locked: (entries: [MCPActivityEntry], unreadableLines: Int)?? = withActivityLogLock(
-            in: store.directory,
-            exclusive: false
-        ) {
-            let url = store.directory.appending(path: "mcp-activity.jsonl")
-            return loadDiagnostics(at: url)
-        }
-        return locked.flatMap(\.self)
+        return try? history(at: fileURL).load()
     }
 
-    /// Reads one activity file. A missing file means that MCP has not recorded any
-    /// activity yet; every other read or UTF-8 decoding failure is reported to the
-    /// caller instead of being presented as an empty, successfully read log.
-    static func loadDiagnostics(
-        at url: URL
-    ) -> (entries: [MCPActivityEntry], unreadableLines: Int)? {
-        guard let result = loadDiagnosticsWithTail(at: url) else { return nil }
-
-        return (result.entries, result.unreadableLines)
-    }
-
-    private static func loadDiagnosticsWithTail(
-        at url: URL
-    ) -> MCPActivityDiagnosticsResult? {
-        let tail: ActivityLogTail
-        do {
-            tail = try readTail(at: url)
-        } catch ActivityLogReadError.missing {
-            return MCPActivityDiagnosticsResult(entries: [], unreadableLines: 0, truncatedLeadingLine: false)
-        } catch {
-            logger.error("Could not read MCP activity log at \(url.path, privacy: .private): \(error)")
-            return nil
-        }
-
-        let decoder = JSONLLog<MCPActivityEntry>.iso8601Decoder
-        var lines: [Data?] = tail.completeData.split(separator: 0x0A, omittingEmptySubsequences: true)
-            .map { Data($0) }
-            .map(Optional.some)
-        if tail.hasTruncatedLeadingLine {
-            lines.insert(nil, at: 0)
-        }
-        let retainedLines = lines.suffix(maxEntries)
-        var entries: [MCPActivityEntry] = []
-        var unreadableLines = 0
-        for line in retainedLines {
-            guard let line else {
-                unreadableLines += 1
-                continue
-            }
-
-            if String(data: line, encoding: .utf8) != nil,
-               let entry = try? decoder.decode(MCPActivityEntry.self, from: line) {
-                entries.append(entry.bounded)
-            } else {
-                unreadableLines += 1
-            }
-        }
-        return MCPActivityDiagnosticsResult(
-            entries: entries,
-            unreadableLines: unreadableLines,
-            truncatedLeadingLine: tail.hasTruncatedLeadingLine
-        )
-    }
-
-    /// Rewrite the file to only the last `maxEntries` lines and drop entries past
-    /// the retention window (#1145), so the debug log can't grow without bound or
-    /// retain account names indefinitely. Also rewrites when the file holds
-    /// unreadable lines, so torn-write debris can't accumulate and slow every
-    /// settings poll forever (#1759). The same lock as append/clear keeps the
-    /// rewrite from dropping a concurrent headless tool-call record.
-    @discardableResult
-    static func trimIfNeeded() -> Bool? {
-        withLockedStore { trim(store: $0) }
-    }
-
-    /// The cap + retention rewrite. The caller must already hold the exclusive lock.
-    /// Returns false after logging any atomic publication failure so callers can
-    /// surface that retention was not applied.
-    static func trim(
-        store: JSONLLog<MCPActivityEntry>,
-        now: Date = Date(),
-        write: (Data, URL) throws -> Void = { data, url in
-            try writeRestrictedLog(data, to: url)
-        }
-    ) -> Bool {
-        let url = store.directory.appending(path: "mcp-activity.jsonl")
-        guard let diagnostics = loadDiagnosticsWithTail(at: url) else { return false }
-        guard !diagnostics.truncatedLeadingLine || !diagnostics.entries.isEmpty else {
-            return true
-        }
-
-        let cutoff = now.addingTimeInterval(-retention)
-        let latestPlausible = now.addingTimeInterval(maxFutureClockSkew)
-        let retained = diagnostics.entries.filter {
-            $0.time >= cutoff && $0.time <= latestPlausible
-        }
-
-        // Rewrite the retained entries in one atomic write: clear() plus a
-        // per-entry append() rewrote/touched the file once per retained line (#2248).
-        // Same encoder as the store's appends, so the file reads back unchanged.
-        let encoder = JSONLLog<MCPActivityEntry>.iso8601Encoder
-        var payload = Data()
-        for entry in retained {
-            guard let data = try? encoder.encode(entry) else { continue }
-
-            payload.append(data)
-            payload.append(0x0A) // "\n"
-        }
-        do {
-            guard !payload.isEmpty else {
-                store.clear()
-                return true
-            }
-
-            try write(payload, url)
-            return true
-        } catch {
-            logger.error("Could not apply MCP activity retention at \(url.path, privacy: .private): \(error)")
-            return false
-        }
-    }
-
-    /// Delete the log, e.g. so it doesn't outlive the data it describes.
     static func clear() {
-        withLockedStore { $0.clear() }
-    }
+        guard let fileURL else { return }
 
-    private static func withLockedStore<T>(_ operation: (JSONLLog<MCPActivityEntry>) -> T) -> T? {
-        guard let store else { return nil }
-
-        return withActivityLogLock(in: store.directory, exclusive: true) {
-            operation(store)
+        do {
+            try history(at: fileURL).clear()
+        } catch {
+            logger.error("Could not clear MCP activity: \(error)")
         }
     }
 }
