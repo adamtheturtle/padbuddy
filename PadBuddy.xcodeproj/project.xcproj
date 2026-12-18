@@ -28,12 +28,6 @@
       },
     }, {
       "kind": "remote",
-      "repository": "https://github.com/raspu/Highlightr",
-      "version": {
-        "up-to-next-major-version": "2.3.0",
-      },
-    }, {
-      "kind": "remote",
       "repository": "https://github.com/sparkle-project/Sparkle",
       "version": {
         "up-to-next-major-version": "2.11.0",
@@ -54,7 +48,7 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/buddy-kit",
       "version": {
-        "version": "0.22.0",
+        "version": "0.23.0",
       },
     }, {
       "kind": "remote",
@@ -269,14 +263,6 @@
           "package": "FastList",
           "product-name": "FastList",
           "build-phase": { "build-phase": "frameworks", "platforms": [ "ios", "macos", "tvos", "xros" ] },
-        }, {
-          "package": "Highlightr",
-          "product-name": "Highlightr",
-          "build-phase": { "build-phase": "frameworks", "platforms": [ "ios", "macos", "tvos", "xros" ] },
-        }, {
-          "package": "Highlightr",
-          "product-name": "Highlightr",
-          "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "MCPClientInstall",
           "product-name": "MCPClientInstall",
@@ -777,14 +763,6 @@
           "package": "FastList",
           "product-name": "FastList",
           "build-phase": { "build-phase": "frameworks", "platforms": [ "ios", "macos", "tvos", "xros" ] },
-        }, {
-          "package": "Highlightr",
-          "product-name": "Highlightr",
-          "build-phase": { "build-phase": "frameworks", "platforms": [ "ios", "macos", "tvos", "xros" ] },
-        }, {
-          "package": "Highlightr",
-          "product-name": "Highlightr",
-          "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "MCPClientInstall",
           "product-name": "MCPClientInstall",
