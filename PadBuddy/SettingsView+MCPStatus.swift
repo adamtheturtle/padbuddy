@@ -8,7 +8,9 @@
 //  (`MCPActivityLog`). Read-only and privacy-light — tool names + ok/error only.
 //
 
-import SwiftUI
+import Accessibility
+import Foundation
+import Observation
 
 nonisolated enum MCPActivityPresentation {
     static let detailsDefaultsKey = "mcpActivityDetailsVisible"
@@ -92,9 +94,7 @@ final class MCPActivityStore {
 
     func refresh() {
         guard let diagnostics = MCPActivityLog.loadWithDiagnosticsIfReadable() else {
-            // couldn't be taken within its bounded wait. Keep showing what we have,
-            // could not be taken within its bounded wait. Keep showing what we have,
-            // but stop presenting it as current.
+            // Keep the last readable snapshot while the store is unavailable.
             isStale = true
             return
         }
@@ -103,9 +103,7 @@ final class MCPActivityStore {
         unreadableLines = diagnostics.unreadableLines
         lastLoaded = Date()
         isStale = false
-        if let trimSucceeded = MCPActivityLog.trimIfNeeded() {
-            retentionTrimFailed = !trimSucceeded
-        }
+        retentionTrimFailed = diagnostics.retentionFailed
 
         // Screen-reader users can't see the "last ran"/call times tick over as
         // the poll updates them; announce fresh server activity as a status

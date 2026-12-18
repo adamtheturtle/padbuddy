@@ -11,8 +11,7 @@
 //  configured, so a shared instance behaves identically.
 //
 //  These are the *default*-configured coders. A store needing a custom date or key
-//  strategy keeps its own — see `CoderPadClient.decoder` and
-//  `JSONLLog.iso8601Encoder`.
+//  strategy keeps its own. See `CoderPadClient.decoder`.
 //
 
 import Foundation

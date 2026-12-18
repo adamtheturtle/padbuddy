@@ -3,6 +3,12 @@
 All notable changes to the CoderPad macOS app are recorded here.
 Versions follow the `v<MARKETING_VERSION>` tags that drive the release pipeline; the build number rises monotonically with every release.
 
+## v0.4.2
+
+- Fix a hang when the MCP server records activity or the app clears recent history.
+- Keep the latest 30 events from the past 30 days and preserve existing activity files.
+- Update the embedded server to Swift MCP SDK 1.0.
+
 ## v0.4.1
 
 - Split the organization browser into smaller views so the release compiler can check each part separately.
