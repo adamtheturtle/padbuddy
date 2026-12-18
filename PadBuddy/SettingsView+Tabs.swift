@@ -14,8 +14,7 @@ extension SettingsView {
             #if os(macOS)
                 Section {
                     Toggle(isOn: $launchAtLogin) {
-                        Label("Launch at login", systemImage: "power")
-                            .foregroundStyle(Color.primary)
+                        Text("Launch at login")
                     }
                     .onChange(of: launchAtLogin) { _, enabled in
                         // The rollback assignment below re-runs this handler with
@@ -55,8 +54,7 @@ extension SettingsView {
                             Text(mode.label).tag(mode)
                         }
                     } label: {
-                        Label("Show PadBuddy in", systemImage: "macwindow")
-                            .foregroundStyle(Color.primary)
+                        Text("Show PadBuddy in")
                     }
                     .pickerStyle(.radioGroup)
                     .onChange(of: presence) { _, _ in
@@ -171,8 +169,7 @@ extension SettingsView {
             LabeledContent {
                 AppearancePicker(selection: appearanceSchemeBinding)
             } label: {
-                Label("Appearance", systemImage: "circle.lefthalf.filled")
-                    .foregroundStyle(Color.primary)
+                Text("Appearance")
             }
         #else
             if horizontalSizeClass == .compact {
