@@ -30,7 +30,6 @@
 
                 Section {
                     Toggle("Enable the MCP server", isOn: mcpServerEnabledBinding)
-                } footer: {
                     Text("""
                     When off, the server refuses to run, so assistants you have already added \
                     lose access the next time they start.
