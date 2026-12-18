@@ -150,7 +150,7 @@ extension Account: StorableAccount {
         Keychain.reconcileSyncedAccounts()
     }
 
-    return KeychainAccountStore<Account>.Config(
+    var config = KeychainAccountStore<Account>.Config(
         keychain: KeychainStore(service: Keychain.service, logger: persistenceLogger),
         accountsKey: Keychain.accountsAccount,
         currentIDDefaultsKey: "currentAccountID",
@@ -161,51 +161,49 @@ extension Account: StorableAccount {
         decode: {
             (try? Keychain.accountDecoder.decode([LenientElement<Account>].self, from: $0))?.compactMap(\.value) ?? []
         },
-        isTestingMode: padBuddyUsesInMemoryAccounts,
-        seedForTesting: {
-            guard coderpadIsUITesting else { return [] }
-
-            // Most UI tests start in the populated demo. The account-setup smoke
-            // deliberately launches empty so it exercises the real first-run route
-            // into Settings and the add-account editor without touching Keychain.
-            return ProcessInfo.processInfo.arguments.contains("-uiTestingNoAccounts") ? [] : [.demo()]
-        },
-        migrateIfEmpty: {
-            // Migrate only when the accounts snapshot is *definitively absent*: a
-            // locked or denied Keychain also reads as "no accounts", and running
-            // legacy migration then would seed empty/legacy state over the user's
-            // real, temporarily unreadable snapshot (#1157).
-            guard Keychain.accountsSnapshotIsDefinitivelyAbsent() else { return nil }
-
-            return migrateLegacyAccounts()
-        },
-        onAccountsChanged: { accounts in
-            if !padBuddyUsesInMemoryAccounts {
-                Keychain.mirrorAccountsToiCloudKeychain(try? Keychain.accountEncoder.encode(accounts))
-            }
-            // Keep the widget's configuration picker in step with adds, removes, and
-            // renames. Takes the array directly — the Observation macro fires this during
-            // the store's init, where reaching back into the singleton would deadlock.
-            WidgetSync.syncAccounts(accounts)
-            // Purge the client-keyed caches of any account that just vanished or
-            // changed credentials (#718, #883, #884).
-            ClientCacheTeardown.reconcile(accounts)
-        },
-        onCurrentChanged: { account in
-            // Repaint the unconfigured Recent Pads widget for the newly selected account
-            // from whatever pads are already cached.
-            if let account {
-                WidgetSync.refresh(pads: PadsCacheStore.shared.get(account.id),
-                                   account: account.id, isCurrent: true)
-            } else {
-                WidgetSync.clearCurrent()
-            }
-        },
-        // Re-keying keeps the account alive, so only removal tombstones the widget snapshot.
-        onRemoved: { tearDownAccountData($0.id, syncID: $0.syncID, isRekey: false) },
-        onRekeyed: { tearDownAccountData($0.id, syncID: $0.syncID, isRekey: true) },
-        logger: persistenceLogger
+        inMemoryAccounts: padBuddyUsesInMemoryAccounts ? demoAccounts() : nil
     )
+    config.migrateIfEmpty = {
+        // Migrate only when the accounts snapshot is *definitively absent*: a
+        // locked or denied Keychain also reads as "no accounts", and running
+        // legacy migration then would seed empty/legacy state over the user's
+        // real, temporarily unreadable snapshot (#1157).
+        guard Keychain.accountsSnapshotIsDefinitivelyAbsent() else { return nil }
+
+        return migrateLegacyAccounts()
+    }
+    config.onAccountsChanged = { accounts in
+        if !padBuddyUsesInMemoryAccounts {
+            Keychain.mirrorAccountsToiCloudKeychain(try? Keychain.accountEncoder.encode(accounts))
+        }
+        // Keep the widget's configuration picker in step with adds, removes, and
+        // renames. Takes the array directly — the Observation macro fires this during
+        // the store's init, where reaching back into the singleton would deadlock.
+        WidgetSync.syncAccounts(accounts)
+        // Purge the client-keyed caches of any account that just vanished or
+        // changed credentials (#718, #883, #884).
+        ClientCacheTeardown.reconcile(accounts)
+    }
+    config.onCurrentChanged = { account in
+        // Repaint the unconfigured Recent Pads widget for the newly selected account
+        // from whatever pads are already cached.
+        if let account {
+            WidgetSync.refresh(pads: PadsCacheStore.shared.get(account.id),
+                               account: account.id, isCurrent: true)
+        } else {
+            WidgetSync.clearCurrent()
+        }
+    }
+    // Re-keying keeps the account alive, so only removal tombstones the widget snapshot.
+    config.onRemoved = { tearDownAccountData($0.id, syncID: $0.syncID, isRekey: false) }
+    config.onRekeyed = { tearDownAccountData($0.id, syncID: $0.syncID, isRekey: true) }
+    return config
+}
+
+@MainActor private func demoAccounts() -> [Account] {
+    guard coderpadIsUITesting, !ProcessInfo.processInfo.arguments.contains("-uiTestingNoAccounts") else { return [] }
+
+    return [.demo()]
 }
 
 /// One-time migration from the app's older single-key storage (a lone Keychain key,
