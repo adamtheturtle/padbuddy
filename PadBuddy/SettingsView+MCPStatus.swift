@@ -8,7 +8,9 @@
 //  (`MCPActivityLog`). Read-only and privacy-light — tool names + ok/error only.
 //
 
-import SwiftUI
+import Accessibility
+import Foundation
+import Observation
 
 nonisolated enum MCPActivityPresentation {
     static let detailsDefaultsKey = "mcpActivityDetailsVisible"
