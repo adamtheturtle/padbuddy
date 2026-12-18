@@ -16,6 +16,7 @@
         "CoderpadAccountBrowserUITests/testFirstRunCanAddDemoAccount()",
         "CoderpadAccountBrowserUITests/testPadContextMenuHandsExactURLToBrowser()",
         "CoderpadUITests/testSectionNavigationFlow()",
+        "MainWindowReopeningTests/testReopenMainWindowWithExistingAccount()",
         "PadBuddyWindowRestorationUITests/testMainWindowRestoration()"
       ],
       "target": {

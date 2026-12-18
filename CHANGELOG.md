@@ -5,6 +5,7 @@ Versions follow the `v<MARKETING_VERSION>` tags that drive the release pipeline;
 
 ## v0.4.4
 
+- Fix a crash when reopening the main window with an existing account.
 - Remove favourites from the app and widgets without deleting previously saved data.
 - Make the General settings easier to select and improve contrast in MCP Server settings.
 - Make pad owners and language names easier to read on visionOS.
