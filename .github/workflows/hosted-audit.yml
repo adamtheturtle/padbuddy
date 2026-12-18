@@ -19,7 +19,7 @@ jobs:
           git apply .github/audit.patch
           xcodebuild test -project PadBuddy.xcodeproj -scheme PadBuddy -configuration Debug \
             -testPlan CoreUI -destination "platform=macOS,arch=$(uname -m)" \
-            -only-testing:PadBuddyUITests/CoderpadUITests/testSectionNavigationFlow \
+            -only-testing:PadBuddyUITests/MainWindowReopeningTests -only-testing:PadBuddyUITests/CoderpadUITests/testSectionNavigationFlow \
             -onlyUsePackageVersionsFromResolvedFile CODE_SIGN_IDENTITY="-" ENABLE_APP_SANDBOX=NO \
             | grep -E '    t =|AXTREE|AXPAGE|AXISSUE|Test Case|error:|failed|succeeded'
       - name: Identify any demo application crashes
@@ -35,4 +35,4 @@ jobs:
                   if t.get("triggered") or t.get("queue") == "com.apple.main-thread":
                       print([f.get("symbol","") for f in t["frames"][:35]])
           PY
-          /usr/bin/log show --last 5m --predicate 'process == "PadBuddy" AND (messageType == error OR messageType == fault)' --style compact | tail -50
+          /usr/bin/log show --last 5m --predicate 'process == "PadBuddy" AND (messageType == error OR messageType == fault)' --style compact | tail -130
