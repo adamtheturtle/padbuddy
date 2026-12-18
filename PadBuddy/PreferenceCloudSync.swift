@@ -245,9 +245,9 @@ final class PreferenceCloudSync {
                 : Self.nextRevisionStamp(local: localRevision, cloud: cloudRevision)
             UserDefaults.standard.set(revision.revision, forKey: Self.localRevisionKey(key))
             UserDefaults.standard.set(revision.era, forKey: Self.localRevisionEraKey(key))
-            CloudSyncStore.shared.mirrorObject(local, forKey: key)
-            CloudSyncStore.shared.mirrorObject(revision.revision, forKey: Self.cloudRevisionKey(key))
-            CloudSyncStore.shared.mirrorObject(revision.era, forKey: Self.cloudRevisionEraKey(key))
+            CloudSyncStore.shared.mirror(local, forKey: key)
+            CloudSyncStore.shared.mirror(revision.revision, forKey: Self.cloudRevisionKey(key))
+            CloudSyncStore.shared.mirror(revision.era, forKey: Self.cloudRevisionEraKey(key))
 
             if Self.mirrorReadbackMatches(
                 local: local, revision: revision,
