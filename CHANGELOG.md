@@ -3,6 +3,12 @@
 All notable changes to the CoderPad macOS app are recorded here.
 Versions follow the `v<MARKETING_VERSION>` tags that drive the release pipeline; the build number rises monotonically with every release.
 
+## v0.4.4
+
+- Remove favourites from the app and widgets without deleting previously saved data.
+- Make the General settings easier to select and improve contrast in MCP Server settings.
+- Make pad owners and language names easier to read on visionOS.
+
 ## v0.4.3
 
 - Fix a hang when recording or clearing MCP activity and keep existing history.
