@@ -1,6 +1,5 @@
 import Foundation
 import os
-import SwiftUI
 
 /// Per-account record of when each pad was last opened.
 /// Scoped per account (a pad id only means something within its org) and

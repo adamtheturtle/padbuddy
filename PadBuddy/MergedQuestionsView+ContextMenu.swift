@@ -9,15 +9,16 @@
 
 #if os(macOS)
     import AppKit
+#else
+    import Foundation
 #endif
 import FastList
-import SwiftUI
 
 extension MergedQuestionsView {
     /// The right-click menu for a combined-questions row, built as AppKit
     /// `MenuItem`s (the hosted content is hit-transparent, so a SwiftUI
-    /// selection, Finder-style; otherwise it's the single-row menu. Actions needing the
-    /// selection, Finder-style; otherwise it is the single-row menu. Actions needing the
+    /// view cannot handle the click). A selected row offers actions for the whole
+    /// selection. Other rows offer single-question actions. Actions needing the
     /// detail pane select the row first, then route through `AppNavigation`. (Share is
     /// reachable from the detail pane.)
     func questionTableMenuItems(_ row: MergedQuestionRow) -> [MenuItem] {

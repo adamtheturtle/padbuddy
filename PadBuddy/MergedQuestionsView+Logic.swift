@@ -1,7 +1,4 @@
-#if os(macOS)
-    import AppKit
-#endif
-import SwiftUI
+import Foundation
 
 extension MergedQuestionsView {
     // MARK: - Combined + filtered data

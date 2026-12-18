@@ -8,7 +8,6 @@
 //
 
 import Foundation
-import SwiftUI
 
 /// A named filter+search snapshot. The fields are a superset across the pad and
 /// question lists — pads use state/team/dateRange, questions use draft — so one

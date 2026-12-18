@@ -8,10 +8,7 @@
 
 // swiftlint:disable file_length
 
-#if os(macOS)
-    import AppKit
-#endif
-import SwiftUI
+import Foundation
 
 extension MergedPadsView {
     // MARK: - Combined + filtered data

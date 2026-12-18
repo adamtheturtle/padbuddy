@@ -4,7 +4,6 @@
 //
 
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct Sidebar: View {
     @Binding var section: AppSection

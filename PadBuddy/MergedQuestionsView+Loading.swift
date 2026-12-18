@@ -6,7 +6,7 @@
 //  "All Accounts" questions list.
 //
 
-import SwiftUI
+import Foundation
 
 extension MergedQuestionsView {
     func seedFromCache() {

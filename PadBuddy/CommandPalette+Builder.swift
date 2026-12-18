@@ -7,9 +7,9 @@
 //  of CommandPalette.swift to keep each file focused.
 //
 
+import Accessibility
 import CommandPaletteKit
 import Foundation
-import SwiftUI
 
 /// Assembles the palette's candidate list from the shared stores. Ordered Commands,
 /// Sections, Accounts, then Pads and Questions, so an empty query reads sensibly and ties

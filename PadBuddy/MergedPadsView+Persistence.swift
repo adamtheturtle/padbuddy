@@ -8,8 +8,8 @@
 //  lint, mirroring MergedQuestionsView+Persistence.
 //
 
+import Foundation
 import os
-import SwiftUI
 
 extension MergedPadsView {
     // MARK: - Filter persistence

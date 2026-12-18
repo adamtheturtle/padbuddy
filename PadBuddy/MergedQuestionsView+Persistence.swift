@@ -7,8 +7,8 @@
 //  restoring them on launch.
 //
 
+import Foundation
 import os
-import SwiftUI
 
 enum MergedQuestionFilterRestoration {
     case snapshot(MergedFilterSnapshot)
