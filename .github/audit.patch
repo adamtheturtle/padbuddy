@@ -1,35 +1,20 @@
 diff --git a/PadBuddyUITests/PadBuddyUITests.swift b/PadBuddyUITests/PadBuddyUITests.swift
-index 88098fb..2a10559 100644
+index 88098fb..abd668a 100644
 --- a/PadBuddyUITests/PadBuddyUITests.swift
 +++ b/PadBuddyUITests/PadBuddyUITests.swift
-@@ -81,7 +81,16 @@ import XCTest
+@@ -81,7 +81,10 @@ import XCTest
                  app.launchArguments += ["-uiTestingWindowSize", windowSize]
              }
              app.launch()
 -            app.showPadBuddyMainWindow()
 +            app.activate()
-+            if !app.windows["main"].waitForExistence(timeout: 4) {
-+                let menu = app.menuBars.menuBarItems["Window"].firstMatch
-+                if menu.exists {
-+                    menu.click()
-+                    let open = app.menuItems["Open Main Window"].firstMatch
-+                    if open.exists { open.click() } else { app.typeKey(.escape, modifierFlags: []) }
-+                }
-+            }
-+            print("AXTREE", app.debugDescription.prefix(14000).replacingOccurrences(of: "\n", with: " "))
++            app.typeKey("0", modifierFlags: .command)
++            Thread.sleep(forTimeInterval: 3)
++            print("AXTREE", app.state.rawValue, app.windows.count, app.windows.firstMatch.debugDescription.prefix(4000).replacingOccurrences(of: "\n", with: " "))
              if throughAccountSetup {
                  app.addPadBuddyDemoAccountFromWelcome()
              }
-@@ -96,7 +105,7 @@ import XCTest
-         @MainActor
-         private func row(_ title: String, in app: XCUIApplication) -> XCUIElement {
-             app.descendants(matching: .any)
--                .matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
-+                .matching(NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@ OR title BEGINSWITH %@", title, title, title)).firstMatch
-         }
- 
-         /// The core navigation flow in a single cold launch: the seeded Pads paint, ⌘2
-@@ -106,63 +115,61 @@ import XCTest
+@@ -106,63 +109,67 @@ import XCTest
          /// round-trip is a superset of the other two. UI tests stay a thin smoke layer;
          /// the unit + render tiers carry the real coverage.
          @MainActor
@@ -112,6 +97,8 @@ index 88098fb..2a10559 100644
 +                    try audit("Code")
 +                }
 +            } else {
++                print("AXTREE launch", app.state.rawValue)
++                if app.state == .notRunning { app.launch() }
 +                try audit("Initial")
 +            }
 +            app.typeKey("2", modifierFlags: .command)
@@ -135,6 +122,10 @@ index 88098fb..2a10559 100644
 +            if mcp.waitForExistence(timeout: 5) {
 +                mcp.click()
 +                try audit("MCP")
++                for pane in ["Accounts", "Appearance", "Notifications", "Advanced"] {
++                    let tab = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR title == %@", pane, pane)).firstMatch
++                    if tab.exists && tab.isHittable { tab.click(); try audit(pane) }
++                }
 +            }
  
 -            // ⌘1 → back to Pads restores the list.
@@ -146,21 +137,15 @@ index 88098fb..2a10559 100644
          }
  
          /// Captures real, PII-free screenshots of the seeded demo account for the
-@@ -391,7 +398,16 @@ import XCTest
+@@ -391,7 +398,10 @@ import XCTest
              measure(metrics: [XCTApplicationLaunchMetric()]) {
                  app.launch()
              }
 -            app.showPadBuddyMainWindow()
 +            app.activate()
-+            if !app.windows["main"].waitForExistence(timeout: 4) {
-+                let menu = app.menuBars.menuBarItems["Window"].firstMatch
-+                if menu.exists {
-+                    menu.click()
-+                    let open = app.menuItems["Open Main Window"].firstMatch
-+                    if open.exists { open.click() } else { app.typeKey(.escape, modifierFlags: []) }
-+                }
-+            }
-+            print("AXTREE", app.debugDescription.prefix(14000).replacingOccurrences(of: "\n", with: " "))
++            app.typeKey("0", modifierFlags: .command)
++            Thread.sleep(forTimeInterval: 3)
++            print("AXTREE", app.state.rawValue, app.windows.count, app.windows.firstMatch.debugDescription.prefix(4000).replacingOccurrences(of: "\n", with: " "))
              XCTAssertTrue(app.buttons["Add CoderPad Account"].firstMatch.waitForExistence(timeout: 10))
          }
      }
