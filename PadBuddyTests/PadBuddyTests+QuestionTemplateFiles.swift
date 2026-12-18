@@ -4,6 +4,39 @@ import Testing
 
 @MainActor
 struct QuestionTemplateFilesTests {
+    /// CoderPad's GET /languages/{slug} example, with overlays from the question and variant schemas.
+    @Test
+    func `documented Python project defaults survive empty parent files and customized variant files`() throws {
+        let catalogue = try JSONDecoder().decode(JSONValue.self, from: Data(#"""
+        {"status":"OK","slug":"multifile_python","type":"project_template","name":"Python Project",
+         "category":"multifile","file_contents":[{"path":"main.py","contents":"print('Hello, World')\n"},
+         {"path":"requirements.txt","contents":""}]}
+        """#.utf8))
+        let defaults = try #require(QuestionTemplateFiles.decode(catalogue))
+        let parent = try CoderPadClient.decoder.decode(Question.self, from: Data(#"""
+        {"id":1,"title":"Project","language":"multifile_python","contents":null,"file_contents":[]}
+        """#.utf8))
+        let files = try #require(parent.fileContents)
+        let original = QuestionTemplateFiles.resolve(defaults: defaults, overlays: files)
+        #expect(original.map(\.path) == ["main.py", "requirements.txt"])
+        #expect(original.map(\.contents) == ["print('Hello, World')\n", ""])
+
+        let variant = try CoderPadClient.decoder.decode(QuestionVariant.self, from: Data(#"""
+        {"id":2,"question_id":1,"language":null,"project_template_slug":"multifile_python",
+         "file_contents":[{"path":"requirements.txt","deleted":true},
+         {"path":"test.py","contents":"pass","hidden":true}]}
+        """#.utf8))
+        #expect(variant.language == nil)
+        #expect(variant.projectTemplateSlug == parent.language)
+        let overrides = try #require(variant.fileContents)
+        let updated = QuestionTemplateFiles.resolve(defaults: defaults, overlays: overrides.map(\.starterFile))
+        #expect(updated.map(\.path) == ["main.py", "requirements.txt", "test.py"])
+        #expect(updated.first == original.first)
+        #expect(updated[1].deleted == true)
+        #expect(updated[1].contents == nil)
+        #expect(updated.last?.hidden == true)
+    }
+
     @Test
     func `template defaults merge overrides additions and deletion markers`() {
         let defaults: [QuestionStarterFile] = [

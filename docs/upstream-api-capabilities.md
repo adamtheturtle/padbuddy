@@ -44,7 +44,9 @@ Live creation also requires authorization to write to the fixture account; the c
 
 CoderPadKit's `listLanguages()` and `getLanguage(_:)` read `/api/languages` and `/api/languages/{slug}` and preserve the catalogue JSON.
 CoderPadMCP exposes `list_languages` and `get_language`.
-These endpoints provide environment context without creating temporary pads, although their extensible response schema does not specify a complete typed file manifest.
+The [language detail reference](https://developers.coderpad.io/reference/getlanguage) now specifies the latest project template files in a top-level `file_contents` array.
+Each default file requires a string path and string contents.
+Single-file languages return `contents` instead.
 
 PadBuddy's question viewer reads the relevant template slug with the question's account client.
 The viewer recognizes a direct `file_contents` array with unique, non-empty paths, merges available defaults with returned overrides and additions, and retains deletion markers.
@@ -52,9 +54,10 @@ Blank, hidden, binary, and unavailable bodies remain distinct.
 Unknown or malformed catalogue shapes and failed reads keep an explicit defaults-unavailable state; they must not be interpreted as empty templates.
 Account and template changes invalidate earlier reads.
 
-[Issue #5620](https://github.com/adamtheturtle/padbuddy/issues/5620) still requires an authoritative catalogue payload or schema to establish that the recognized format supplies complete template defaults.
-Current coverage uses synthetic payloads and does not establish the live response shape.
-Do not promise complete starter-file viewing until that verification is recorded.
+The regression test follows the documented Python project example, including a blank requirements file.
+It checks that an unmodified parent retains both defaults and a variant can remove one and add a hidden test.
+[Issue #5620](https://github.com/adamtheturtle/padbuddy/issues/5620) tracks the remaining live read checks.
+The catalogue describes the latest template version, so it cannot establish a historical snapshot.
 
 ## Shared favorite questions
 
@@ -67,7 +70,7 @@ The web Question Bank's star does not itself establish REST favorite support.
 ## Project question starter files
 
 The documented [question](https://developers.coderpad.io/reference/getquestion) and [variant](https://developers.coderpad.io/reference/getquestionvariant) responses include starter-file customizations, hidden/deleted flags, and variant project-template metadata.
-An empty project file list may represent an unmodified template.
+An unmodified project returns an empty list of changes.
 A project variant may have null `language`; use its template slug and file extensions for presentation.
 
 PadBuddy renders parent starter files and offers expandable variant previews independently of editing, including read-only mode.
@@ -76,7 +79,7 @@ Missing bodies remain unavailable, blank text remains blank, and removed-templat
 Unchanged template files require the catalogue resolution described above.
 
 CoderPadKit 0.7.1 introduced the optional `binary` marker in parent and variant responses.
-PadBuddy adopts 0.7.2, which also preserves references to the original variant-file initializer.
+PadBuddy uses the 0.8 series, retaining the initializer compatibility restored in 0.7.2.
 The marker is response metadata and is excluded from variant mutation fields.
 Binary bodies are absent from the documented response; no binary download contract is established.
 PadBuddy labels binary files and explains that their text preview is unavailable.
