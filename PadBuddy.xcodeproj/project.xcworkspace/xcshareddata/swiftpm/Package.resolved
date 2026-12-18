@@ -1,13 +1,13 @@
 {
-  "originHash" : "2cb839099b772ce1467417b10d0ee522eaa23d1daabe45f1a2b26737164c8ab8",
+  "originHash" : "a29ad53cbea42551001d14062bf68c4317e3a4ec43a3c63c5487baf79a9e51cc",
   "pins" : [
     {
       "identity" : "activityhistory",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/ActivityHistory",
       "state" : {
-        "revision" : "361cd167909624c13558a9946950f94c6477d44b",
-        "version" : "0.1.0"
+        "revision" : "f7648df7d96fa9753da9d084f385b8ac6faee9af",
+        "version" : "0.2.0"
       }
     },
     {
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/buddy-kit",
       "state" : {
-        "revision" : "c8b6083409cdd6d4d8936f9cf86dbbc5ea2f58e4",
-        "version" : "0.23.0"
+        "revision" : "a26b314a8113ec54b7cd3f68fa9ca085ee7d309c",
+        "version" : "0.24.0"
       }
     },
     {

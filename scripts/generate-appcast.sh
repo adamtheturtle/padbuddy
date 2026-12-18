@@ -150,7 +150,8 @@ echo "Generating appcast for $ARCHIVE (download prefix: $DOWNLOAD_PREFIX)…"
 # A stale signing key produces a valid-looking feed installed clients reject.
 unset SPARKLE_PRIVATE_ED_KEY
 app="${PADBUDDY_APP_PATH:-DerivedData/Build/Products/Release/PadBuddy.app}"
-swift "$(dirname "$0")/check-appcast.swift" "$ARCHIVE" "$DOWNLOAD_PREFIX$ARCHIVE_NAME" \
+buddy_kit="${BUDDY_KIT_DIR:-$(dirname "$0")/../DerivedData/SourcePackages/checkouts/buddy-kit}"
+swift "$buddy_kit/scripts/check-appcast.swift" "$ARCHIVE" "$DOWNLOAD_PREFIX$ARCHIVE_NAME" \
     "$app/Contents/Info.plist" "$ARCHIVES_DIR/appcast.xml"
 
 OUTPUT_TMP="$(mktemp ./appcast.xml.tmp.XXXXXX)"
