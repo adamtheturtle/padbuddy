@@ -15,7 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/buddy-kit",
       "state" : {
-        "revision" : "d013d7b0b4a50d9db708f1483f963ca68fbe4fec"
+        "revision" : "c46280993ca4d1ebaf9bb363112b0d66de96e65b",
+        "version" : "0.20.0"
       }
     },
     {
@@ -32,7 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/CoderPadMCP.git",
       "state" : {
-        "revision" : "9067ccb1360e12d6c82c62fc14568428db49fb1e"
+        "revision" : "fad0604f6d6670bafec8f6794fd357f4204a2d42",
+        "version" : "0.7.0"
       }
     },
     {
@@ -85,7 +87,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/MCPKit/",
       "state" : {
-        "revision" : "61fb72921c29403f232c5272b0f37f8cda8efcbe"
+        "revision" : "9c2cffcf6061f6e7716ca8b8f4e61650543bec1e",
+        "version" : "0.7.0"
       }
     },
     {
