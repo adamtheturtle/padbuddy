@@ -9,9 +9,10 @@
 
 #if os(macOS)
     import AppKit
+#else
+    import Foundation
 #endif
 import FastList
-import SwiftUI
 
 extension MergedPadsView {
     /// The right-click menu for a combined-pads row, built as AppKit `MenuItem`s

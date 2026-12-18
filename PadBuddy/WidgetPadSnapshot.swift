@@ -15,7 +15,7 @@
 //
 
 import Foundation
-import OSLog
+import os
 
 /// Writes the recent-pads snapshots into the App Group container shared with the
 /// widget (the widget reads them back through its own parallel `WidgetSharedStore`

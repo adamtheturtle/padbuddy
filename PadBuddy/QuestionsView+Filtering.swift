@@ -7,7 +7,7 @@
 //  file-length lint, mirroring the merged list's +Logic split.
 //
 
-import SwiftUI
+import Foundation
 
 extension QuestionsView {
     /// Filtered questions arranged by the active sort, memoized once per render by

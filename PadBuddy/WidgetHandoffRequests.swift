@@ -9,7 +9,7 @@
 
 import AppGroupMailbox
 import Foundation
-import OSLog
+import os
 #if canImport(Darwin)
     import Darwin
 #elseif canImport(Glibc)

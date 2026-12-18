@@ -3,7 +3,7 @@
 //  coderpad
 //
 
-import SwiftUI
+import Foundation
 
 extension QuestionsView {
     static func selectedQuestionKey(_ account: UUID) -> String {
