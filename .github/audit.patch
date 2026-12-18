@@ -1,5 +1,5 @@
 diff --git a/PadBuddyUITests/PadBuddyUITests.swift b/PadBuddyUITests/PadBuddyUITests.swift
-index 88098fb..85156a4 100644
+index 88098fb..0387f2b 100644
 --- a/PadBuddyUITests/PadBuddyUITests.swift
 +++ b/PadBuddyUITests/PadBuddyUITests.swift
 @@ -81,7 +81,10 @@ import XCTest
@@ -14,7 +14,7 @@ index 88098fb..85156a4 100644
              if throughAccountSetup {
                  app.addPadBuddyDemoAccountFromWelcome()
              }
-@@ -106,63 +109,76 @@ import XCTest
+@@ -106,63 +109,91 @@ import XCTest
          /// round-trip is a superset of the other two. UI tests stay a thin smoke layer;
          /// the unit + render tiers carry the real coverage.
          @MainActor
@@ -60,6 +60,21 @@ index 88098fb..85156a4 100644
 -            XCTAssertTrue(row("Two Sum", in: app).waitForExistence(timeout: Self.listLoadTimeout),
 -                          "A seeded demo question should appear after switching to Questions")
 +        func testSectionNavigationFlow() throws {
++            defer {
++                Thread.sleep(forTimeInterval: 7)
++                let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/DiagnosticReports")
++                let files = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
++                for file in files where file.lastPathComponent.lowercased().hasPrefix("padbuddy") && file.pathExtension == "ips" {
++                    guard let text = try? String(contentsOf: file, encoding: .utf8),
++                          let body = text.split(separator: "\n", maxSplits: 1).last,
++                          let report = try? JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: Any] else { continue }
++                    print("AXTREE CRASH", report["exception"] ?? "", report["termination"] ?? "", report["asi"] ?? "")
++                    for thread in report["threads"] as? [[String:Any]] ?? [] where thread["triggered"] as? Bool == true || thread["queue"] as? String == "com.apple.main-thread" {
++                        let frames = thread["frames"] as? [[String:Any]] ?? []
++                        print("AXTREE STACK", frames.prefix(70).compactMap { $0["symbol"] as? String })
++                    }
++                }
++            }
 +            let app = launchDemoApp()
  
 -            // With a question selected, switching to Screen replaces both toolbars.
@@ -146,7 +161,7 @@ index 88098fb..85156a4 100644
          }
  
          /// Captures real, PII-free screenshots of the seeded demo account for the
-@@ -391,7 +407,10 @@ import XCTest
+@@ -391,7 +422,10 @@ import XCTest
              measure(metrics: [XCTApplicationLaunchMetric()]) {
                  app.launch()
              }
