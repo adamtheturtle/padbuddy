@@ -3,40 +3,15 @@ import Foundation
 // MARK: - Stable cross-device identity
 
 extension AccountsStore {
-    /// A `[UUID: String]` index of every account's cross-device sync id.
-    ///
-    /// The mirror closures resolved each account by scanning `accounts` for a
-    /// matching id, once per account being mirrored — O(accounts²) on the save path,
-    /// which several stores hit on every mutation (#2439). Empty sync ids (a draft
-    /// with no key or owner yet) are omitted, so a lookup still yields nil for them.
     @MainActor
-    var syncIDsByAccountID: [UUID: String] {
-        syncIdentityIndex.syncIDsByAccountID
-    }
-
-    @MainActor
-    var syncIdentityIndex: AccountSyncIdentityIndex {
+    var syncIdentityIndex: AccountSyncIdentityIndex<UUID> {
         AccountSyncIdentityIndex(accounts: accounts)
     }
 }
 
-struct AccountSyncIdentityIndex {
-    let syncIDsByAccountID: [UUID: String]
-    let accountIDsBySyncID: [String: UUID]
-
+extension AccountSyncIdentityIndex where ID == UUID {
     init(accounts: [Account]) {
-        var forward: [UUID: String] = [:]
-        var reverse: [String: UUID] = [:]
-        for account in accounts {
-            let identity = account.syncID
-            guard !identity.isEmpty else { continue }
-            guard reverse[identity] == nil else { continue }
-
-            reverse[identity] = account.id
-            forward[account.id] = identity
-        }
-        syncIDsByAccountID = forward
-        accountIDsBySyncID = reverse
+        self.init(accounts: accounts, id: { $0.id }, syncID: { $0.syncID })
     }
 }
 

@@ -290,11 +290,10 @@ final class PadOpenedStore {
         guard CloudSyncStore.shared.isAvailable else { return }
 
         // Indexed once rather than scanned per account (#2439).
-        let syncIDs = AccountsStore.shared.syncIDsByAccountID
-        let syncID: (UUID) -> String? = { syncIDs[$0] }
+        let identities = AccountsStore.shared.syncIdentityIndex
         // Tombstones first, for the same reason as the local write above.
-        mirror(CloudSyncMerge.toCloud(removedAt, syncID: syncID), forKey: Self.cloudTombstonesKey)
-        mirror(CloudSyncMerge.toCloud(byAccount, syncID: syncID), forKey: Self.cloudKey)
+        mirror(identities.toCloud(removedAt), forKey: Self.cloudTombstonesKey)
+        mirror(identities.toCloud(byAccount), forKey: Self.cloudKey)
     }
 
     /// Writes this device's contribution to a mirrored blob without disturbing the
