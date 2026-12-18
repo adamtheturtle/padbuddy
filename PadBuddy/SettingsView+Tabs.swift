@@ -56,6 +56,7 @@ extension SettingsView {
                     } label: {
                         Label("Show PadBuddy in", systemImage: "macwindow")
                     }
+                    .pickerStyle(.radioGroup)
                     .onChange(of: presence) { _, _ in
                         // Switch the activation policy immediately; the menu-bar icon follows
                         // the same preference via the MenuBarExtra's isInserted binding.
