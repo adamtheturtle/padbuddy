@@ -11,6 +11,20 @@ It gives each broad issue a concrete definition of done and separates source ins
 
 ## Accessibility — completed 2026-12-18
 
+The [macOS 0.4.4 Settings audit](https://github.com/adamtheturtle/padbuddy/actions/runs/50302897085) tested the layout in #5692 with the isolated demo account on a hosted Mac.
+Xcode 27 checked General after the switch to segmented controls and MCP Server after the warning moved into the form.
+
+| Surface | Action | Contrast | Element Description |
+|---|---:|---:|---:|
+| General | 0 | 0 | 2 |
+| MCP Server | 0 | 0 | 2 |
+
+Each pane reported a disabled group and a disabled Touch Bar.
+The initial screen also reported a disabled Touch Bar.
+Track VoiceOver verification and coverage beyond Settings in [#5619](https://github.com/adamtheturtle/padbuddy/issues/5619).
+
+### Previous macOS audit for 0.4.3 — 2026-12-18
+
 The [macOS 0.4.3 audit](https://github.com/adamtheturtle/padbuddy/actions/runs/50244689721) focused on Settings, where the app reports MCP activity.
 Xcode 27 ran `XCUIApplication.performAccessibilityAudit` on a GitHub-hosted Mac with the isolated demo account.
 The runner opened General and selected MCP Server.
