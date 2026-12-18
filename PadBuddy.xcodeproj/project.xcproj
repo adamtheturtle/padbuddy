@@ -16,6 +16,13 @@
   "packages": [
     {
       "kind": "remote",
+      "repository": "https://github.com/adamtheturtle/textual",
+      "version": {
+        "version": "0.6.0",
+      },
+    },
+    {
+      "kind": "remote",
       "repository": "https://github.com/adamtheturtle/AppGroupMailbox.git",
       "version": {
         "version": "0.3.0",
@@ -42,13 +49,13 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/ActivityHistory",
       "version": {
-        "version": "0.1.0",
+        "version": "0.2.0",
       },
     }, {
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/buddy-kit",
       "version": {
-        "version": "0.23.0",
+        "version": "0.24.0",
       },
     }, {
       "kind": "remote",
@@ -291,6 +298,10 @@
           "package": "Sparkle",
           "product-name": "Sparkle",
           "build-phase": { "build-phase": "frameworks", "platforms": [ "macos" ] },
+        }, {
+          "package": "textual",
+          "product-name": "Textual",
+          "build-phase": { "build-phase": "frameworks", "platforms": [ "ios", "macos", "tvos", "xros" ] },
         }, {
           "package": "SwiftEmailValidator",
           "product-name": "SwiftEmailValidator",
@@ -786,6 +797,10 @@
         }, {
           "package": "SafeURLKit",
           "product-name": "SafeURLKit",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "textual",
+          "product-name": "Textual",
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "SwiftEmailValidator",

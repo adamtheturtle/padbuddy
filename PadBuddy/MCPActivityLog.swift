@@ -115,42 +115,11 @@ nonisolated enum MCPActivityLog {
     }
 
     static func sanitizedField(_ value: String?, cap: Int) -> String? {
-        guard let value else { return nil }
-
-        let firstLine = value.split(separator: "\n", omittingEmptySubsequences: true).first.map(String.init) ?? ""
-        let cleaned = String(firstLine.unicodeScalars.filter(isSafeLogScalar))
-            .trimmingCharacters(in: .whitespaces)
-        return cleaned.isEmpty ? nil : String(cleaned.prefix(cap))
+        value.flatMap { ActivityText.firstLine($0, maxCharacters: cap, maxBytes: cap * 4) }
     }
 
-    /// Reduces an error text to a log-safe summary: the first non-empty line,
-    /// capped at 120 characters. Error texts are validation/HTTP messages, but the
-    /// cap keeps any verbose server body from ballooning the log or echoing
-    /// response payloads into it.
     static func sanitizedReason(_ text: String) -> String? {
-        // Walk to the first non-empty line directly: splitting the whole failure text
-        // (which can be a full HTTP/HTML body) allocates every line just to keep one (#2245).
-        var start = text.startIndex
-        while start < text.endIndex {
-            let end = text[start...].firstIndex(of: "\n") ?? text.endIndex
-            let line = text[start ..< end].trimmingCharacters(in: .whitespaces)
-            let cleaned = String(line.unicodeScalars.filter(isSafeLogScalar))
-                .trimmingCharacters(in: .whitespaces)
-            if !cleaned.isEmpty {
-                return String(cleaned.prefix(120))
-            }
-            guard end < text.endIndex else { break }
-
-            start = text.index(after: end)
-        }
-        return nil
-    }
-
-    /// Controls can alter a JSONL record and format scalars such as bidi overrides
-    /// can make its rendered meaning differ from the stored text.
-    private static func isSafeLogScalar(_ scalar: Unicode.Scalar) -> Bool {
-        !CharacterSet.controlCharacters.contains(scalar)
-            && scalar.properties.generalCategory != .format
+        ActivityText.firstLine(text, maxCharacters: 120, maxBytes: 480)
     }
 
     // MARK: - Reading (app)

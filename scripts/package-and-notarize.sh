@@ -331,7 +331,8 @@ PACKAGED_APP="$MOUNT_POINT/$APP_NAME.app"
 codesign --verify --deep --strict --verbose=2 "$PACKAGED_APP"
 spctl --assess --type execute --verbose=2 "$PACKAGED_APP"
 unset ASC_KEY ASC_KEY_ID ASC_ISSUER_ID
-swift "$SCRIPT_DIR/check-dmg-launch.swift" "$PACKAGED_APP"
+buddy_kit="${BUDDY_KIT_DIR:-$(dirname "$0")/../DerivedData/SourcePackages/checkouts/buddy-kit}"
+swift "$buddy_kit/scripts/check-dmg-launch.swift" "$PACKAGED_APP" PadBuddy
 detach_image
 rmdir "$MOUNT_POINT"
 MOUNT_POINT=""
