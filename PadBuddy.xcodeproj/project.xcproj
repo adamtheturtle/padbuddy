@@ -46,9 +46,15 @@
       },
     }, {
       "kind": "remote",
+      "repository": "https://github.com/adamtheturtle/ActivityHistory",
+      "version": {
+        "version": "0.1.0",
+      },
+    }, {
+      "kind": "remote",
       "repository": "https://github.com/adamtheturtle/buddy-kit",
       "version": {
-        "version": "0.20.0",
+        "version": "0.21.0",
       },
     }, {
       "kind": "remote",
@@ -307,6 +313,10 @@
           "package": "WhatsNewKit",
           "product-name": "WhatsNewKit",
           "build-phase": { "build-phase": "frameworks", "platforms": [ "ios", "macos", "xros" ] },
+        }, {
+          "package": "ActivityHistory",
+          "product-name": "ActivityHistory",
+          "build-phase": { "build-phase": "frameworks", "platforms": [ "ios", "macos", "tvos", "xros" ] },
         }, {
           "package": "buddy-kit",
           "product-name": "BuddyAppKit",
@@ -806,6 +816,10 @@
         }, {
           "package": "WhatsNewKit",
           "product-name": "WhatsNewKit",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "ActivityHistory",
+          "product-name": "ActivityHistory",
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "buddy-kit",

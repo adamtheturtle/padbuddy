@@ -9,6 +9,7 @@
 //
 
 import Accessibility
+import ActivityHistory
 import Foundation
 import Observation
 
