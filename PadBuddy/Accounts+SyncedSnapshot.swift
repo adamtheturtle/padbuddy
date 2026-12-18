@@ -69,3 +69,25 @@ extension Keychain {
         return revision(from: legacy.revision) > revision(from: atomic.revision) ? legacy : atomic
     }
 }
+
+/// Observation can fire during initialization, including after a denied read.
+/// Publish only later edits and only after the latest local save succeeded.
+@MainActor
+final class AccountSyncWrites {
+    var active = false
+    private var pending: [Account]?
+
+    func stage(_ accounts: [Account], enabled: Bool) {
+        pending = active && enabled ? accounts : nil
+    }
+
+    func completed(succeeded: Bool, enabled: Bool) -> Data? {
+        guard succeeded, let accounts = pending else { return nil }
+
+        pending = nil
+        guard enabled, let data = try? Keychain.accountEncoder.encode(accounts),
+              Keychain.decodesToUsableAccounts(data) else { return nil }
+
+        return data
+    }
+}

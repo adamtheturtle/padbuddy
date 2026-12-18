@@ -70,6 +70,14 @@ extension SettingsView {
             badgeSettingsSection
 
             Section {
+                Toggle("Sync accounts with iCloud Keychain", isOn: $accountSyncEnabled)
+            } footer: {
+                Text("""
+                Includes Interview and Screen keys. Turning off keeps copies. Enable and reopen PadBuddy to sync.
+                """)
+            }
+
+            Section {
                 Toggle(isOn: $spotlightIndexing) {
                     Label("Make pads and questions searchable in Spotlight", systemImage: "magnifyingglass")
                 }

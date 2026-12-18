@@ -31,6 +31,13 @@ nonisolated enum Keychain {
 
     static let service = "com.adamdangoor.padbuddy"
     static let accountsAccount = "accounts"
+    static let accountSyncKey = "accountSync.enabled"
+
+    /// Device-only preference. Preserve the historical default for existing installations.
+    static func accountSyncEnabled(defaults: UserDefaults = .standard) -> Bool {
+        defaults.object(forKey: accountSyncKey) as? Bool ?? true
+    }
+
     /// A wall-clock revision stamp written alongside each accounts snapshot (locally
     /// and in iCloud Keychain), so reconciliation can tell which side is newer instead
     /// of letting a stale cloud copy unconditionally win (#768).
@@ -89,7 +96,26 @@ nonisolated enum Keychain {
     /// back up, so a malformed or stale synced blob can't wipe or revert local accounts.
     @MainActor
     static func reconcileSyncedAccounts() {
-        let local = readData(account: accountsAccount)
+        guard !padBuddyUsesInMemoryAccounts, accountSyncEnabled() else { return }
+
+        let local: Data?
+        switch store.read(account: accountsAccount) {
+        case let .value(data):
+            guard decodesToUsableAccounts(data) else { return }
+
+            local = data
+
+        case .notFound:
+            local = nil
+
+        case .failure:
+            return
+        }
+        reconcileSyncedAccounts(local: local)
+    }
+
+    @MainActor
+    private static func reconcileSyncedAccounts(local: Data?) {
         let syncedSnapshot = readSyncedAccountsSnapshot()
         let synced = syncedSnapshot?.accounts
         guard synced.map({ $0.count <= maximumSyncedAccountBytes }) ?? true else {
@@ -150,7 +176,7 @@ nonisolated enum Keychain {
 
     static func mirrorAccountsToiCloudKeychain(_ data: Data?, preservingRevision suppliedRevision: Data? = nil) {
         guard (data?.count ?? 0) <= maximumSyncedAccountBytes else { return }
-        guard !padBuddyUsesInMemoryAccounts else { return }
+        guard !padBuddyUsesInMemoryAccounts, accountSyncEnabled() else { return }
         guard let data else {
             deleteSynchronizable(account: syncedAccountsSnapshotAccount)
             deleteSynchronizable(account: accountsAccount)

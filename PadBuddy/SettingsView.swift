@@ -91,6 +91,7 @@ struct SettingsView: View {
     @State var showClearMCPActivityConfirmation = false
 
     // General preferences, backed by the keys in `GeneralSettings.Key`.
+    @AppStorage(Keychain.accountSyncKey) var accountSyncEnabled = true
     @AppStorage(GeneralSettings.Key.appearance) var appearance: AppAppearance = .system
     @AppStorage(GeneralSettings.Key.presence) var presence: AppPresence = .dockAndMenuBar
     @AppStorage(GeneralSettings.Key.spotlightIndexing) var spotlightIndexing = false
