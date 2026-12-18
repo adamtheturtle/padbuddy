@@ -9,7 +9,25 @@ Tracking issues:
 This checklist is scoped to the parts of the app identified in the platform parity audit.
 It gives each broad issue a concrete definition of done and separates source inspection from device verification.
 
-## Accessibility — completed 2026-12-17
+## Accessibility — completed 2026-12-18
+
+The [macOS 0.4.3 audit](https://github.com/adamtheturtle/padbuddy/actions/runs/50244689721) focused on Settings, where the app reports MCP activity.
+Xcode 27 ran `XCUIApplication.performAccessibilityAudit` on a GitHub-hosted Mac with the isolated demo account.
+The runner opened General and selected MCP Server.
+
+| Surface | Action | Contrast | Element Description |
+|---|---:|---:|---:|
+| General | 2 | 0 | 2 |
+| MCP Server | 0 | 2 | 2 |
+
+Both MCP contrast checks reported failures.
+The audit also reported one missing description before Settings opened.
+These warnings remain part of the [accessibility investigation](https://github.com/adamtheturtle/padbuddy/issues/5619).
+The runner did not reach the pad or question lists.
+The organization question list keeps its navigation label, destination and empty state in a separate view builder.
+VoiceOver and physical device checks remain outstanding.
+
+### Previous macOS audit — 2026-12-17
 
 Xcode 27 ran all six macOS accessibility checks through `XCUIApplication.performAccessibilityAudit` on the isolated 0.4.0 demo build.
 Xcode flagged 293 warnings across eight screens, including repeat findings.

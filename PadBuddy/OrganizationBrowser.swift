@@ -45,16 +45,20 @@ struct OrganizationBrowser: View {
     private var questionLink: some View {
         NavigationLink("Questions") {
             ReviewLoad(load: questions) { items in
-                List(items) { item in
-                    NavigationLink(item.title) {
-                        QuestionDetailView(client: client, question: item, accountID: accountID)
-                    }
-                }
-                .overlay {
-                    if items.isEmpty {
-                        Text("No questions.")
-                    }
-                }
+                questionList(items)
+            }
+        }
+    }
+
+    private func questionList(_ items: [Question]) -> some View {
+        List(items) { item in
+            NavigationLink(item.title) {
+                QuestionDetailView(client: client, question: item, accountID: accountID)
+            }
+        }
+        .overlay {
+            if items.isEmpty {
+                Text("No questions.")
             }
         }
     }
