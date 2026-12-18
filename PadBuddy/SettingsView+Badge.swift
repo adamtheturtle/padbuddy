@@ -17,7 +17,7 @@ extension SettingsView {
                 updateBadgeScope(scope)
             }
             #if os(macOS)
-            .pickerStyle(.radioGroup)
+            .pickerStyle(.segmented)
             .disabled(!presence.showsDockIcon)
             #endif
         }
