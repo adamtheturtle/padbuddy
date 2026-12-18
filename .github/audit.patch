@@ -1,5 +1,5 @@
 diff --git a/PadBuddyUITests/PadBuddyUITests.swift b/PadBuddyUITests/PadBuddyUITests.swift
-index 88098fb..abd668a 100644
+index 88098fb..85156a4 100644
 --- a/PadBuddyUITests/PadBuddyUITests.swift
 +++ b/PadBuddyUITests/PadBuddyUITests.swift
 @@ -81,7 +81,10 @@ import XCTest
@@ -8,13 +8,13 @@ index 88098fb..abd668a 100644
              app.launch()
 -            app.showPadBuddyMainWindow()
 +            app.activate()
-+            app.typeKey("0", modifierFlags: .command)
++            print("AXTREE active", app.state.rawValue)
 +            Thread.sleep(forTimeInterval: 3)
-+            print("AXTREE", app.state.rawValue, app.windows.count, app.windows.firstMatch.debugDescription.prefix(4000).replacingOccurrences(of: "\n", with: " "))
++            print("AXTREE", app.state.rawValue, app.windows.count, app.debugDescription.prefix(2500).replacingOccurrences(of: "\n", with: " "))
              if throughAccountSetup {
                  app.addPadBuddyDemoAccountFromWelcome()
              }
-@@ -106,63 +109,67 @@ import XCTest
+@@ -106,63 +109,76 @@ import XCTest
          /// round-trip is a superset of the other two. UI tests stay a thin smoke layer;
          /// the unit + render tiers carry the real coverage.
          @MainActor
@@ -78,6 +78,15 @@ index 88098fb..abd668a 100644
 +                    return true
 +                }
 +            }
++            print("AXTREE first", app.state.rawValue)
++            try audit("Landing")
++            if !app.windows.firstMatch.exists {
++                app.typeKey(",", modifierFlags: .command)
++                Thread.sleep(forTimeInterval: 2)
++                try audit("Settings")
++                app.typeKey("w", modifierFlags: .command)
++                app.typeKey("0", modifierFlags: .command)
++            }
 +            if row("Onsite: Senior Backend Engineer", in: app).waitForExistence(timeout: 10) {
 +                try audit("Pads")
 +                clickRow("Onsite: Senior Backend Engineer", in: app)
@@ -137,15 +146,15 @@ index 88098fb..abd668a 100644
          }
  
          /// Captures real, PII-free screenshots of the seeded demo account for the
-@@ -391,7 +398,10 @@ import XCTest
+@@ -391,7 +407,10 @@ import XCTest
              measure(metrics: [XCTApplicationLaunchMetric()]) {
                  app.launch()
              }
 -            app.showPadBuddyMainWindow()
 +            app.activate()
-+            app.typeKey("0", modifierFlags: .command)
++            print("AXTREE active", app.state.rawValue)
 +            Thread.sleep(forTimeInterval: 3)
-+            print("AXTREE", app.state.rawValue, app.windows.count, app.windows.firstMatch.debugDescription.prefix(4000).replacingOccurrences(of: "\n", with: " "))
++            print("AXTREE", app.state.rawValue, app.windows.count, app.debugDescription.prefix(2500).replacingOccurrences(of: "\n", with: " "))
              XCTAssertTrue(app.buttons["Add CoderPad Account"].firstMatch.waitForExistence(timeout: 10))
          }
      }
