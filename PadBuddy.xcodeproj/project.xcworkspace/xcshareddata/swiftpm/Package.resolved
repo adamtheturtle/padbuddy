@@ -1,5 +1,5 @@
 {
-  "originHash" : "f8a7ba336898d968c5c69b8ce07deee72064082e5452e579b2064acefab67d25",
+  "originHash" : "2cb839099b772ce1467417b10d0ee522eaa23d1daabe45f1a2b26737164c8ab8",
   "pins" : [
     {
       "identity" : "activityhistory",
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/buddy-kit",
       "state" : {
-        "revision" : "fb8b389eb95d98e536f9d59db67b5cfa15036270",
-        "version" : "0.22.0"
+        "revision" : "c8b6083409cdd6d4d8936f9cf86dbbc5ea2f58e4",
+        "version" : "0.23.0"
       }
     },
     {
@@ -71,6 +71,15 @@
       "state" : {
         "revision" : "05e7fcc63b33925cd0c1faaa205cdd5681e7bbef",
         "version" : "2.3.0"
+      }
+    },
+    {
+      "identity" : "lrucache",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/nicklockwood/LRUCache",
+      "state" : {
+        "revision" : "f0570e943ea4445d258113ba73f50cb2b7e564ac",
+        "version" : "1.3.0"
       }
     },
     {
