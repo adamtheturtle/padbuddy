@@ -33,8 +33,6 @@ extension SettingsView {
                             loginItemError = error.localizedDescription
                         }
                     }
-                } header: {
-                    Text("Startup")
                 } footer: {
                     if let loginItemError {
                         Text(loginItemError).foregroundStyle(.red)
@@ -42,14 +40,14 @@ extension SettingsView {
                 }
             #endif
 
-            Section("Look and Feel") {
+            Section {
                 appearanceSetting
             }
 
             // Dock / menu-bar presence is macOS-only. The active-pad badge is shared,
             // but each platform names the surface users actually see.
             #if os(macOS)
-                Section("App Presence") {
+                Section {
                     Picker(selection: $presence) {
                         ForEach(AppPresence.allCases) { mode in
                             Text(mode.label).tag(mode)

@@ -18,23 +18,12 @@
         var mcpTab: some View {
             Form {
                 Section {
-                    Text("""
-                    The Model Context Protocol (MCP) lets AI assistants like Claude read your \
-                    CoderPad data (your pads, questions, quota, and organization) so you can \
-                    ask them about it in plain language.
-                    """)
-                    .foregroundStyle(.primary)
-                } header: {
-                    Text("What it does")
-                }
-
-                Section {
                     Toggle("Enable the MCP server", isOn: mcpServerEnabledBinding)
+                } footer: {
                     Text("""
-                    When off, the server refuses to run, so assistants you have already added \
-                    lose access the next time they start.
+                    MCP lets connected AI assistants read all usable CoderPad accounts. \
+                    Restart assistants to apply changes.
                     """)
-                    .foregroundStyle(.primary)
                 }
 
                 if mcpServerEnabled {
