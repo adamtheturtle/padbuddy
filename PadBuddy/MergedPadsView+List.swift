@@ -274,7 +274,7 @@ extension MergedPadsView {
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: isLoading && !scoped.isEmpty)
         // Surface the count beneath the "Pads" title in the window toolbar rather
         // than as an inline bar above the list.
-        .reportsSectionCount(countSubtitle)
+        .reportsSectionCount(countSubtitle, hasRows: !filtered.isEmpty)
         .toolbar(id: "merged-pads") { padsToolbar }
     }
 

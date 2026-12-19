@@ -25,19 +25,24 @@ final class WindowNavigation {
     /// consumes and applies here.
     var section: AppSection = .pads
     /// The visible list section's result-count summary (e.g. "12 pads"), published by
-    /// the active list pane via ``publishSectionCount(_:)`` and shown by `MainSplit` as
+    /// the active list pane via ``publishSectionCount(_:hasRows:)`` and shown by `MainSplit` as
     /// the window's toolbar subtitle beneath the section title. Routed through the
-    /// guarded ``publishSectionCount(_:)`` (an `onChange` side effect, which fires once
+    /// guarded ``publishSectionCount(_:hasRows:)`` (an `onChange` side effect, which fires once
     /// per settled value) rather than a SwiftUI preference, which SwiftUICore faulted
     /// on ("tried to update multiple times per frame"): a list's count can change
     /// across the several `body` passes that settle one frame.
     private(set) var sectionCountSubtitle = ""
+    private var sectionHasRows = false
+
+    func canPromptForSelection(in section: AppSection) -> Bool {
+        sectionCountSection == section && sectionHasRows
+    }
 
     /// The section ``sectionCountSubtitle`` was published for, so `MainSplit` can ignore a
     /// count left over from the section just navigated away from - otherwise that stale
     /// count would linger under the new title until the new pane republishes its own,
     /// which lands a frame later and reads as a flash (the old title's count, then the
-    /// new one). Set alongside the subtitle by ``publishSectionCount(_:)``.
+    /// new one). Set alongside the subtitle by ``publishSectionCount(_:hasRows:)``.
     private(set) var sectionCountSection: AppSection?
 
     /// The campaign selected in this window's Screen section middle column. Selecting
@@ -91,9 +96,12 @@ final class WindowNavigation {
     /// settled value, so the set is synchronous: deferring it to the next runloop is
     /// what left the toolbar blank for a frame when switching sections (the new pane's
     /// count arrived after the section change had already cleared the old one).
-    func publishSectionCount(_ subtitle: String) {
+    func publishSectionCount(_ subtitle: String, hasRows: Bool) {
         let section = section
-        guard sectionCountSubtitle != subtitle || sectionCountSection != section else { return }
+        guard sectionCountSubtitle != subtitle || sectionCountSection != section || sectionHasRows != hasRows
+        else { return }
+
+        sectionHasRows = hasRows
 
         sectionCountSubtitle = subtitle
         sectionCountSection = section

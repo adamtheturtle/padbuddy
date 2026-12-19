@@ -11,6 +11,22 @@ It gives each broad issue a concrete definition of done and separates source ins
 
 ## Accessibility — completed 2026-12-19
 
+The [macOS 0.6.2 audit](https://github.com/adamtheturtle/padbuddy/actions/runs/50527271414) ran on a hosted Mac using the in-memory demo account.
+The automated audit recorded 285 reports across 13 checkpoints, including repeat reports on elements that stayed on screen.
+
+| Category | 0.6.1 | 0.6.2 |
+| --- | ---: | ---: |
+| Description or role | 148 | 161 |
+| Contrast | 105 | 102 |
+| Actions | 12 | 13 |
+| Parent and child relationships | 8 | 9 |
+
+Contrast reports include 83 failures and 19 near misses.
+The compact dark window check covered a search with no results and the return to populated rows.
+[Issue #5619](https://github.com/adamtheturtle/padbuddy/issues/5619) tracks the remaining reports and manual VoiceOver checks.
+
+### Previous macOS audit for 0.6.1 — 2026-12-19
+
 The [macOS 0.6.1 audit](https://github.com/adamtheturtle/padbuddy/actions/runs/50499215935) used the same 13 checkpoints as the [previous layout](https://github.com/adamtheturtle/padbuddy/actions/runs/50491985998).
 XCTest recorded 273 reports across the demo screens, down from 307.
 The counts include repeated reports on elements that remained visible during navigation.

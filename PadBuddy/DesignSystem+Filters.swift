@@ -18,11 +18,16 @@ import SwiftUI
 /// searches or filters can't overwrite each other's counts (#908).
 private struct SectionCountReporter: ViewModifier {
     @Environment(WindowNavigation.self) private var windowNav
-    let summary: String
+    struct Report: Equatable {
+        let summary: String
+        let hasRows: Bool
+    }
+
+    let report: Report
 
     func body(content: Content) -> some View {
-        content.onChange(of: summary, initial: true) { _, new in
-            windowNav.publishSectionCount(new)
+        content.onChange(of: report, initial: true) { _, new in
+            windowNav.publishSectionCount(new.summary, hasRows: new.hasRows)
         }
     }
 }
@@ -34,13 +39,13 @@ extension View {
     /// to show (an empty or still-loading list).
     ///
     /// Fires once per settled value via `onChange` and routes through the guarded
-    /// ``WindowNavigation/publishSectionCount(_:)``, so a count arrived at over the
+    /// ``WindowNavigation/publishSectionCount(_:hasRows:)``, so a count arrived at over the
     /// several `body` passes that settle one frame lands a single time. The former
     /// `SectionCountKey` preference wrote the live value straight into the view tree
     /// and so could update multiple times per frame — which SwiftUICore flagged as an
     /// invalid-configuration fault.
-    func reportsSectionCount(_ summary: String) -> some View {
-        modifier(SectionCountReporter(summary: summary))
+    func reportsSectionCount(_ summary: String, hasRows: Bool = true) -> some View {
+        modifier(SectionCountReporter(report: .init(summary: summary, hasRows: hasRows)))
     }
 }
 

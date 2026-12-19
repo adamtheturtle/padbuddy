@@ -100,11 +100,7 @@ extension MergedQuestionsView {
                     || (draftFilter == "published" && item.isDraft != true))
                 && matchesDateFilters(item, now: now)
                 // Locale-aware case-insensitive matching (see PadListLogic.matches).
-                && (searchQuery.isEmpty
-                    || item.title.localizedCaseInsensitiveContains(searchQuery)
-                    || item.ownerEmail.localizedCaseInsensitiveContains(searchQuery)
-                    || (item.language ?? "").localizedCaseInsensitiveContains(searchQuery)
-                    || (item.authorName ?? "").localizedCaseInsensitiveContains(searchQuery))
+                && item.matchesListSearch(searchQuery)
         }
         sortedCache.rows = filtered
     }
