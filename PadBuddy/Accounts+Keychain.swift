@@ -44,12 +44,6 @@ nonisolated enum Keychain {
         return store.readData(account: account)
     }
 
-    static func write(_ data: Data, account: String) {
-        guard !padBuddyUsesInMemoryAccounts else { return }
-
-        store.write(data, account: account)
-    }
-
     static func delete(account: String) {
         guard !padBuddyUsesInMemoryAccounts else { return }
 

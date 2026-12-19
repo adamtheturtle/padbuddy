@@ -40,7 +40,8 @@ struct AtomicSyncedAccountSnapshotTests {
     func `account bytes and revision round-trip as one item`() throws {
         let accounts = Data("accounts".utf8)
         let revision = Data("123.5".utf8)
-        let encoded = try #require(Keychain.encodeSyncedAccountsSnapshot(accounts: accounts, revision: revision))
+        let snapshot = Keychain.SyncedAccountsSnapshot(accounts: accounts, revision: revision)
+        let encoded = try JSONEncoder().encode(snapshot)
 
         let decoded = try #require(Keychain.decodeSyncedAccountsSnapshot(encoded))
         #expect(decoded.accounts == accounts)
@@ -49,7 +50,7 @@ struct AtomicSyncedAccountSnapshotTests {
 
     @Test
     func `snapshot rejects an invalid revision`() throws {
-        let encoded = try #require(Keychain.encodeSyncedAccountsSnapshot(
+        let encoded = try JSONEncoder().encode(Keychain.SyncedAccountsSnapshot(
             accounts: Data("accounts".utf8),
             revision: Data("not-a-revision".utf8)
         ))

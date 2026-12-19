@@ -11,13 +11,6 @@ extension Keychain {
         let revision: Data
     }
 
-    nonisolated static func encodeSyncedAccountsSnapshot(accounts: Data, revision: Data) -> Data? {
-        guard accounts.count <= maximumSyncedAccountBytes,
-              revision.count <= maximumSyncedRevisionBytes else { return nil }
-
-        return try? accountEncoder.encode(SyncedAccountsSnapshot(accounts: accounts, revision: revision))
-    }
-
     nonisolated static func decodeSyncedAccountsSnapshot(_ data: Data) -> SyncedAccountsSnapshot? {
         guard data.count <= maximumSyncedAccountBytes * 2,
               let snapshot = try? accountDecoder.decode(SyncedAccountsSnapshot.self, from: data),
