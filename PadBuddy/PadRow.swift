@@ -72,7 +72,23 @@ private struct PadRowInfo: View, Equatable {
 
     @ViewBuilder
     private var metadataItems: some View {
-        StateBadge(state: presentation.state)
+        #if os(macOS)
+            if presentation.state == .active {
+                HStack(spacing: 4) {
+                    Circle()
+                        .fill(.green)
+                        .frame(width: 6, height: 6)
+                    Text(presentation.state.label)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.fastListRowPrimaryLabel)
+                }
+                .fixedSize(horizontal: true, vertical: false)
+            } else {
+                StateBadge(state: presentation.state)
+            }
+        #else
+            StateBadge(state: presentation.state)
+        #endif
         if let account {
             AccountMetaLabel(account: account)
         }
