@@ -2,6 +2,13 @@ import XCTest
 
 #if os(macOS)
     extension XCUIApplication {
+        /// macOS exposes the combined row title and metadata as the value of a
+        /// static text element. Other browser rows use their label.
+        @MainActor func browserRow(startingWith title: String) -> XCUIElement {
+            let predicate = NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", title, title)
+            return descendants(matching: .any).matching(predicate).firstMatch
+        }
+
         @MainActor func addPadBuddyDemoAccountFromWelcome() {
             XCTAssertTrue(staticTexts["Welcome to PadBuddy"].waitForExistence(timeout: 10))
             let add = buttons["Add CoderPad Account"].firstMatch
@@ -18,8 +25,7 @@ import XCTest
         }
 
         @MainActor func finishPadBuddyAccountSetup(firstPad: String) {
-            let row = descendants(matching: .any)
-                .matching(NSPredicate(format: "label BEGINSWITH %@", firstPad)).firstMatch
+            let row = browserRow(startingWith: firstPad)
             XCTAssertTrue(row.waitForExistence(timeout: 30))
             let settings = windows["com_apple_SwiftUI_Settings_window"]
             if settings.exists {

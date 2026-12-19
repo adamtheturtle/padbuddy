@@ -77,7 +77,7 @@ private struct PadRowInfo: View, Equatable {
             AccountMetaLabel(account: account)
         }
         if let language = presentation.language {
-            #if os(visionOS)
+            #if os(visionOS) || os(macOS)
                 Text(language)
                     .font(.caption)
                     .lineLimit(1)
