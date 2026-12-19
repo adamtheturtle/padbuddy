@@ -13,40 +13,50 @@ import SwiftUI
 
 extension QuestionDetailView {
     var propertiesRows: some View {
-        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 8) {
-            propertyRow("Language") {
-                Picker("", selection: languageBinding) {
-                    ForEach(CoderPadLanguages.pickerOptions, id: \.self) {
-                        Text($0.coderPadLanguageDisplayName).tag($0)
+        VStack(alignment: .leading, spacing: 12) {
+            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 8) {
+                propertyRow("Language") {
+                    Picker("Language", selection: languageBinding) {
+                        ForEach(CoderPadLanguages.pickerOptions, id: \.self) {
+                            Text($0.coderPadLanguageDisplayName).tag($0)
+                        }
+                        // Keep the question's current language selectable even when it
+                        // isn't one of the common picker options.
+                        if !CoderPadLanguages.isPickerOption(draftLanguage) {
+                            Text(draftLanguage.coderPadLanguageDisplayName).tag(draftLanguage)
+                        }
                     }
-                    // Keep the question's current language selectable even when it
-                    // isn't one of the common picker options.
-                    if !CoderPadLanguages.isPickerOption(draftLanguage) {
-                        Text(draftLanguage.coderPadLanguageDisplayName).tag(draftLanguage)
-                    }
+                    .labelsHidden()
+                    .controlSize(.small)
+                    .fixedSize()
                 }
-                .labelsHidden()
-                .controlSize(.small)
-                .fixedSize()
-            }
-            propertyRow("Type") {
-                Picker("", selection: typeBinding) {
-                    ForEach(InterviewType.allCases, id: \.rawValue) {
-                        Text($0.label).tag($0.rawValue)
+                propertyRow("Type") {
+                    Picker("Type", selection: typeBinding) {
+                        ForEach(InterviewType.allCases, id: \.rawValue) {
+                            Text($0.label).tag($0.rawValue)
+                        }
+                        if InterviewType(rawValue: draftPadType) == nil {
+                            Text(draftPadTypeFallbackLabel)
+                                .tag(draftPadType)
+                        }
                     }
-                    if InterviewType(rawValue: draftPadType) == nil {
-                        Text(draftPadTypeFallbackLabel)
-                            .tag(draftPadType)
-                    }
+                    .labelsHidden()
+                    .controlSize(.small)
+                    .fixedSize()
                 }
-                .labelsHidden()
-                .controlSize(.small)
-                .fixedSize()
             }
-            propertyRow("Sharing and Database") {
-                Button("Edit Sharing and Database") { showingAssociationEditor = true }
+            Button {
+                showingAssociationEditor = true
+            } label: {
+                Label("Sharing and Database", systemImage: "person.2")
             }
-            readOnlyPropertyRows
+            .accessibilityLabel("Edit Sharing and Database")
+            DisclosureGroup("Details") {
+                Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 8) {
+                    readOnlyPropertyRows
+                }
+                .padding(.top, 6)
+            }
         }
         .sheet(isPresented: $showingAssociationEditor) {
             let targetQuestion = latestQuestion ?? question
@@ -101,9 +111,8 @@ extension QuestionDetailView {
                              @ViewBuilder control: () -> some View) -> some View {
         GridRow(alignment: .firstTextBaseline) {
             Text(label)
-                .font(.caption.weight(.semibold))
-                .textCase(.uppercase)
-                .visionDetailSecondaryLabel()
+                .font(.callout.weight(.medium))
+                .foregroundStyle(.primary)
                 .gridColumnAlignment(.leading)
             control()
                 .font(.callout.weight(.medium))

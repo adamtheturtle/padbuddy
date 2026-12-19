@@ -341,8 +341,7 @@ extension PadDetailView {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(label)
                 .font(.caption.weight(.semibold))
-                .textCase(.uppercase)
-                .foregroundStyle(.primary.opacity(0.72))
+                .foregroundStyle(.primary)
                 .frame(width: 112, alignment: .leading)
             Text(value)
                 .font(.callout.weight(.medium))
@@ -362,8 +361,8 @@ extension PadDetailView {
     ) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Label(title, systemImage: systemImage)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.primary.opacity(0.76))
+                .font(.headline)
+                .foregroundStyle(.primary)
                 .accessibilityAddTraits(.isHeader)
             content()
         }

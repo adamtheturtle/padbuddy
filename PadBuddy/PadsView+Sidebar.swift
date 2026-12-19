@@ -304,6 +304,7 @@ extension PadsView {
                 }]
         }
         #if os(macOS)
+        .tableAccessibilityLabel(String(localized: "Pads"))
         .onRowDrag { padPasteboardItem($0) }
         .rowContextMenu { padTableMenuItems($0) }
         #endif

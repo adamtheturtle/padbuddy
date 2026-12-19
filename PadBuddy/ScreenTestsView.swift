@@ -110,6 +110,7 @@ struct ScreenTestsView: View {
         .onReturnKey { openTestWindow($0) }
         .rowContextMenu { testTableMenuItems($0) }
         #if os(macOS)
+            .tableAccessibilityLabel(String(localized: "Test Sessions"))
             .onRowDrag { testPasteboardItem($0) }
         #endif
             .overlay { statusOverlay }
