@@ -258,7 +258,10 @@ extension QuestionDetailView {
 
     var overviewCard: some View {
         VStack(alignment: .leading, spacing: 16) {
-            headerChips
+            if question.shared == true || question.testCasesEnabled == true || question.isDraft == true
+                || question.publicTakeHomeSettingID != nil {
+                headerChips
+            }
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .top, spacing: 28) {
                     if hasMeta {
@@ -299,19 +302,17 @@ extension QuestionDetailView {
         FlowLayout(spacing: 6, lineSpacing: 6) {
             headerChipContent
         }
+        .font(.callout.weight(.medium))
+        .foregroundStyle(.primary)
     }
 
     @ViewBuilder
     var headerChipContent: some View {
-        if let lang = question.language, !lang.isEmpty {
-            MetaLabel(text: lang.coderPadLanguageDisplayName)
-        }
-        question.interviewType.chip
         if question.shared == true {
-            MetaLabel(text: String(localized: "Shared"), systemImage: "person.2")
+            Label("Shared", systemImage: "person.2")
         }
         if question.testCasesEnabled == true {
-            MetaLabel(text: String(localized: "Test cases"), systemImage: "checkmark.seal")
+            Label("Test cases", systemImage: "checkmark.seal")
         }
         if question.isDraft == true {
             Chip(text: String(localized: "Draft"), systemImage: "doc.badge.ellipsis", tint: .orange)
@@ -322,7 +323,7 @@ extension QuestionDetailView {
             // CoderPad's web app and isn't derivable from this ID). So we
             // surface the fact that a public link is configured, rather than
             // fabricating a URL that might not resolve.
-            MetaLabel(text: String(localized: "Public link"), systemImage: "globe")
+            Label("Public link", systemImage: "globe")
                 .help("This question has a public take-home link configured in CoderPad. "
                     + "Copy the link from CoderPad's web app to share it.")
                 .accessibilityLabel("Public take-home link configured")

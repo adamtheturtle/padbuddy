@@ -132,25 +132,25 @@ private struct QuestionRowInfo: View, Equatable {
         #if os(macOS) || os(visionOS)
             if let account {
                 Text(account.name)
-                    .font(.caption)
+                    .font(.caption.weight(.medium))
                     .foregroundStyle(Color.fastListRowSecondaryLabel)
                     .lineLimit(1)
             }
             if let languageDisplayName = presentation.languageDisplayName {
                 Text(languageDisplayName)
-                    .font(.caption)
+                    .font(.caption.weight(.medium))
                     .foregroundStyle(Color.fastListRowSecondaryLabel)
                     .lineLimit(1)
             }
             if presentation.interviewType == .takeHome {
                 Text(InterviewType.takeHome.label)
-                    .font(.caption)
+                    .font(.caption.weight(.medium))
                     .foregroundStyle(Color.fastListRowSecondaryLabel)
                     .lineLimit(1)
             }
             if presentation.isDraft {
                 Text("Draft")
-                    .font(.caption)
+                    .font(.caption.weight(.medium))
                     .foregroundStyle(Color.fastListRowSecondaryLabel)
                     .lineLimit(1)
             }

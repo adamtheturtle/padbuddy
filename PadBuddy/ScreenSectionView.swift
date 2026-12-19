@@ -60,6 +60,7 @@ struct ScreenCampaignsView: View { // swiftlint:disable:this type_body_length
                     .draggable(ScreenCampaignDragPayload(campaign: campaign))
             }
         }
+        .accessibilityLabel("Campaigns")
         .overlay { statusOverlay }
         // Keep loaded rows but mark a failed refresh stale with retry (#802).
         .safeAreaInset(edge: .top, spacing: 0) {

@@ -52,6 +52,7 @@ struct PadReview: View {
                 }
             }
         }
+        .accessibilityLabel("Pad Review")
     }
 }
 

@@ -3,6 +3,13 @@
 All notable changes to the CoderPad macOS app are recorded here.
 Versions follow the `v<MARKETING_VERSION>` tags that drive the release pipeline; the build number rises monotonically with every release.
 
+## v0.6.1
+
+- Give VoiceOver users names for the pads, questions, campaigns and test sessions lists.
+- Improve contrast in pad and question rows and identify source code as text.
+- Fit pad controls to the available width and group question settings under Details.
+- Keep API key owner information available on demand in Accounts.
+
 ## v0.6.0
 
 - Keep common and active filters visible, with a button for the remaining filters.

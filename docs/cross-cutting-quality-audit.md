@@ -11,6 +11,25 @@ It gives each broad issue a concrete definition of done and separates source ins
 
 ## Accessibility — completed 2026-12-19
 
+The [macOS 0.6.1 audit](https://github.com/adamtheturtle/padbuddy/actions/runs/50499215935) used the same 13 checkpoints as the [previous layout](https://github.com/adamtheturtle/padbuddy/actions/runs/50491985998).
+XCTest recorded 273 reports across the demo screens, down from 307.
+The counts include repeated reports on elements that remained visible during navigation.
+
+| Category | Previous layout | 0.6.1 |
+| --- | ---: | ---: |
+| Description or role | 169 | 148 |
+| Contrast | 116 | 105 |
+| Actions | 12 | 12 |
+| Parent and child relationships | 10 | 8 |
+
+All 13 reports about unnamed tables and outlines cleared.
+Contrast reports on the question detail screen fell from 18 to nine.
+The 105 contrast reports include 85 failures and 20 near misses.
+XCTest still flagged five buttons in Review and the code preview container for unknown roles.
+[Issue #5619](https://github.com/adamtheturtle/padbuddy/issues/5619) tracks the remaining findings and the manual VoiceOver checks.
+
+### Previous macOS audit for 0.6.0 — 2026-12-19
+
 The [macOS 0.6.0 audit](https://github.com/adamtheturtle/padbuddy/actions/runs/50483889182) used the isolated demo account on a hosted Mac.
 XCTest checked 13 views, including the expanded and collapsed filters and two visits to Settings.
 It recorded 343 reports, including repeated elements across views.

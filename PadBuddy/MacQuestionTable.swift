@@ -64,6 +64,7 @@
         func makeNSView(context: Context) -> NSScrollView {
             let table = MacQuestionTableView()
             table.headerView = nil
+            table.setAccessibilityLabel(String(localized: "Questions"))
             table.style = .inset
             table.rowHeight = FastListRowMetrics.macHeight
             table.usesAutomaticRowHeights = true

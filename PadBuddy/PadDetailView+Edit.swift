@@ -106,7 +106,7 @@ extension PadDetailView {
     var propertyRows: some View {
         VStack(alignment: .leading, spacing: 10) {
             propertyRow("Language") {
-                Picker("", selection: languageBinding) {
+                Picker("Language", selection: languageBinding) {
                     ForEach(CoderPadLanguages.pickerOptions, id: \.self) {
                         Text($0.coderPadLanguageDisplayName).tag($0)
                     }
@@ -134,16 +134,10 @@ extension PadDetailView {
                     }
                 }
             }
-            propertyRow("Private", alignment: .center) {
-                Toggle("", isOn: privateBinding)
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-            }
-            propertyRow("Execution enabled", alignment: .center) {
-                Toggle("", isOn: executionBinding)
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-            }
+            Toggle("Private", isOn: privateBinding)
+                .toggleStyle(.switch)
+            Toggle("Execution enabled", isOn: executionBinding)
+                .toggleStyle(.switch)
             Button {
                 showingAccessEditor = true
             } label: {
@@ -191,21 +185,22 @@ extension PadDetailView {
         return (store.account(matching: client) ?? store.currentAccount)?.userEmail
     }
 
-    /// A labeled row pairing a property name with its inline control. The overview
-    /// uses stacked rows on every platform so long values and controls do not force
-    /// narrow label columns or awkward wrapping in the detail pane.
+    /// Fall back to a stacked label when the selected language or owner needs more room.
     private func propertyRow(_ label: LocalizedStringKey,
-                             alignment _: VerticalAlignment = .firstTextBaseline,
                              @ViewBuilder control: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(label)
-                .font(.caption.weight(.semibold))
-                .textCase(.uppercase)
-                .foregroundStyle(.secondary)
-            control()
-                .font(.callout.weight(.medium))
-                .frame(maxWidth: .infinity, alignment: .leading)
+        let caption = Text(label).font(.callout.weight(.medium))
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                caption.fixedSize()
+                Spacer(minLength: 0)
+                control().fixedSize(horizontal: true, vertical: false)
+            }
+            VStack(alignment: .leading, spacing: 5) {
+                caption
+                control()
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - Bindings
