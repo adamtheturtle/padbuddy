@@ -62,6 +62,8 @@ enum ClientMemo {
     }
 
     static func retainOnly(_ live: Set<ClientCacheTeardown.Identity>) {
+        guard !isEmpty else { return }
+
         clients = clients.filter { _, client in
             live.contains(.init(baseURL: client.baseURL, apiKey: client.apiKey))
         }

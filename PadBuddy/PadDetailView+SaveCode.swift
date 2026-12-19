@@ -6,10 +6,9 @@
 #if os(macOS)
     import AppKit
 #else
-    import UIKit
+    import Foundation
     import UniformTypeIdentifiers
 #endif
-import SwiftUI
 
 extension PadDetailView {
     /// One file to write to disk, with a relative path that preserves any
