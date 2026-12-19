@@ -108,8 +108,8 @@ extension Color {
     static var fastListRowSecondaryLabel: Color {
         #if os(iOS)
             Color(platformColor: .secondaryLabel).opacity(0.88)
-        #elseif os(visionOS)
-            // Secondary can resolve to dark text on the spatial list material.
+        #elseif os(visionOS) || os(macOS)
+            // Keep captions legible on spatial material and selected Mac rows.
             .primary
         #else
             primary.opacity(0.8)
