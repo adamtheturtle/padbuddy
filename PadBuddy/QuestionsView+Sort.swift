@@ -138,10 +138,10 @@ enum QuestionSort: String, CaseIterable, Identifiable {
         _ lhs: T,
         _ rhs: T,
         _ ordered: (T, T) -> Bool,
-        _ lhsTieBreaker: TieBreaker,
-        _ rhsTieBreaker: TieBreaker
+        _ lhsTieBreaker: @autoclosure () -> TieBreaker,
+        _ rhsTieBreaker: @autoclosure () -> TieBreaker
     ) -> Bool {
-        guard lhs != rhs else { return lhsTieBreaker < rhsTieBreaker }
+        guard lhs != rhs else { return lhsTieBreaker() < rhsTieBreaker() }
 
         return ordered(lhs, rhs)
     }
@@ -150,11 +150,11 @@ enum QuestionSort: String, CaseIterable, Identifiable {
         _ lhs: String,
         _ rhs: String,
         _ ordered: ComparisonResult,
-        _ lhsTieBreaker: TieBreaker,
-        _ rhsTieBreaker: TieBreaker
+        _ lhsTieBreaker: @autoclosure () -> TieBreaker,
+        _ rhsTieBreaker: @autoclosure () -> TieBreaker
     ) -> Bool {
         let result = lhs.localizedCaseInsensitiveCompare(rhs)
-        guard result != .orderedSame else { return lhsTieBreaker < rhsTieBreaker }
+        guard result != .orderedSame else { return lhsTieBreaker() < rhsTieBreaker() }
 
         return result == ordered
     }

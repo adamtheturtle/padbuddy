@@ -13,6 +13,17 @@ import Testing
 
 @Suite("Account round-trip")
 struct AccountRoundTripTests {
+    @MainActor
+    @Test func `switch menu preserves first occurrence and rejects unusable credentials`() {
+        let demo = Account.demo()
+        let invalid = Account(name: "Empty", apiKey: "  ", isMock: false)
+        let valid = Account(name: "Work", apiKey: "example", isMock: false)
+        #expect(AccountFooter.menuAccounts([demo, invalid, demo, valid]).map(\.id) == [demo.id, invalid.id, valid.id])
+        #expect(demo.canSwitchTo)
+        #expect(!invalid.canSwitchTo)
+        #expect(valid.canSwitchTo)
+    }
+
     @Test
     func `account encodes/decodes through JSON without loss`() throws {
         let original = Account(name: "Production", apiKey: "secret-key", isMock: false, userEmail: "me@acme.com")

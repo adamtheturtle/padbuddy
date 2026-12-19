@@ -264,6 +264,21 @@
                     .keyboardShortcut("5", modifiers: [.command])
                     .disabled(!AppSection.navigable.contains(.screen))
                 Divider()
+                if accounts.accounts.count > 1 {
+                    Menu("Switch Account") {
+                        ForEach(Array(AccountFooter.menuAccounts(accounts.accounts).enumerated()),
+                                id: \.element.id) { index, account in
+                            Button(AccountFooter.displayName(for: account)) {
+                                accounts.switchToSavedAccount(account.id)
+                            }
+                            .disabled(!account.canSwitchTo)
+                            .keyboardShortcut(index < 9 ? KeyboardShortcut(
+                                KeyEquivalent(Character(String(index + 1))), modifiers: [.command, .option]
+                            ) : nil)
+                        }
+                    }
+                    Divider()
+                }
                 Button("Next Section") { cycleSection(by: 1) }
                     .keyboardShortcut("]", modifiers: [.command, .shift])
                 Button("Previous Section") { cycleSection(by: -1) }
