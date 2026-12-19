@@ -1,6 +1,26 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Sync accounts with iCloud Keychain" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizar cuentas con el llavero de iCloud"
+          }
+        }
+      }
+    },
+    "Includes Interview and Screen keys. Turning off keeps copies. Enable and reopen PadBuddy to sync." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incluye las claves de Interview y Screen. Si desactivas la sincronización, se conservan las copias. Para sincronizar, actívala y vuelve a abrir PadBuddy."
+          }
+        }
+      }
+    },
     "Automation and Communication" : {
       "localizations" : {
         "es" : {

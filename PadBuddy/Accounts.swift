@@ -37,7 +37,7 @@ nonisolated let padBuddyUsesInMemoryAccounts = coderpadIsUITesting || coderpadIs
 typealias AccountsStore = KeychainAccountStore<Account>
 
 /// The single shared store, configured with the coderpad-specific keys and side-effects.
-private let coderpadAccountStore = KeychainAccountStore<Account>(config: makeCoderpadConfig())
+private let coderpadAccountStore = makeCoderpadStore()
 typealias CoderPadAccount = Account
 
 extension KeychainAccountStore where Account == CoderPadAccount {
@@ -145,8 +145,9 @@ extension Account: StorableAccount {
 /// Builds the PadBuddy store configuration: the `com.adamdangoor.padbuddy` Keychain
 /// service and cache keys, the UI-testing seed, the legacy migration, and the
 /// widget/cache side-effects the generic store fires.
-@MainActor private func makeCoderpadConfig() -> KeychainAccountStore<Account>.Config {
-    if !padBuddyUsesInMemoryAccounts {
+@MainActor private func makeCoderpadStore() -> AccountsStore {
+    let syncAtLaunch = !padBuddyUsesInMemoryAccounts && Keychain.accountSyncEnabled()
+    if syncAtLaunch {
         Keychain.reconcileSyncedAccounts()
     }
 
@@ -172,10 +173,14 @@ extension Account: StorableAccount {
 
         return migrateLegacyAccounts()
     }
+    let mirror = AccountSyncWrites()
+    config.onPersistenceResult = { succeeded in
+        guard let data = mirror.completed(succeeded: succeeded, enabled: Keychain.accountSyncEnabled()) else { return }
+
+        Keychain.mirrorAccountsToiCloudKeychain(data)
+    }
     config.onAccountsChanged = { accounts in
-        if !padBuddyUsesInMemoryAccounts {
-            Keychain.mirrorAccountsToiCloudKeychain(try? Keychain.accountEncoder.encode(accounts))
-        }
+        mirror.stage(accounts, enabled: Keychain.accountSyncEnabled())
         // Keep the widget's configuration picker in step with adds, removes, and
         // renames. Takes the array directly — the Observation macro fires this during
         // the store's init, where reaching back into the singleton would deadlock.
@@ -197,7 +202,9 @@ extension Account: StorableAccount {
     // Re-keying keeps the account alive, so only removal tombstones the widget snapshot.
     config.onRemoved = { tearDownAccountData($0.id, syncID: $0.syncID, isRekey: false) }
     config.onRekeyed = { tearDownAccountData($0.id, syncID: $0.syncID, isRekey: true) }
-    return config
+    let store = AccountsStore(config: config)
+    mirror.active = syncAtLaunch
+    return store
 }
 
 @MainActor private func demoAccounts() -> [Account] {

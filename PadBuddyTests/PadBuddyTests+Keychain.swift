@@ -27,6 +27,38 @@ struct KeychainServiceTests {
         #expect(!Keychain.accountsSnapshotIsDefinitivelyAbsent())
     }
 
+    @Test @MainActor
+    func `credential sync is a device choice independent of cloud preferences`() throws {
+        let suite = "account-sync-\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        #expect(Keychain.accountSyncEnabled(defaults: defaults))
+        defaults.set(false, forKey: Keychain.accountSyncKey)
+        #expect(!Keychain.accountSyncEnabled(defaults: defaults))
+        #expect(!PreferenceCloudSync.syncedKeys.contains(Keychain.accountSyncKey))
+        defaults.set(true, forKey: Keychain.accountSyncKey)
+        #expect(Keychain.accountSyncEnabled(defaults: defaults))
+    }
+
+    @Test @MainActor
+    func `only successful edits after launch can mirror a deletion`() throws {
+        let mirror = AccountSyncWrites()
+        mirror.stage([], enabled: true)
+        mirror.active = true
+        #expect(mirror.completed(succeeded: true, enabled: true) == nil)
+        mirror.stage([], enabled: false)
+        #expect(mirror.completed(succeeded: true, enabled: true) == nil)
+        mirror.stage([], enabled: true)
+        #expect(mirror.completed(succeeded: true, enabled: false) == nil)
+        #expect(mirror.completed(succeeded: true, enabled: true) == nil)
+        mirror.stage([], enabled: true)
+        #expect(mirror.completed(succeeded: false, enabled: true) == nil)
+        let data = try #require(mirror.completed(succeeded: true, enabled: true))
+        #expect(try Keychain.accountDecoder.decode([Account].self, from: data).isEmpty)
+        #expect(mirror.completed(succeeded: true, enabled: true) == nil)
+    }
+
     @Test
     func `the account-name keys are unchanged`() {
         #expect(Keychain.accountsAccount == "accounts")

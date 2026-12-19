@@ -13,8 +13,11 @@ The app talks only to CoderPad's own API, using an API key that you supply.
 
 ## Data storage
 
-- **Your CoderPad API key** is stored in Apple's Keychain as a synchronizable item.
-  If iCloud Keychain is enabled for your Apple Account, Apple may synchronize it across your trusted devices.
+- **Your CoderPad account details and API keys** are stored in Apple's Keychain.
+  When account sync and iCloud Keychain are enabled, Apple may synchronize Interview and Screen credentials across your trusted devices.
+  You can turn off account sync on this device in Settings → General.
+  Turning it off keeps existing copies.
+  Turning it on takes effect the next time you open PadBuddy.
   The app otherwise sends the key only in requests directly to your configured CoderPad API.
 - **Selected preferences** can synchronize through Apple's iCloud key-value store when iCloud is available.
   This includes pad/question sorting and filters, saved-search state, appearance, notification and browser preferences.
