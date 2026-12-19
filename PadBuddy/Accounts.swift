@@ -313,6 +313,7 @@ enum ClientCacheTeardown {
         for identity in current.values {
             PadDetailCacheStore.shared.reinstate(baseURL: identity.baseURL, apiKey: identity.apiKey)
         }
+        ClientMemo.retainOnly(Set(current.values))
         lastKnown = current
     }
 

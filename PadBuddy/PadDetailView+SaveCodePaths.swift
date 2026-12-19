@@ -149,6 +149,10 @@ nonisolated enum SaveCodePathHelpers {
         return boundedComponent(cleaned)
     }
 
+    static func exportName(_ name: String, suffix: String) -> String {
+        boundedComponent(sanitizeComponent(name), reservingUTF8Bytes: suffix.utf8.count) + suffix
+    }
+
     /// Keeps `name` within `maximumComponentUTF8Bytes`, preferring to shorten the
     /// stem so a trailing extension stays intact for uniqueness and type hints.
     static func boundedComponent(_ name: String, reservingUTF8Bytes reserved: Int = 0) -> String {
