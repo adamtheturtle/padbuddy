@@ -40,7 +40,20 @@ typealias AccountsStore = KeychainAccountStore<Account>
 private let coderpadAccountStore = makeCoderpadStore()
 typealias CoderPadAccount = Account
 
+extension Account {
+    var canSwitchTo: Bool {
+        isMock || (!apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !hasMalformedBaseURLOverride)
+    }
+}
+
 extension KeychainAccountStore where Account == CoderPadAccount {
+    func switchToSavedAccount(_ id: UUID) {
+        guard let account = accounts.first(where: { $0.id == id }), account.canSwitchTo else { return }
+
+        showAllAccounts = false
+        currentAccountID = id
+    }
+
     static var shared: KeychainAccountStore<Account> {
         coderpadAccountStore
     }

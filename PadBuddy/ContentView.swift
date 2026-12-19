@@ -111,6 +111,7 @@ struct PadBuddyWelcomeView: View {
             .prominentActionButtonStyle()
             .keyboardShortcut(.defaultAction)
             .frame(maxWidth: 340)
+            GetAPIKeyLink()
         }
     }
 }

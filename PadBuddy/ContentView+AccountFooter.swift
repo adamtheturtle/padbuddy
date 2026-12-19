@@ -89,13 +89,12 @@ struct AccountFooter: View {
                 // De-duplicated by id: `ForEach` requires unique ids, and a duplicated
                 // persisted record produced two rows for one account with an ambiguous
                 // selection between them (#2228).
-                ForEach(uniqueAccounts) { account in
+                ForEach(Self.menuAccounts(store.accounts)) { account in
                     Toggle(isOn: Binding(
                         get: { !store.isMergedView && store.currentAccountID == account.id },
                         set: { selected in
                             if selected {
-                                store.showAllAccounts = false
-                                store.currentAccountID = account.id
+                                store.switchToSavedAccount(account.id)
                             }
                         }
                     )) {
@@ -107,8 +106,7 @@ struct AccountFooter: View {
                     // this one still offered them, so the two menus presented different
                     // switch targets for the same account list (#2224). Manage Accounts
                     // remains the way to fix such an account.
-                    .disabled(!account.isMock
-                        && (account.apiKey.isEmpty || account.hasMalformedBaseURLOverride))
+                    .disabled(!account.canSwitchTo)
                 }
                 Divider()
                 Button("Manage Accounts…") { manageAccounts() }
@@ -139,9 +137,9 @@ struct AccountFooter: View {
 
     /// The accounts to list, one row per id. Duplicate persisted records would
     /// otherwise give `ForEach` repeated ids, which it does not support (#2228).
-    private var uniqueAccounts: [Account] {
+    static func menuAccounts(_ accounts: [Account]) -> [Account] {
         var seen = Set<UUID>()
-        return store.accounts.filter { seen.insert($0.id).inserted }
+        return accounts.filter { seen.insert($0.id).inserted }
     }
 
     /// An account's label, never blank. `name` is user-entered and can be empty or

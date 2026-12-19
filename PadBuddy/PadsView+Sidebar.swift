@@ -148,6 +148,12 @@ extension PadsView {
             // Bubble the count up to the window toolbar (shown beneath the "Pads" title)
             // rather than as an inline bar above the list.
             .reportsSectionCount(countSubtitle)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if let failure = reloadState.error, !pads.isEmpty {
+                    StaleRefreshBanner(message: failure.localizedDescription) { Task { await reload() } }
+                        .padding(8)
+                }
+            }
             // The search field itself lives on the `NavigationSplitView` in `MainSplit`
             // (trailing window toolbar, Finder-style); this column only owns the section
             // actions below.
