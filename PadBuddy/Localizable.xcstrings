@@ -11,12 +11,182 @@
         }
       }
     },
-    "Includes Interview and Screen keys. Turning off keeps copies. Enable and reopen PadBuddy to sync." : {
+    "Resolve the local account storage error before syncing." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Incluye las claves de Interview y Screen. Si desactivas la sincronización, se conservan las copias. Para sincronizar, actívala y vuelve a abrir PadBuddy."
+            "value" : "Resuelve el error de almacenamiento local de cuentas antes de sincronizar."
+          }
+        }
+      }
+    },
+    "Sign in to iCloud and enable Passwords & Keychain, then try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión en iCloud y activa Contraseñas y Llavero. Luego, inténtalo de nuevo."
+          }
+        }
+      }
+    },
+    "Checking iCloud Keychain…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprobando el llavero de iCloud…"
+          }
+        }
+      }
+    },
+    "Checked iCloud Keychain. Changes may take time to reach other devices." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se comprobó el llavero de iCloud. Los cambios pueden tardar en llegar a otros dispositivos."
+          }
+        }
+      }
+    },
+    "Choose which version to keep on all devices." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige la versión que quieres conservar en todos los dispositivos."
+          }
+        }
+      }
+    },
+    "Check for duplicate accounts on both devices and retry." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprueba si hay cuentas duplicadas en ambos dispositivos e inténtalo de nuevo."
+          }
+        }
+      }
+    },
+    "An account could not be verified. Check its name, server and credentials." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo verificar una cuenta. Comprueba su nombre, servidor y credenciales."
+          }
+        }
+      }
+    },
+    "Sync failed. Check iCloud Keychain and local storage, then retry." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error al sincronizar. Comprueba el llavero de iCloud y el almacenamiento local e inténtalo de nuevo."
+          }
+        }
+      }
+    },
+    "Sync PadBuddy accounts?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Sincronizar las cuentas de PadBuddy?"
+          }
+        }
+      }
+    },
+    "Enable Account Sync" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activar la sincronización de cuentas"
+          }
+        }
+      }
+    },
+    "Sync Now" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizar ahora"
+          }
+        }
+      }
+    },
+    "Resolve Conflict" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resolver conflicto"
+          }
+        }
+      }
+    },
+    "Apply this choice on all devices?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Aplicar esta elección en todos los dispositivos?"
+          }
+        }
+      }
+    },
+    "Delete Everywhere" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar en todas partes"
+          }
+        }
+      }
+    },
+    "Keep This Device’s Copy" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conservar la copia de este dispositivo"
+          }
+        }
+      }
+    },
+    "Keep iCloud Copy" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conservar la copia de iCloud"
+          }
+        }
+      }
+    },
+    "Share all saved accounts, Interview keys and Screen keys through iCloud Keychain.\nOnly enable this if your organization allows it. Deletions sync too." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparte todas las cuentas guardadas y las claves de Interview y Screen mediante el llavero de iCloud.\nActiva esta opción solo si tu organización lo permite. Las eliminaciones también se sincronizan."
+          }
+        }
+      }
+    },
+    "Enable on each device to sync on launch, on return and after account changes.\nTurning this off keeps existing copies on this device and in iCloud Keychain." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa la opción en cada dispositivo para sincronizar al iniciar la app, al volver a ella y al modificar las cuentas.\nAl desactivarla se conservan las copias en este dispositivo y en el llavero de iCloud."
           }
         }
       }

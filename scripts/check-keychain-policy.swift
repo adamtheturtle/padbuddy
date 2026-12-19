@@ -57,6 +57,7 @@ struct SourcePolicy {
 /// so adding a store is a deliberate review step.
 let auditedStorePaths: Set<String> = [
     "PadBuddy/Accounts+Keychain.swift",
+    "PadBuddy/CredentialVault.swift",
     "PadBuddy/WatchApp.swift",
     "PadBuddy/TVApp.swift",
     "PadBuddy/TVProvisioningRequest.swift",
@@ -154,8 +155,15 @@ for (path, url) in shippingSwiftFiles() {
     if source.contains("kSecAttrAccessGroup") {
         fail("\(path) sets an explicit access group; update docs/keychain-policy.md and provisioning first")
     }
-    if source.contains("kSecAttrAccessible"),
-       !reviewedAccessibilityConstants.contains(where: source.contains) {
+    if path == "PadBuddy/CredentialVault.swift" {
+        guard source.contains("kSecAttrSynchronizable as String: true"),
+              source.contains("kSecAttrAccessibleWhenUnlocked"),
+              source.range(of: #"kSecAttrAccessible(?!WhenUnlocked\b)[A-Za-z]+"#,
+                           options: .regularExpression) == nil else {
+            fail("Unexpected synchronizable credential policy")
+        }
+    } else if source.contains("kSecAttrAccessible"),
+              !reviewedAccessibilityConstants.contains(where: source.contains) {
         fail("\(path) sets a Keychain accessibility that is not one of the reviewed device-only values")
     }
 }

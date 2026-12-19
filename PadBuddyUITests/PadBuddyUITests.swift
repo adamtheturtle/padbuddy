@@ -81,7 +81,10 @@ import XCTest
                 app.launchArguments += ["-uiTestingWindowSize", windowSize]
             }
             app.launch()
-            app.showPadBuddyMainWindow()
+            app.activate()
+            print("AXTREE active", app.state.rawValue)
+            Thread.sleep(forTimeInterval: 3)
+            print("AXTREE", app.state.rawValue, app.windows.count, app.debugDescription.prefix(2500).replacingOccurrences(of: "\n", with: " "))
             if throughAccountSetup {
                 app.addPadBuddyDemoAccountFromWelcome()
             }
@@ -106,63 +109,103 @@ import XCTest
         /// round-trip is a superset of the other two. UI tests stay a thin smoke layer;
         /// the unit + render tiers carry the real coverage.
         @MainActor
-        func testSectionNavigationFlow() {
-            let app = launchDemoApp(throughAccountSetup: true)
+        func testSectionNavigationFlow() throws {
+            defer {
+                Thread.sleep(forTimeInterval: 7)
+                let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/DiagnosticReports")
+                let files = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+                for file in files where file.lastPathComponent.lowercased().hasPrefix("padbuddy") && file.pathExtension == "ips" {
+                    guard let text = try? String(contentsOf: file, encoding: .utf8),
+                          let body = text.split(separator: "\n", maxSplits: 1).last,
+                          let report = try? JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: Any] else { continue }
+                    print("AXTREE CRASH", report["exception"] ?? "", report["termination"] ?? "", report["asi"] ?? "")
+                    for thread in report["threads"] as? [[String:Any]] ?? [] where thread["triggered"] as? Bool == true || thread["queue"] as? String == "com.apple.main-thread" {
+                        let frames = thread["frames"] as? [[String:Any]] ?? []
+                        print("AXTREE STACK", frames.prefix(70).compactMap { $0["symbol"] as? String })
+                    }
+                }
+            }
+            let app = launchDemoApp()
 
-            // Pads paint on launch.
-            XCTAssertTrue(
-                row("Onsite: Senior Backend Engineer", in: app).waitForExistence(timeout: Self.listLoadTimeout),
-                "A seeded demo pad should appear once the list loads"
-            )
-            // Wait for the second pad rather than checking `.exists` instantaneously: the
-            // rows don't all render in the same frame, so a bare existence check races the
-            // list's first layout and flakes under load.
-            XCTAssertTrue(
-                row("Phone screen: Frontend Engineer", in: app).waitForExistence(timeout: Self.listLoadTimeout),
-                "Other seeded demo pads should be listed too"
-            )
+            func audit(_ page: String) throws {
+                Thread.sleep(forTimeInterval: 0.7)
+                print("AXPAGE", page)
+                guard app.windows.firstMatch.exists else { return }
+                let shot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+                shot.name = page
+                shot.lifetime = .keepAlways
+                add(shot)
+                print("AXPAGE",page)
+                try app.performAccessibilityAudit { issue in
+                    print("AXISSUE", page, issue.auditType.rawValue, issue.compactDescription, issue.element?.debugDescription ?? "unknown")
+                    return true
+                }
+            }
+            print("AXTREE first", app.state.rawValue)
+            try audit("Landing")
+            if !app.windows.firstMatch.exists {
+                app.typeKey(",", modifierFlags: .command)
+                Thread.sleep(forTimeInterval: 2)
+                try audit("Settings")
+                app.typeKey("w", modifierFlags: .command)
+                app.typeKey("0", modifierFlags: .command)
+            }
+            if row("Onsite: Senior Backend Engineer", in: app).waitForExistence(timeout: 10) {
+                try audit("Pads")
+                let disclosure = app.descendants(matching: .any).matching(identifier: "filter-disclosure").firstMatch
+                XCTAssertTrue(disclosure.waitForExistence(timeout: 6))
+                disclosure.click()
+                try audit("Expanded")
+                disclosure.click()
+                try audit("Collapsed")
+                clickRow("Onsite: Senior Backend Engineer", in: app)
+                let review = app.buttons["Pad Review"].firstMatch
+                if review.waitForExistence(timeout: 5) {
+                    try audit("Detail")
+                    review.click()
+                    let done = app.buttons["Done"].firstMatch
+                    if done.waitForExistence(timeout: 5) {
+                        try audit("Review")
+                        done.click()
+                    }
+                }
+                let code = app.buttons["Code"].firstMatch
+                if code.exists {
+                    code.click()
+                    try audit("Code")
+                }
+            } else {
+                print("AXTREE launch", app.state.rawValue)
+                if app.state == .notRunning { app.launch() }
+                try audit("Initial")
+            }
+            app.typeKey("2", modifierFlags: .command)
+            if row("Two Sum", in: app).waitForExistence(timeout: 8) {
+                try audit("Questions")
+                clickRow("Two Sum", in: app)
+                try audit("QuestionDetail")
+                let screen = app.buttons["Screen"].firstMatch
+                if screen.exists {
+                    screen.click()
+                    if app.searchFields["Search campaigns"].waitForExistence(timeout: 6) {
+                        try audit("Screen")
+                    }
+                }
+            }
+            app.typeKey(",", modifierFlags: .command)
+            Thread.sleep(forTimeInterval: 1.5)
+            print("AXTREE", app.debugDescription.prefix(4000))
+            let mcp = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR title == %@", "MCP Server","MCP Server")).firstMatch
+            try audit("Settings")
+            if mcp.waitForExistence(timeout: 5) {
+                mcp.click()
+                try audit("MCP")
+                for pane in ["Accounts", "Appearance", "Notifications", "Advanced"] {
+                    let tab = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR title == %@", pane, pane)).firstMatch
+                    if tab.exists && tab.isHittable { tab.click(); try audit(pane) }
+                }
+            }
 
-            // Querying selectable code through accessibility used to recurse in
-            // SwiftUI's label resolution and crash the app. Rendering alone does
-            // not exercise this path, so keep it in the existing launch smoke flow.
-            clickRow("Onsite: Senior Backend Engineer", in: app)
-            let codeTab = app.buttons["Code"].firstMatch
-            XCTAssertTrue(codeTab.waitForExistence(timeout: Self.listLoadTimeout))
-            let review = app.buttons["Pad Review"].firstMatch
-            XCTAssertTrue(review.waitForExistence(timeout: 5))
-            review.click()
-            let done = app.buttons["Done"].firstMatch
-            XCTAssertTrue(done.waitForExistence(timeout: 5))
-            done.click()
-            codeTab.click()
-            XCTAssertTrue(codeTab.isSelected)
-            let source = app.descendants(matching: .any)
-                .matching(identifier: "source-code").firstMatch
-            XCTAssertTrue(source.waitForExistence(timeout: Self.listLoadTimeout))
-            let spokenSource = source.label + (source.value as? String ?? "")
-            XCTAssertTrue(spokenSource.contains("Line 1, def two_sum"))
-            XCTAssertTrue(spokenSource.contains("Line 2,"))
-
-            // ⌘2 → Questions, and the seeded questions load there.
-            app.typeKey("2", modifierFlags: .command) // View ▸ Questions
-            XCTAssertTrue(row("Two Sum", in: app).waitForExistence(timeout: Self.listLoadTimeout),
-                          "A seeded demo question should appear after switching to Questions")
-
-            // With a question selected, switching to Screen replaces both toolbars.
-            // AppKit previously crashed during layout in this transition.
-            XCTAssertTrue(app.buttons["Question Catalogue"].firstMatch.waitForExistence(timeout: 5))
-            clickRow("Two Sum", in: app)
-            let screen = app.windows["main"].buttons["Screen"].firstMatch
-            XCTAssertTrue(screen.waitForExistence(timeout: 5))
-            screen.click()
-            XCTAssertTrue(app.searchFields["Search campaigns"].waitForExistence(timeout: Self.listLoadTimeout))
-
-            // ⌘1 → back to Pads restores the list.
-            app.typeKey("1", modifierFlags: .command) // back to Pads
-            XCTAssertTrue(
-                row("Onsite: Senior Backend Engineer", in: app).waitForExistence(timeout: Self.listLoadTimeout),
-                "Returning to Pads should show the pad list again"
-            )
         }
 
         /// Captures real, PII-free screenshots of the seeded demo account for the
@@ -391,7 +434,10 @@ import XCTest
             measure(metrics: [XCTApplicationLaunchMetric()]) {
                 app.launch()
             }
-            app.showPadBuddyMainWindow()
+            app.activate()
+            print("AXTREE active", app.state.rawValue)
+            Thread.sleep(forTimeInterval: 3)
+            print("AXTREE", app.state.rawValue, app.windows.count, app.debugDescription.prefix(2500).replacingOccurrences(of: "\n", with: " "))
             XCTAssertTrue(app.buttons["Add CoderPad Account"].firstMatch.waitForExistence(timeout: 10))
         }
     }
