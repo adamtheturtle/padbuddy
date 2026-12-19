@@ -49,7 +49,7 @@ Set these under **Settings → Secrets and variables → Actions**:
 
 | Secret | What it is |
 | --- | --- |
-| `PADBUDDY_DEVELOPER_ID_PROVISIONING_PROFILE_BASE64` | Base64 of the Developer ID profile for `com.adamdangoor.padbuddy` with iCloud key-value storage and the matching distribution certificate. |
+| `PADBUDDY_DEVELOPER_ID_PROVISIONING_PROFILE_BASE64` | Optional base64 of the Developer ID profile for `com.adamdangoor.padbuddy` with the matching distribution certificate. |
 | `DEVELOPER_ID_APP_CERT_P12_BASE64` | The Developer ID Application certificate + private key exported as a `.p12`, base64-encoded (`base64 -i cert.p12 \| pbcopy`) |
 | `DEVELOPER_ID_APP_CERT_PASSWORD` | The password protecting that `.p12` |
 | `ASC_KEY` | The App Store Connect API `.p8` key, base64-encoded (`base64 -i AuthKey_XXXX.p8 \| pbcopy`) |
@@ -58,6 +58,11 @@ Set these under **Settings → Secrets and variables → Actions**:
 
 Obtaining the Developer ID Application certificate requires a **paid** Apple Developer account ($99/yr); the free account cannot issue one.
 Export it from Keychain Access (or download from the Developer portal) as a `.p12` including the private key.
+
+Without a profile secret, the release runner uses the App Store Connect key to look up a Developer ID profile by signing certificate.
+The runner requests a new profile for PadBuddy only when the lookup returns an empty list.
+Use the profile secret if the key lacks permission to manage profiles.
+Both paths validate the profile before signing.
 
 ### Signing locally
 

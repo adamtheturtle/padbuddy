@@ -5,6 +5,8 @@ Versions follow the `v<MARKETING_VERSION>` tags that drive the release pipeline;
 
 ## v0.6.0
 
+- Keep common and active filters visible, with a button for the remaining filters.
+- Simplify selection prompts and browser settings, and expand activity details on demand.
 - Turn on account sync in General settings on each device after upgrading.
 - Sync Interview and Screen credentials per account when you return to PadBuddy.
 - Choose which copy to keep when two devices change the same account.

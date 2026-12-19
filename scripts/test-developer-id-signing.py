@@ -1,11 +1,13 @@
 """Exercise the profile restrictions that previously prevented app launch."""
 
+import base64
 import copy
 from datetime import datetime, timedelta
 import hashlib
 import unittest
 
 from prepare_developer_id_signing import validate_profile
+from resolve_developer_id_profile import BUNDLE, PROFILE_TYPE, resolve
 
 
 class ProfileTests(unittest.TestCase):
@@ -72,6 +74,54 @@ class ProfileTests(unittest.TestCase):
         original = copy.deepcopy(self.requested)
         self.validate()
         self.assertEqual(self.requested, original)
+
+
+class ProfileResolutionTests(unittest.TestCase):
+    def setUp(self):
+        self.certificate = b"test"
+        self.fingerprint = hashlib.sha1(self.certificate).hexdigest().upper()
+        self.profile = {"attributes": {"profileState": "ACTIVE", "profileType": PROFILE_TYPE,
+                                      "name": "PadBuddy Developer ID " + self.fingerprint[:12],
+                                      "profileContent": base64.b64encode(b"profile").decode()}}
+        self.created = None
+
+    def request(self, resource, filters=None, payload=None):
+        if resource == "bundleIds":
+            self.assertEqual(filters["identifier"], BUNDLE)
+            return [{"id": "app", "attributes": {"identifier": BUNDLE}}]
+        if resource == "certificates":
+            return [{"id": "cert", "attributes": {
+                "certificateContent": base64.b64encode(self.certificate).decode()}}]
+        self.assertEqual(resource, "profiles")
+        if payload is None:
+            return []
+        self.created = payload
+        return self.profile
+
+    def test_reuse_matching_profile(self):
+        def lookup(resource, filters):
+            self.assertEqual(resource, "profiles")
+            self.assertEqual(filters["profileType"], "MAC_APP_DIRECT")
+            return [self.profile]
+
+        self.assertEqual(resolve(lookup, self.fingerprint), b"profile")
+
+    def test_request_for_exact_identity_and_app(self):
+        self.assertEqual(resolve(self.request, self.fingerprint), b"profile")
+        self.assertEqual(self.created["relationships"], {
+            "bundleId": {"data": {"type": "bundleIds", "id": "app"}},
+            "certificates": {"data": [{"type": "certificates", "id": "cert"}]},
+        })
+
+    def test_missing_identity_makes_no_changes(self):
+        with self.assertRaisesRegex(ValueError, "matching Developer ID"):
+            resolve(self.request, "A" * 40)
+        self.assertIsNone(self.created)
+
+    def test_invalid_apple_response(self):
+        self.profile["attributes"]["profileState"] = "INVALID"
+        with self.assertRaisesRegex(ValueError, "active Developer ID"):
+            resolve(self.request, self.fingerprint)
 
 
 if __name__ == "__main__":
