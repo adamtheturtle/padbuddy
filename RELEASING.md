@@ -60,7 +60,7 @@ Obtaining the Developer ID Application certificate requires a **paid** Apple Dev
 Export it from Keychain Access (or download from the Developer portal) as a `.p12` including the private key.
 
 Without a profile secret, the release runner uses the App Store Connect key to look up a Developer ID profile by signing certificate.
-If Apple finds no match, the runner requests one for PadBuddy without changing other profiles or certificates.
+The runner requests a new profile for PadBuddy only when the lookup returns an empty list.
 Use the profile secret if the key lacks permission to manage profiles.
 Both paths validate the profile before signing.
 
