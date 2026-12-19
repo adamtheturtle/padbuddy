@@ -32,3 +32,9 @@ Both appearances produced similar gray panels in a bright room.
 Dark spatial surroundings, headset interaction and spoken feedback still need verification in [#3323](https://github.com/adamtheturtle/padbuddy/issues/3323).
 The [hosted large-text run](https://github.com/adamtheturtle/padbuddy/actions/runs/50524017532) could not match its simulator destination.
 The passing results came from the dedicated simulator.
+
+## Hosted simulator selection
+
+Each hosted test job creates a fresh Apple Vision Pro simulator at 2732×2048 using the selected Xcode SDK runtime.
+The job waits for boot and the application registry, then gives Xcode up to four minutes to discover that exact device.
+It removes the temporary device after collecting the test bundle.
