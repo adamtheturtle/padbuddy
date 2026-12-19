@@ -31,16 +31,7 @@ nonisolated enum Keychain {
 
     static let service = "com.adamdangoor.padbuddy"
     static let accountsAccount = "accounts"
-    static let accountSyncKey = "accountSync.enabled"
-
-    /// Device-only preference. Preserve the historical default for existing installations.
-    static func accountSyncEnabled(defaults: UserDefaults = .standard) -> Bool {
-        defaults.object(forKey: accountSyncKey) as? Bool ?? true
-    }
-
-    /// A wall-clock revision stamp written alongside each accounts snapshot (locally
-    /// and in iCloud Keychain), so reconciliation can tell which side is newer instead
-    /// of letting a stale cloud copy unconditionally win (#768).
+    // Read-only keys from versions through 0.5.0.
     static let accountsRevisionAccount = "accountsRevision"
     static let syncedAccountsSnapshotAccount = "accountsSnapshotV2"
     static let legacySingleKeyAccount = "apiKey"
@@ -88,129 +79,9 @@ nonisolated enum Keychain {
         return status == errSecItemNotFound
     }
 
-    /// Reconciles the existing local account blob with the user's iCloud Keychain copy
-    /// before `AccountsStore` loads. A fresh device adopts the synced snapshot and a
-    /// local-only install seeds iCloud Keychain once - but the cloud copy only replaces
-    /// a differing local one when it actually decodes to usable accounts (#769) AND its
-    /// revision stamp is newer (#768); otherwise the local snapshot wins and is pushed
-    /// back up, so a malformed or stale synced blob can't wipe or revert local accounts.
-    @MainActor
-    static func reconcileSyncedAccounts() {
-        guard !padBuddyUsesInMemoryAccounts, accountSyncEnabled() else { return }
-
-        let local: Data?
-        switch store.read(account: accountsAccount) {
-        case let .value(data):
-            guard decodesToUsableAccounts(data) else { return }
-
-            local = data
-
-        case .notFound:
-            local = nil
-
-        case .failure:
-            return
-        }
-        reconcileSyncedAccounts(local: local)
-    }
-
-    @MainActor
-    private static func reconcileSyncedAccounts(local: Data?) {
-        let syncedSnapshot = readSyncedAccountsSnapshot()
-        let synced = syncedSnapshot?.accounts
-        guard synced.map({ $0.count <= maximumSyncedAccountBytes }) ?? true else {
-            persistenceLogger.error("Ignoring oversized iCloud Keychain accounts snapshot.")
-            return
-        }
-
-        switch (local, synced) {
-        case (nil, nil):
-            return
-
-        case let (local?, nil):
-            // A local-only install seeds iCloud Keychain once.
-            mirrorAccountsToiCloudKeychain(local)
-
-        case let (nil, synced?):
-            // A fresh device adopts the synced snapshot - when it decodes (#769).
-            guard decodesToUsableAccounts(synced) else {
-                persistenceLogger.error("iCloud Keychain accounts blob does not decode; not adopting it.")
-                return
-            }
-
-            write(synced, account: accountsAccount)
-            // Normalize both copies after adoption. Preserve a valid cloud revision;
-            // generate one when it is missing/corrupt so future conflict ordering is
-            // never left ambiguous (#2853).
-            mirrorAccountsToiCloudKeychain(
-                synced,
-                preservingRevision: syncedSnapshot?.revision
-            )
-
-        case let (local?, synced?):
-            guard local != synced else { return }
-            guard decodesToUsableAccounts(synced) else {
-                // Malformed or schema-incompatible cloud bytes must never replace a
-                // local snapshot: decoding them later yields [] and every local
-                // account would disappear (#769). Keep local; leave the cloud item
-                // for an app version that understands it.
-                persistenceLogger.error("iCloud Keychain accounts blob does not decode; keeping the local snapshot.")
-                return
-            }
-
-            let localRevision = revision(from: readData(account: accountsRevisionAccount))
-            let cloudRevision = revision(from: syncedSnapshot?.revision)
-            if shouldAdoptCloud(local: local, cloud: synced,
-                                localRevision: localRevision, cloudRevision: cloudRevision) {
-                write(synced, account: accountsAccount)
-                if let cloudRevisionData = syncedSnapshot?.revision {
-                    write(cloudRevisionData, account: accountsRevisionAccount)
-                }
-            } else {
-                // The local snapshot wins by revision or deterministic tie-break and
-                // refreshes the cloud copy instead of allowing replicas to diverge.
-                mirrorAccountsToiCloudKeychain(local)
-            }
-        }
-    }
-
-    static func mirrorAccountsToiCloudKeychain(_ data: Data?, preservingRevision suppliedRevision: Data? = nil) {
-        guard (data?.count ?? 0) <= maximumSyncedAccountBytes else { return }
-        guard !padBuddyUsesInMemoryAccounts, accountSyncEnabled() else { return }
-        guard let data else {
-            deleteSynchronizable(account: syncedAccountsSnapshotAccount)
-            deleteSynchronizable(account: accountsAccount)
-            deleteSynchronizable(account: accountsRevisionAccount)
-            delete(account: accountsRevisionAccount)
-            return
-        }
-
-        // Stamp the snapshot's revision locally FIRST: if the iCloud writes below then
-        // fail or lag, the local revision is newer than the stale cloud one and wins
-        // the next launch's reconciliation (#768).
-        let atomicRevision = readSynchronizableData(account: syncedAccountsSnapshotAccount)
-            .flatMap(decodeSyncedAccountsSnapshot)?.revision
-        let revision = normalizedRevisionData(suppliedRevision) ?? nextRevisionData([
-            readData(account: accountsRevisionAccount),
-            atomicRevision,
-            readSynchronizableData(account: accountsRevisionAccount)
-        ])
-        write(revision, account: accountsRevisionAccount)
-        if let snapshot = encodeSyncedAccountsSnapshot(accounts: data, revision: revision) {
-            // This versioned item is authoritative for new app versions: payload and
-            // ordering stamp land in one SecItem operation, so interruption cannot pair
-            // new account bytes with an old revision (#2854). The legacy items below
-            // remain as a compatibility mirror for older installed versions.
-            writeSynchronizable(snapshot, account: syncedAccountsSnapshotAccount)
-        }
-        writeSynchronizable(data, account: accountsAccount)
-        writeSynchronizable(revision, account: accountsRevisionAccount)
-    }
-
     /// Whether `data` decodes to at least one usable account or a genuinely empty
     /// list. Malformed JSON, or a future schema whose every element fails the lenient
     /// per-element decode, is not usable (#769).
-    @MainActor
     static func decodesToUsableAccounts(_ data: Data) -> Bool {
         guard data.count <= maximumSyncedAccountBytes,
               let snapshot = try? JSONDecoder().decode(
@@ -226,8 +97,7 @@ nonisolated enum Keychain {
         return Set(accounts.map(\.id)).count == accounts.count
     }
 
-    @MainActor
-    private static func hasBoundedSyncedFields(_ account: Account) -> Bool {
+    static func hasBoundedSyncedFields(_ account: Account) -> Bool {
         account.name.utf8.count <= 512 && account.apiKey.utf8.count <= 16384
             && account.userEmail.utf8.count <= 512 && (account.baseURL?.utf8.count ?? 0) <= 2048
             && (account.iconSymbol?.utf8.count ?? 0) <= 128 && (account.tintHex?.utf8.count ?? 0) <= 64
@@ -271,17 +141,6 @@ nonisolated enum Keychain {
         return Data(String(value).utf8)
     }
 
-    /// Newer revision wins. When equal revisions carry different bytes, choose the
-    /// lexicographically larger blob so every device selects the same snapshot no
-    /// matter which side happens to be called "local" (#2851).
-    static func shouldAdoptCloud(local: Data, cloud: Data,
-                                 localRevision: TimeInterval, cloudRevision: TimeInterval) -> Bool {
-        if cloudRevision != localRevision {
-            return cloudRevision > localRevision
-        }
-        return local.lexicographicallyPrecedes(cloud)
-    }
-
     private static func synchronizableQuery(account: String) -> [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword,
@@ -303,62 +162,5 @@ nonisolated enum Keychain {
         guard status == errSecSuccess, let data = item as? Data else { return nil }
 
         return data
-    }
-
-    private static func writeSynchronizable(_ data: Data, account: String) {
-        guard !padBuddyUsesInMemoryAccounts else { return }
-
-        let query = synchronizableQuery(account: account)
-        let attrs: [String: Any] = [kSecValueData as String: data]
-        let status = SecItemUpdate(query as CFDictionary, attrs as CFDictionary)
-        if status == errSecItemNotFound {
-            var insert = query
-            insert[kSecValueData as String] = data
-            let addStatus = SecItemAdd(insert as CFDictionary, nil)
-            // Through the same predicate as the update and delete branches:
-            // `errSecMissingEntitlement` is legitimate on a Developer ID or ad-hoc build
-            // that cannot carry the synchronizable-item entitlement, and this branch was
-            // logging it as an error on every save (#2894, #4759).
-            if synchronizableFailureRequiresLogging(addStatus) {
-                persistenceLogger.error(
-                    """
-                    iCloud Keychain SecItemAdd failed for account \
-                    '\(account, privacy: .public)' (OSStatus \(addStatus))
-                    """
-                )
-            }
-        } else if synchronizableFailureRequiresLogging(status) {
-            persistenceLogger.error(
-                "iCloud Keychain SecItemUpdate failed for account '\(account, privacy: .public)' (OSStatus \(status))"
-            )
-        }
-    }
-
-    private static func deleteSynchronizable(account: String) {
-        guard !padBuddyUsesInMemoryAccounts else { return }
-
-        let status = SecItemDelete(synchronizableQuery(account: account) as CFDictionary)
-        guard synchronizableFailureRequiresLogging(status, permitsMissingItem: true) else { return }
-
-        persistenceLogger.error(
-            "iCloud Keychain SecItemDelete failed for account '\(account, privacy: .public)' (OSStatus \(status))"
-        )
-    }
-
-    /// A Developer-ID or ad-hoc build can legitimately lack the entitlement needed
-    /// for synchronizable items (`errSecMissingEntitlement`, -34018). The local
-    /// Keychain write remains authoritative in that configuration, and reads already
-    /// treat the cloud copy as unavailable, so emitting an error for every save is
-    /// misleading (#2894). Other statuses still surface as genuine failures.
-    static func synchronizableFailureRequiresLogging(
-        _ status: OSStatus, permitsMissingItem: Bool = false
-    ) -> Bool {
-        if status == errSecSuccess || status == errSecMissingEntitlement {
-            return false
-        }
-        if permitsMissingItem, status == errSecItemNotFound {
-            return false
-        }
-        return true
     }
 }

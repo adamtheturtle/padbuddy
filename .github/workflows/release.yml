@@ -183,12 +183,18 @@ jobs:
         if: env.SIGNING_AVAILABLE == 'true'
         env:
           APP_PATH: ${{ steps.app.outputs.path }}
+          PROFILE_BASE64: ${{ secrets.PADBUDDY_DEVELOPER_ID_PROVISIONING_PROFILE_BASE64 }}
           # App Store Connect API key — scope-fixed, rotatable, not bound to a
           # person's Apple ID (verified on the v0.1.7 release, #364).
           ASC_KEY: ${{ secrets.ASC_KEY }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
+          : "${PROFILE_BASE64:?Missing PadBuddy Developer ID provisioning profile}"
+          export PROVISIONING_PROFILE="$RUNNER_TEMP/PadBuddy.provisionprofile"
+          trap 'rm -f "$PROVISIONING_PROFILE"' EXIT
+          (umask 077; printf '%s' "$PROFILE_BASE64" | base64 --decode > "$PROVISIONING_PROFILE")
+          unset PROFILE_BASE64
           ./scripts/package-and-notarize.sh \
             "$APP_PATH" \
             "padbuddy-${GITHUB_REF_NAME}.dmg"

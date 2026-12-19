@@ -228,7 +228,12 @@ while IFS= read -r -d '' appex; do
 done < <(find "$APP/Contents" -name '*.appex' -print0 | sort -rz)
 
 echo "==> Signing app bundle (entitlements: ${ENTITLEMENTS#"$REPO_ROOT"/})"
-sign --entitlements "$(expanded_entitlements "$ENTITLEMENTS" "$APP")" "$APP"
+app_entitlements="$(expanded_entitlements "$ENTITLEMENTS" "$APP")"
+: "${PROVISIONING_PROFILE:?set PROVISIONING_PROFILE to the PadBuddy Developer ID profile}"
+python3 -B "$REPO_ROOT/scripts/prepare_developer_id_signing.py" \
+  --app "$APP" --profile "$PROVISIONING_PROFILE" --entitlements "$app_entitlements" \
+  --team "$TEAM_ID" --identity "$SIGNING_IDENTITY"
+sign --entitlements "$app_entitlements" "$APP"
 
 rm -rf "$ENT_WORK"
 ENT_WORK=""
