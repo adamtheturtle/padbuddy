@@ -55,7 +55,7 @@
       "kind": "remote",
       "repository": "https://github.com/adamtheturtle/buddy-kit",
       "version": {
-        "version": "0.26.0",
+        "version": "0.26.1",
       },
     }, {
       "kind": "remote",
