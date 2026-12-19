@@ -619,14 +619,18 @@ jobs:
         run: |
           set -euo pipefail
           sudo xcode-select -s /Applications/Xcode_27.app
-          # Pin the runtime to the selected SDK. The first named device may be
-          # for a different runtime or use the much larger 4K framebuffer.
+          # Ask the matching runtime for its supported headset. Older device
+          # profiles may still be installed but cannot boot current runtimes.
           version="$(xcrun --sdk xrsimulator --show-sdk-version)"
-          runtime="$(xcrun simctl list runtimes available --json | jq -er --arg version "$version" '
-            [.runtimes[] | select(.identifier | contains(".xrOS-"))
-              | select(.isAvailable and .version == $version)][0].identifier')"
-          simulator_id="$(xcrun simctl create "PadBuddy-$GITHUB_RUN_ID-$GITHUB_JOB" \
-            com.apple.CoreSimulator.SimDeviceType.Apple-Vision-Pro "$runtime")"
+          profile="$(xcrun simctl list runtimes available --json | jq -er --arg version "$version" '
+            first(.runtimes[] | select(.isAvailable and .version == $version)
+              | select(.identifier | contains(".xrOS-"))
+              | .identifier as $runtime
+              | .supportedDeviceTypes[] | select(.name | startswith("Apple Vision Pro"))
+              | [$runtime, .identifier] | @tsv)')"
+          read -r runtime device <<< "$profile"
+          echo "Creating $device on $runtime"
+          simulator_id="$(xcrun simctl create "PadBuddy-$GITHUB_RUN_ID-$GITHUB_JOB" "$device" "$runtime")"
           echo "VISION_SIMULATOR_ID=$simulator_id" >> "$GITHUB_ENV"
 
       - name: Download simulator products
@@ -680,7 +684,9 @@ jobs:
       - name: Remove temporary visionOS simulator
         if: always() && env.VISION_SIMULATOR_ID != ''
         timeout-minutes: 1
-        run: xcrun simctl shutdown "${VISION_SIMULATOR_ID}" 2>/dev/null || true
+        run: |
+          xcrun simctl shutdown "${VISION_SIMULATOR_ID}" 2>/dev/null || true
+          xcrun simctl delete "${VISION_SIMULATOR_ID}"
 
   visionos-large-text:
     name: visionOS large text
