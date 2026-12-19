@@ -15,7 +15,7 @@ jobs:
       - name: Capture demo windows
         run: |
           sudo xcode-select -s /Applications/Xcode_27.app
-          xcodebuild test -quiet -project PadBuddy.xcodeproj -scheme PadBuddy -configuration Debug -testPlan CoreUI -destination "platform=macOS,arch=$(uname -m)" -only-testing:PadBuddyUITests/CoderpadUITests/testSectionNavigationFlow -onlyUsePackageVersionsFromResolvedFile CODE_SIGN_IDENTITY="-" ENABLE_APP_SANDBOX=NO -resultBundlePath Demo.xcresult 2>&1 | tee demo-log.txt
+          xcodebuild test -project PadBuddy.xcodeproj -scheme PadBuddy -configuration Debug -testPlan CoreUI -destination "platform=macOS,arch=$(uname -m)" -only-testing:PadBuddyUITests/CoderpadUITests/testSectionNavigationFlow -onlyUsePackageVersionsFromResolvedFile CODE_SIGN_IDENTITY="-" ENABLE_APP_SANDBOX=NO -resultBundlePath Demo.xcresult 2>&1 | grep -E 'AXPAGE|AXISSUE|error:|TEST (SUCCEEDED|FAILED)|Test Case' | tee demo-log.txt
       - if: always()
         run: xcrun xcresulttool export attachments --path Demo.xcresult --output-path images
       - if: always()
