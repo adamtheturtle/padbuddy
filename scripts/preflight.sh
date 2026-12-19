@@ -53,6 +53,9 @@ swiftlint lint --strict --quiet
 echo "==> Checking SwiftFormat"
 swiftformat . --lint
 
+echo "==> Checking Developer ID profile validation"
+python3 -B scripts/test-developer-id-signing.py
+
 echo "==> Checking appcast input and resolved tooling validation"
 scripts/test-generate-appcast-validation.sh
 

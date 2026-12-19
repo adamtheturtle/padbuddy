@@ -3,6 +3,12 @@
 All notable changes to the CoderPad macOS app are recorded here.
 Versions follow the `v<MARKETING_VERSION>` tags that drive the release pipeline; the build number rises monotonically with every release.
 
+## v0.6.0
+
+- Turn on account sync in General settings on each device after upgrading.
+- Sync Interview and Screen credentials per account when you return to PadBuddy.
+- Choose which copy to keep when two devices change the same account.
+
 ## v0.5.0
 
 - Switch everyone in an active pad to a bank question from Pad Review.
@@ -119,7 +125,7 @@ Versions follow the `v<MARKETING_VERSION>` tags that drive the release pipeline;
 ## v0.1.11
 
 - Renamed the product to PadBuddy and added the unofficial-client disclaimer.
-- Expanded widget creation support and fixed App Store encryption metadata.
+- Expanded widget creation support and fixed the encryption metadata for the App Store.
 - Improved appearance controls, pad detail performance, previews, and design-system reuse.
 
 ## v0.1.10

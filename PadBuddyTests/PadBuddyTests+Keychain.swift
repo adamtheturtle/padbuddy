@@ -7,7 +7,6 @@
 
 import Foundation
 @testable import PadBuddy
-import Security
 import Testing
 
 @Suite("Keychain service compatibility")
@@ -27,59 +26,11 @@ struct KeychainServiceTests {
         #expect(!Keychain.accountsSnapshotIsDefinitivelyAbsent())
     }
 
-    @Test @MainActor
-    func `credential sync is a device choice independent of cloud preferences`() throws {
-        let suite = "account-sync-\(UUID())"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
-
-        #expect(Keychain.accountSyncEnabled(defaults: defaults))
-        defaults.set(false, forKey: Keychain.accountSyncKey)
-        #expect(!Keychain.accountSyncEnabled(defaults: defaults))
-        #expect(!PreferenceCloudSync.syncedKeys.contains(Keychain.accountSyncKey))
-        defaults.set(true, forKey: Keychain.accountSyncKey)
-        #expect(Keychain.accountSyncEnabled(defaults: defaults))
-    }
-
-    @Test @MainActor
-    func `only successful edits after launch can mirror a deletion`() throws {
-        let mirror = AccountSyncWrites()
-        mirror.stage([], enabled: true)
-        mirror.active = true
-        #expect(mirror.completed(succeeded: true, enabled: true) == nil)
-        mirror.stage([], enabled: false)
-        #expect(mirror.completed(succeeded: true, enabled: true) == nil)
-        mirror.stage([], enabled: true)
-        #expect(mirror.completed(succeeded: true, enabled: false) == nil)
-        #expect(mirror.completed(succeeded: true, enabled: true) == nil)
-        mirror.stage([], enabled: true)
-        #expect(mirror.completed(succeeded: false, enabled: true) == nil)
-        let data = try #require(mirror.completed(succeeded: true, enabled: true))
-        #expect(try Keychain.accountDecoder.decode([Account].self, from: data).isEmpty)
-        #expect(mirror.completed(succeeded: true, enabled: true) == nil)
-    }
-
     @Test
     func `the account-name keys are unchanged`() {
         #expect(Keychain.accountsAccount == "accounts")
         #expect(Keychain.syncedAccountsSnapshotAccount == "accountsSnapshotV2")
         #expect(Keychain.legacySingleKeyAccount == "apiKey")
-    }
-}
-
-@Suite("Synchronizable Keychain diagnostics")
-struct SynchronizableKeychainDiagnosticsTests {
-    @Test
-    func `missing entitlement is an expected cloud-unavailable state`() {
-        #expect(!Keychain.synchronizableFailureRequiresLogging(errSecSuccess))
-        #expect(!Keychain.synchronizableFailureRequiresLogging(errSecMissingEntitlement))
-        #expect(Keychain.synchronizableFailureRequiresLogging(errSecAuthFailed))
-    }
-
-    @Test
-    func `missing items are ignored only where the operation permits them`() {
-        #expect(Keychain.synchronizableFailureRequiresLogging(errSecItemNotFound))
-        #expect(!Keychain.synchronizableFailureRequiresLogging(errSecItemNotFound, permitsMissingItem: true))
     }
 }
 
@@ -89,7 +40,8 @@ struct AtomicSyncedAccountSnapshotTests {
     func `account bytes and revision round-trip as one item`() throws {
         let accounts = Data("accounts".utf8)
         let revision = Data("123.5".utf8)
-        let encoded = try #require(Keychain.encodeSyncedAccountsSnapshot(accounts: accounts, revision: revision))
+        let snapshot = Keychain.SyncedAccountsSnapshot(accounts: accounts, revision: revision)
+        let encoded = try JSONEncoder().encode(snapshot)
 
         let decoded = try #require(Keychain.decodeSyncedAccountsSnapshot(encoded))
         #expect(decoded.accounts == accounts)
@@ -98,7 +50,7 @@ struct AtomicSyncedAccountSnapshotTests {
 
     @Test
     func `snapshot rejects an invalid revision`() throws {
-        let encoded = try #require(Keychain.encodeSyncedAccountsSnapshot(
+        let encoded = try JSONEncoder().encode(Keychain.SyncedAccountsSnapshot(
             accounts: Data("accounts".utf8),
             revision: Data("not-a-revision".utf8)
         ))
@@ -161,28 +113,6 @@ struct AtomicSyncedAccountSnapshotTests {
 
 @Suite("Keychain reconciliation ordering")
 struct KeychainReconciliationOrderingTests {
-    @Test
-    func `equal revisions choose the same bytes on both device orientations`() {
-        let lower = Data("account-a".utf8)
-        let higher = Data("account-b".utf8)
-
-        #expect(Keychain.shouldAdoptCloud(local: lower, cloud: higher,
-                                          localRevision: 10, cloudRevision: 10))
-        #expect(!Keychain.shouldAdoptCloud(local: higher, cloud: lower,
-                                           localRevision: 10, cloudRevision: 10))
-    }
-
-    @Test
-    func `revision ordering remains authoritative`() {
-        let local = Data("z".utf8)
-        let cloud = Data("a".utf8)
-
-        #expect(Keychain.shouldAdoptCloud(local: local, cloud: cloud,
-                                          localRevision: 10, cloudRevision: 11))
-        #expect(!Keychain.shouldAdoptCloud(local: local, cloud: cloud,
-                                           localRevision: 11, cloudRevision: 10))
-    }
-
     @Test
     func `only positive finite cloud revisions are preserved`() {
         #expect(Keychain.normalizedRevisionData(Data("123.5".utf8)) == Data("123.5".utf8))

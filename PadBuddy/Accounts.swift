@@ -146,11 +146,6 @@ extension Account: StorableAccount {
 /// service and cache keys, the UI-testing seed, the legacy migration, and the
 /// widget/cache side-effects the generic store fires.
 @MainActor private func makeCoderpadStore() -> AccountsStore {
-    let syncAtLaunch = !padBuddyUsesInMemoryAccounts && Keychain.accountSyncEnabled()
-    if syncAtLaunch {
-        Keychain.reconcileSyncedAccounts()
-    }
-
     var config = KeychainAccountStore<Account>.Config(
         keychain: KeychainStore(service: Keychain.service, logger: persistenceLogger),
         accountsKey: Keychain.accountsAccount,
@@ -173,14 +168,12 @@ extension Account: StorableAccount {
 
         return migrateLegacyAccounts()
     }
-    let mirror = AccountSyncWrites()
     config.onPersistenceResult = { succeeded in
-        guard let data = mirror.completed(succeeded: succeeded, enabled: Keychain.accountSyncEnabled()) else { return }
-
-        Keychain.mirrorAccountsToiCloudKeychain(data)
+        if succeeded {
+            CredentialSync.shared.sync()
+        }
     }
     config.onAccountsChanged = { accounts in
-        mirror.stage(accounts, enabled: Keychain.accountSyncEnabled())
         // Keep the widget's configuration picker in step with adds, removes, and
         // renames. Takes the array directly — the Observation macro fires this during
         // the store's init, where reaching back into the singleton would deadlock.
@@ -200,11 +193,12 @@ extension Account: StorableAccount {
         }
     }
     // Re-keying keeps the account alive, so only removal tombstones the widget snapshot.
-    config.onRemoved = { tearDownAccountData($0.id, syncID: $0.syncID, isRekey: false) }
+    config.onRemoved = {
+        CredentialSync.shared.removed($0)
+        tearDownAccountData($0.id, syncID: $0.syncID, isRekey: false)
+    }
     config.onRekeyed = { tearDownAccountData($0.id, syncID: $0.syncID, isRekey: true) }
-    let store = AccountsStore(config: config)
-    mirror.active = syncAtLaunch
-    return store
+    return AccountsStore(config: config)
 }
 
 @MainActor private func demoAccounts() -> [Account] {

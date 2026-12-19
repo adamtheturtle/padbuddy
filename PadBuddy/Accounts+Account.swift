@@ -23,7 +23,7 @@ extension String {
 /// is hosted per region (US / EU) on distinct hosts, so the API key alone isn't
 /// enough — `Account.makeScreenClient()` points the client at the matching server.
 /// Defaults to `.unitedStates`.
-enum ScreenRegion: String, Codable, CaseIterable, Hashable {
+nonisolated enum ScreenRegion: String, Codable, CaseIterable, Hashable {
     case unitedStates = "us"
     case europe = "eu"
 
@@ -36,7 +36,7 @@ enum ScreenRegion: String, Codable, CaseIterable, Hashable {
     }
 }
 
-struct Account: Identifiable, Codable, Hashable {
+nonisolated struct Account: Identifiable, Codable, Hashable {
     let id: UUID
     var name: String
     var apiKey: String
@@ -230,7 +230,7 @@ struct Account: Identifiable, Codable, Hashable {
 
     /// The server URL to talk to: the account's override when set and parseable,
     /// otherwise the standard hosted endpoint.
-    var resolvedBaseURL: URL {
+    @MainActor var resolvedBaseURL: URL {
         baseURLOverride ?? CoderPadClient.defaultBaseURL
     }
 
@@ -246,13 +246,13 @@ struct Account: Identifiable, Codable, Hashable {
     /// dropped, and trailing slashes removed, so cosmetic spellings of the same
     /// origin (`https://Example.com:443/` vs `https://example.com`) compare
     /// equal (#850).
-    var serverIdentity: String {
+    @MainActor var serverIdentity: String {
         Self.serverIdentity(of: resolvedBaseURL)
     }
 
     /// Storage identity used to enforce that one API key/server pair belongs to at
     /// most one saved account.
-    func hasSameBackendCredentials(as other: Self) -> Bool {
+    @MainActor func hasSameBackendCredentials(as other: Self) -> Bool {
         apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
             == other.apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
             && serverIdentity == other.serverIdentity
@@ -281,7 +281,7 @@ struct Account: Identifiable, Codable, Hashable {
     /// ignoring case and surrounding whitespace but preserving the exact mailbox local
     /// part. This backs "my pads"/"my questions" and the Dock badge. Guards against an
     /// empty account email so a draft account (or a pad with no owner) never matches.
-    func owns(_ ownerEmail: String) -> Bool {
+    @MainActor func owns(_ ownerEmail: String) -> Bool {
         !userEmail.isEmpty && ownerEmail.canonicalOwnerEmail == userEmail.canonicalOwnerEmail
     }
 
@@ -289,9 +289,9 @@ struct Account: Identifiable, Codable, Hashable {
     /// questions — so the demo account's "My Pads"/"My Questions" defaults return
     /// real results, and the account satisfies the required-email rule. Sourced
     /// from `MockFixtures` so the account and the fake API agree on who "you" are.
-    static let demoUserEmail = MockFixtures.demoUserEmail
+    @MainActor static let demoUserEmail = MockFixtures.demoUserEmail
 
-    static func demo() -> Self {
+    @MainActor static func demo() -> Self {
         Self(name: MockFixtures.orgName, apiKey: "demo", isMock: true, userEmail: demoUserEmail)
     }
 
@@ -300,7 +300,7 @@ struct Account: Identifiable, Codable, Hashable {
     /// states can be demoed without a real revoked key.
     static let badKeyMockKey = "demo-bad-key"
 
-    static func demoBadKey() -> Self {
+    @MainActor static func demoBadKey() -> Self {
         Self(name: "Demo (bad key)", apiKey: badKeyMockKey, isMock: true, userEmail: demoUserEmail)
     }
 
@@ -341,7 +341,7 @@ struct Account: Identifiable, Codable, Hashable {
     /// content rebuilt one on every render pass, so each search keystroke allocated a
     /// fresh REST transport stack (#2111). Two clients built from the same key and
     /// server are interchangeable, so reuse changes nothing but the allocation.
-    func makeClient() -> CoderPadClient {
+    @MainActor func makeClient() -> CoderPadClient {
         guard isMock else {
             let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
             let server = resolvedBaseURL
@@ -380,7 +380,7 @@ struct Account: Identifiable, Codable, Hashable {
         return !(screenApiKey?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "").isEmpty
     }
 
-    func makeScreenClient() -> ScreenClient? {
+    @MainActor func makeScreenClient() -> ScreenClient? {
         if isMock {
             return .mock(unauthorized: isBadKeyDemo, key: apiKey)
         }

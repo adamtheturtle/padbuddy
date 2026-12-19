@@ -19,7 +19,8 @@ struct SyncedAccountBoundsTests {
         let data = try JSONEncoder().encode([oversized])
         #expect(data.count > Keychain.maximumSyncedAccountBytes)
         #expect(!Keychain.decodesToUsableAccounts(data))
-        #expect(Keychain.encodeSyncedAccountsSnapshot(accounts: data, revision: Data("1".utf8)) == nil)
+        let envelope = Keychain.SyncedAccountsSnapshot(accounts: data, revision: Data("1".utf8))
+        #expect(try Keychain.decodeSyncedAccountsSnapshot(JSONEncoder().encode(envelope)) == nil)
     }
 
     @Test func `versioned envelopes reject oversized account and revision fields`() throws {
@@ -28,6 +29,7 @@ struct SyncedAccountBoundsTests {
         )
         #expect(try Keychain.decodeSyncedAccountsSnapshot(JSONEncoder().encode(large)) == nil)
         #expect(Keychain.revision(from: Data(repeating: 0x31, count: 1024)) == 0)
-        #expect(Keychain.encodeSyncedAccountsSnapshot(accounts: Data("[]".utf8), revision: Data("1".utf8)) != nil)
+        let valid = Keychain.SyncedAccountsSnapshot(accounts: Data("[]".utf8), revision: Data("1".utf8))
+        #expect(try Keychain.decodeSyncedAccountsSnapshot(JSONEncoder().encode(valid)) == valid)
     }
 }
