@@ -15532,6 +15532,26 @@
         }
       }
     },
+    "More filters" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más filtros"
+          }
+        }
+      }
+    },
+    "Fewer filters" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menos filtros"
+          }
+        }
+      }
+    },
     "Use the arrow keys to choose from the list" : {
       "localizations" : {
         "es" : {

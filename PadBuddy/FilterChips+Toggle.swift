@@ -7,47 +7,18 @@
 
 import SwiftUI
 
-/// A compact action chip for clearing the current filter set. The iPhone compact-width
-/// form keeps the reset action from wrapping as a mismatched full text button in the
-/// chip row while preserving a named VoiceOver target.
+/// One named action for resetting the current search and filters.
 struct FilterResetChip: View {
     let action: () -> Void
 
-    #if os(iOS)
-        @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    #endif
-
-    private var isCompactWidth: Bool {
-        #if os(iOS)
-            horizontalSizeClass == .compact
-        #else
-            false
-        #endif
-    }
-
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 4) {
-                Image(systemName: "arrow.counterclockwise")
-                    .font(.caption)
-                    .accessibilityHidden(true)
-                if !isCompactWidth {
-                    Text("Reset")
-                        .font(.callout)
-                        .lineLimit(1)
-                }
-            }
-            .frame(minWidth: isCompactWidth ? 32 : 0, minHeight: 20)
-            .contentShape(Rectangle())
+            Label("Reset filters", systemImage: "arrow.counterclockwise")
+                .labelStyle(.iconOnly)
+                .frame(minWidth: 28, minHeight: 20)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .padding(.horizontal, isCompactWidth ? 8 : 10)
-        .padding(.vertical, 5)
-        .foregroundStyle(.secondary)
-        .glassCapsule()
-        .fixedSize()
-        // Compact width dropped the "Reset" text for a
-        // bare 32x20 icon, which is the smallest target in the bar.
         .touchTarget()
         .accessibilityLabel("Reset filters")
     }

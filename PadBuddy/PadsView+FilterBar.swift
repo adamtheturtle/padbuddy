@@ -55,7 +55,7 @@ extension PadsView {
         // minimum column width. Each chip reports its own width; because
         // `FilterBarWidthKey` reduces by `max`, the column floor becomes the
         // widest single chip, letting the pane be dragged much thinner.
-        FlowLayout(spacing: 8, lineSpacing: 8) {
+        FilterStrip(more: Text("More filters"), fewer: Text("Fewer filters")) { expanded in
             if let discardedFilterNotice {
                 Label(discardedFilterNotice, systemImage: "exclamationmark.triangle")
                     .font(.caption).foregroundStyle(.orange)
@@ -76,43 +76,53 @@ extension PadsView {
                 formatter: { $0.coderPadLanguageDisplayName }
             )
             .measuresFilterBarWidth()
-            SearchableFilterChip(
-                title: String(localized: "Owner"),
-                icon: "person",
-                selected: $ownerFilter,
-                options: availableOwners,
-                formatter: ownerFilterLabel,
-                meEmail: accounts.currentAccount?.userEmail
-            )
-            .measuresFilterBarWidth()
-            FilterChipMenu(
-                title: String(localized: "Team"),
-                icon: "person.3",
-                selected: $teamFilter,
-                options: availableTeams,
-                formatter: teamFilterLabel
-            )
-            .measuresFilterBarWidth()
-            FilterChipMenu(
-                title: String(localized: "Type"),
-                icon: "tag",
-                selected: $typeFilter,
-                options: InterviewType.allCases.map(\.rawValue),
-                formatter: padTypeLabel
-            )
-            .measuresFilterBarWidth()
-            DateRangeFilterChip(
-                title: String(localized: "Updated"),
-                window: $updatedWindow,
-                options: Self.dateRangeOptions
-            )
-            .measuresFilterBarWidth()
-            DateRangeFilterChip(
-                title: String(localized: "Created"),
-                window: $createdWindow,
-                options: Self.dateRangeOptions
-            )
-            .measuresFilterBarWidth()
+            if expanded || ownerFilter != nil {
+                SearchableFilterChip(
+                    title: String(localized: "Owner"),
+                    icon: "person",
+                    selected: $ownerFilter,
+                    options: availableOwners,
+                    formatter: ownerFilterLabel,
+                    meEmail: accounts.currentAccount?.userEmail
+                )
+                .measuresFilterBarWidth()
+            }
+            if expanded || teamFilter != nil {
+                FilterChipMenu(
+                    title: String(localized: "Team"),
+                    icon: "person.3",
+                    selected: $teamFilter,
+                    options: availableTeams,
+                    formatter: teamFilterLabel
+                )
+                .measuresFilterBarWidth()
+            }
+            if expanded || typeFilter != nil {
+                FilterChipMenu(
+                    title: String(localized: "Type"),
+                    icon: "tag",
+                    selected: $typeFilter,
+                    options: InterviewType.allCases.map(\.rawValue),
+                    formatter: padTypeLabel
+                )
+                .measuresFilterBarWidth()
+            }
+            if expanded || updatedWindow.isActive {
+                DateRangeFilterChip(
+                    title: String(localized: "Updated"),
+                    window: $updatedWindow,
+                    options: Self.dateRangeOptions
+                )
+                .measuresFilterBarWidth()
+            }
+            if expanded || createdWindow.isActive {
+                DateRangeFilterChip(
+                    title: String(localized: "Created"),
+                    window: $createdWindow,
+                    options: Self.dateRangeOptions
+                )
+                .measuresFilterBarWidth()
+            }
             if hasActiveFilters || !search.isEmpty {
                 FilterResetChip {
                     search = ""
