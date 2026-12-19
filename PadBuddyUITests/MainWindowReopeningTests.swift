@@ -13,8 +13,7 @@ import XCTest
             ]
             app.launch()
             app.showPadBuddyMainWindow()
-            let pad = app.descendants(matching: .any)
-                .matching(NSPredicate(format: "label BEGINSWITH %@", "Onsite: Senior Backend Engineer")).firstMatch
+            let pad = app.browserRow(startingWith: "Onsite: Senior Backend Engineer")
             XCTAssertTrue(pad.waitForExistence(timeout: 30))
             app.typeKey("w", modifierFlags: .command)
             XCTAssertTrue(app.windows["main"].waitForNonExistence(timeout: 5))

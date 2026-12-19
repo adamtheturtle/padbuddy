@@ -10,8 +10,7 @@ import XCTest
 
         @MainActor
         private func row(_ title: String, in app: XCUIApplication) -> XCUIElement {
-            app.descendants(matching: .any)
-                .matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+            app.browserRow(startingWith: title)
         }
 
         /// Covers the first-run account path with the same in-process demo backend as

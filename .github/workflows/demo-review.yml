@@ -16,6 +16,9 @@ jobs:
         run: |
           sudo xcode-select -s /Applications/Xcode_27.app
           xcodebuild test -project PadBuddy.xcodeproj -scheme PadBuddy -configuration Debug -testPlan CoreUI -destination "platform=macOS,arch=$(uname -m)" -only-testing:PadBuddyUITests/CoderpadUITests/testSectionNavigationFlow -onlyUsePackageVersionsFromResolvedFile CODE_SIGN_IDENTITY="-" ENABLE_APP_SANDBOX=NO -resultBundlePath Demo.xcresult 2>&1 | grep -E 'AXPAGE|AXISSUE|error:|TEST (SUCCEEDED|FAILED)|Test Case' | tee demo-log.txt
+          for screen in Pads Expanded Collapsed Detail Review Code Questions QuestionDetail Screen Settings MCP Accounts; do
+            grep -Fx "AXPAGE $screen" demo-log.txt
+          done
       - if: always()
         run: xcrun xcresulttool export attachments --path Demo.xcresult --output-path images
       - if: always()
