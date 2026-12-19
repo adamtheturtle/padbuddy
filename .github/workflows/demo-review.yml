@@ -1,0 +1,28 @@
+name: Review demo layouts
+on:
+  push:
+    branches: [access-review-final]
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: xcode-27
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Capture demo windows
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.app
+          xcodebuild test -project PadBuddy.xcodeproj -scheme PadBuddy -configuration Debug -testPlan CoreUI -destination "platform=macOS,arch=$(uname -m)" -only-testing:PadBuddyUITests/CoderpadUITests/testSectionNavigationFlow -onlyUsePackageVersionsFromResolvedFile CODE_SIGN_IDENTITY="-" ENABLE_APP_SANDBOX=NO -resultBundlePath Demo.xcresult 2>&1 | grep -E 'AXPAGE|AXISSUE|error:|TEST (SUCCEEDED|FAILED)|Test Case' | tee demo-log.txt
+      - if: always()
+        run: xcrun xcresulttool export attachments --path Demo.xcresult --output-path images
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: demo
+          path: |
+            images/
+            demo-log.txt
+          retention-days: 2

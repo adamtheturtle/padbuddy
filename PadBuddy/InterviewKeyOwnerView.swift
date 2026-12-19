@@ -69,19 +69,22 @@ struct InterviewKeyOwnerDetails: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(verbatim: displayName)
-                .textSelection(.enabled)
-            LabeledContent("Pad creation") {
-                Text(user.allowPadCreation ? "Allowed" : "Not allowed")
-            }
-            if !user.analyticsID.isEmpty {
-                LabeledContent("Anonymous identifier") {
-                    Text(verbatim: user.analyticsID).font(.caption.monospaced()).textSelection(.enabled)
+            DisclosureGroup {
+                LabeledContent("Pad creation") {
+                    Text(user.allowPadCreation ? "Allowed" : "Not allowed")
                 }
+                if !user.analyticsID.isEmpty {
+                    LabeledContent("Anonymous identifier") {
+                        Text(verbatim: user.analyticsID).font(.caption.monospaced()).textSelection(.enabled)
+                    }
+                }
+                Text("CoderPad does not return this user's email or organization role. Choose your email below.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } label: {
+                Text(verbatim: displayName)
+                    .textSelection(.enabled)
             }
-            Text("CoderPad does not return this user's email or organization role. Choose your email below.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
         }
     }
 }

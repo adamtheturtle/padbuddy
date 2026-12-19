@@ -84,25 +84,11 @@ extension AccountEditor {
         }
     }
 
-    /// The section header for the Screen block: the same `person.crop.rectangle.stack`
-    /// glyph the Screen section uses throughout, a title, and a one-line subtitle that
-    /// explains it's an optional, separate product — so the collapsed row reads as a
-    /// real section header, not an afterthought.
     private var screenSectionHeader: some View {
-        Label {
-            VStack(alignment: .leading, spacing: 1) {
-                Text("CoderPad Screen")
-                    .font(.callout.weight(.semibold))
-                    .foregroundStyle(.primary)
-                Text("Optional: connect this account to Screen assessments.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        } icon: {
-            Image(systemName: "person.crop.rectangle.stack")
-                .foregroundStyle(.tint)
-        }
-        .help("Optional: connect this account to CoderPad Screen (assessments).")
+        Label("CoderPad Screen", systemImage: "person.crop.rectangle.stack")
+            .font(.callout.weight(.semibold))
+            .help("Optional: connect this account to CoderPad Screen (assessments).")
+            .accessibilityHint("Optional: connect this account to Screen assessments.")
     }
 
     /// The Screen credential fields shown when the section is expanded.

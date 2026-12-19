@@ -157,6 +157,7 @@ struct UnitTestHostApp: App {
 }
 
 struct PadBuddyApp: App {
+    @Environment(\.scenePhase) private var scenePhase
     #if os(macOS)
         @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     #elseif os(iOS)
@@ -185,13 +186,26 @@ struct PadBuddyApp: App {
         // which scene opens - so this also runs in Dock-only / menu-bar-only modes
         // where no window appears and a scene `.task` would never fire (#286).
         AppLaunch.run()
+        if !padBuddyUsesInMemoryAccounts {
+            CredentialSync.shared.start(AccountsStore.shared)
+        }
     }
 
     var body: some Scene {
         #if os(macOS)
             macOSScenes
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active {
+                        CredentialSync.shared.sync()
+                    }
+                }
         #else
             iOSScenes
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active {
+                        CredentialSync.shared.sync()
+                    }
+                }
         #endif
     }
 

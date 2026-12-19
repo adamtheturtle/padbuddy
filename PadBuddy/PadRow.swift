@@ -50,6 +50,9 @@ private struct PadRowInfo: View, Equatable {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(presentation.accessibilityLabel)
+        #if os(macOS)
+            .accessibilityAddTraits(.isStaticText)
+        #endif
     }
 
     @ViewBuilder
