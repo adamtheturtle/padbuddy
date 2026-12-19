@@ -190,10 +190,13 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
-          : "${PROFILE_BASE64:?Missing PadBuddy Developer ID provisioning profile}"
           export PROVISIONING_PROFILE="$RUNNER_TEMP/PadBuddy.provisionprofile"
           trap 'rm -f "$PROVISIONING_PROFILE"' EXIT
-          (umask 077; printf '%s' "$PROFILE_BASE64" | base64 --decode > "$PROVISIONING_PROFILE")
+          if [[ -n "$PROFILE_BASE64" ]]; then
+            (umask 077; printf '%s' "$PROFILE_BASE64" | base64 --decode > "$PROVISIONING_PROFILE")
+          else
+            python3 scripts/resolve_developer_id_profile.py
+          fi
           unset PROFILE_BASE64
           ./scripts/package-and-notarize.sh \
             "$APP_PATH" \

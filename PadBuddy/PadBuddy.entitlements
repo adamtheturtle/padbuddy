@@ -4,12 +4,8 @@
 <dict>
 	<key>com.apple.security.app-sandbox</key>
 	<true/>
-	<!-- Team-ID-prefixed app group (not the bare "group." form): a notarized
-	     Developer-ID build embeds no provisioning profile, and macOS 15+ only
-	     authorizes a "group."-prefixed App Group when it's listed in the profile —
-	     otherwise it prompts the user to "allow access to data from other apps" on
-	     every launch (#451). The "<TeamID>.group." form needs no profile; the system
-	     authorizes it by matching the team-ID prefix to the signing identity. -->
+	<!-- Keep the team-prefixed App Group shared with the widget. The Developer ID
+	     profile authorizes the app identifier for synchronizable credentials. -->
 	<key>com.apple.security.application-groups</key>
 	<array>
 		<string>6L9H6Q8CUF.group.com.adamdangoor.padbuddy</string>
@@ -33,11 +29,6 @@
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER)-spks</string>
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER)-spki</string>
 	</array>
-	<!-- No keychain-access-groups: the app never sets kSecAttrAccessGroup, so it uses
-	     its default group ($(AppIdentifierPrefix)$(CFBundleIdentifier)) implicitly. The
-	     entitlement only restated that default, but keychain-access-groups is a
-	     provisioning-profile-required entitlement — and a Developer-ID build embeds no
-	     profile, so declaring it made AMFI refuse to launch the app ("can't be opened" /
-	     Launchd job spawn failed). Removing it is functionally identical and fixes launch. -->
+	<!-- Use the implicit Keychain group. Credentials remain private to PadBuddy. -->
 </dict>
 </plist>

@@ -8,7 +8,7 @@ Widget handoff uses the App Group’s non-secret snapshot files instead.
 
 Local credentials use the legacy macOS Keychain through `BuddyAppKit.KeychainStore`, with the platform default for item accessibility.
 The signed direct download embeds a Developer ID profile that authorizes the app identifier for synchronizable items.
-The release script checks the team, certificate, identifier, distribution type, iCloud entitlement and expiration before signing.
+The release script checks the team, certificate, identifier, distribution type, requested entitlements and expiration before signing.
 A stable signed release can read its items after the user grants Keychain access; debug rebuilds may prompt again when their signature changes.
 
 Enable account sync in General settings on each device, including after upgrading from 0.5.0.

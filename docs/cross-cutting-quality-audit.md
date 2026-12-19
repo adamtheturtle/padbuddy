@@ -9,7 +9,28 @@ Tracking issues:
 This checklist is scoped to the parts of the app identified in the platform parity audit.
 It gives each broad issue a concrete definition of done and separates source inspection from device verification.
 
-## Accessibility — completed 2026-12-18
+## Accessibility — completed 2026-12-19
+
+The [macOS 0.6.0 audit](https://github.com/adamtheturtle/padbuddy/actions/runs/50483889182) used the isolated demo account on a hosted Mac.
+XCTest checked 13 views, including the expanded and collapsed filters and two visits to Settings.
+It recorded 343 reports, including repeated elements across views.
+The route changed since 0.5.0, so the totals are not directly comparable.
+
+| Category | Reports |
+| --- | ---: |
+| Description or role | 224 |
+| Contrast | 98 |
+| Actions | 12 |
+| Parent and child relationships | 9 |
+
+Navigation passed.
+The two contrast reports on Pads concerned the window title and count.
+XCTest flagged nine visible pad rows with readable labels but an unknown role.
+Accounts produced 25 contrast reports, including form labels and the selected account.
+Track these findings in [#5619](https://github.com/adamtheturtle/padbuddy/issues/5619).
+This automated audit does not verify spoken VoiceOver output.
+
+### Previous macOS audit for 0.5.0 — 2026-12-18
 
 The [macOS 0.5.0 audit](https://github.com/adamtheturtle/padbuddy/actions/runs/50393434040) ran on a hosted Mac with Xcode 27 and the isolated demo account.
 Across 12 checkpoints, including two visits to Settings, XCTest recorded 311 reports compared with 331 on the same route in 0.4.4.
