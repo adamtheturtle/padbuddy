@@ -196,13 +196,13 @@ enum PadListLogic {
             // correctly for the user's locale (plain `.lowercased()` mishandles some
             // scripts, e.g. the Turkish dotted/dotless I).
             (search.isEmpty
-                || pad.title.localizedCaseInsensitiveContains(search)
-                || pad.id.localizedCaseInsensitiveContains(search)
-                || pad.ownerEmail.localizedCaseInsensitiveContains(search)
-                || display(pad.ownerEmail).localizedCaseInsensitiveContains(search)
+                || pad.title.localizedStandardContains(search)
+                || pad.id.localizedStandardContains(search)
+                || pad.ownerEmail.localizedStandardContains(search)
+                || display(pad.ownerEmail).localizedStandardContains(search)
                 || pad.participants.contains(where: {
-                    $0.localizedCaseInsensitiveContains(search)
-                        || display($0).localizedCaseInsensitiveContains(search)
+                    $0.localizedStandardContains(search)
+                        || display($0).localizedStandardContains(search)
                 }))
     }
 }

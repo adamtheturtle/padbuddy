@@ -185,6 +185,10 @@ struct SectionDetail: View {
 
     private var padDetail: AnyView {
         guard let pad = padSelection else {
+            #if os(macOS)
+                guard windowNav.canPromptForSelection(in: .pads) else { return AnyView(Color.clear) }
+
+            #endif
             return AnyView(DetailSelectionPlaceholder(kind: .pad))
         }
         guard let account = padAccount(for: pad) else {
@@ -206,6 +210,10 @@ struct SectionDetail: View {
 
     private var questionDetail: AnyView {
         guard let question = questionSelection else {
+            #if os(macOS)
+                guard windowNav.canPromptForSelection(in: .questions) else { return AnyView(Color.clear) }
+
+            #endif
             return AnyView(DetailSelectionPlaceholder(kind: .question))
         }
         guard let account = questionAccount(for: question) else {

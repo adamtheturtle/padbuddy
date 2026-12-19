@@ -242,7 +242,7 @@ extension MergedQuestionsView {
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: isLoading && !scoped.isEmpty)
         // Surface the count beneath the "Questions" title in the window toolbar
         // rather than as an inline bar above the list.
-        .reportsSectionCount(countSubtitle)
+        .reportsSectionCount(countSubtitle, hasRows: !sorted.isEmpty)
         .toolbar(id: "merged-questions") { questionsToolbar }
     }
 

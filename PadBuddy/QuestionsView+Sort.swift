@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// Sort orders offered for the Questions list. "Last used" is backed by the
+/// Sort orders offered for the Questions list. The legacy "lastUsed" preference orders by the
 /// question's `updatedAt` timestamp — the API exposes no distinct last-used date.
 enum QuestionSort: String, CaseIterable, Identifiable {
     case lastUsedDesc
@@ -21,8 +21,8 @@ enum QuestionSort: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .lastUsedDesc: String(localized: "Last used (newest first)")
-        case .lastUsedAsc: String(localized: "Last used (oldest first)")
+        case .lastUsedDesc: String(localized: "Last updated (newest first)")
+        case .lastUsedAsc: String(localized: "Last updated (oldest first)")
         case .usedDesc: String(localized: "Most used")
         case .usedAsc: String(localized: "Least used")
         case .titleAsc: String(localized: "Title (A-Z)")
@@ -72,7 +72,7 @@ enum QuestionSort: String, CaseIterable, Identifiable {
         return options[min(slot, options.count - 1)].sort
     }
 
-    /// Arrange question-backed rows by this sort. "Last used" is backed by
+    /// Arrange question-backed rows by this sort. The legacy "lastUsed" preference orders by
     /// `updatedAt` — the only per-question recency signal the API exposes.
     func sorted<C: Collection>(_ items: C, question: (C.Element) -> Question) -> [C.Element] {
         sorted(items, question: question, tieBreaker: { question($0).id })
@@ -182,7 +182,7 @@ enum QuestionSortField: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .lastUsed: String(localized: "Last Used")
+        case .lastUsed: String(localized: "Last Updated")
         case .used: String(localized: "Times Used")
         case .title: String(localized: "Title")
         }

@@ -156,7 +156,7 @@ extension QuestionsView {
         content
             // Bubble the count up to the window toolbar (shown beneath the "Questions"
             // title) so the list length is legible at a glance.
-            .reportsSectionCount(countSubtitle)
+            .reportsSectionCount(countSubtitle, hasRows: !sorted.isEmpty)
             .safeAreaInset(edge: .top, spacing: 0) {
                 if let failure = reloadState.error, !questions.isEmpty {
                     StaleRefreshBanner(message: failure.localizedDescription) { Task { await reload() } }

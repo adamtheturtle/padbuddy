@@ -60,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/FastList",
       "state" : {
-        "revision" : "e15dea500598c38d0dad2a7c18c076be75f5751b",
-        "version" : "0.11.0"
+        "revision" : "e7ade2fa9dd94e23dfc16ac1584e4cd6883d3ced",
+        "version" : "0.11.1"
       }
     },
     {

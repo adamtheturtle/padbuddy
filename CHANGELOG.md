@@ -3,6 +3,14 @@
 All notable changes to the CoderPad macOS app are recorded here.
 Versions follow the `v<MARKETING_VERSION>` tags that drive the release pipeline; the build number rises monotonically with every release.
 
+## v0.6.2
+
+- Switch saved accounts from the Go menu with Option-Command-1 through Option-Command-9.
+- Find questions by ID and match accented names without typing accents.
+- Label the question date sort as Last Updated and speed up sorting and large list refreshes.
+- Retry failed refreshes without losing sight of cached pads and questions.
+- Open the API key page directly from the welcome screen.
+
 ## v0.6.1
 
 - Give VoiceOver users names for the pads, questions, campaigns and test sessions lists.

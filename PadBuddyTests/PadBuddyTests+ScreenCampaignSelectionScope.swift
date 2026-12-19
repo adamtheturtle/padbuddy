@@ -24,3 +24,18 @@ struct ScreenCampaignSelectionScopeTests {
         #expect(navigation.screenCampaignAccountID == nil)
     }
 }
+
+@Suite("List selection prompts")
+struct ListSelectionPromptTests {
+    @Test func `prompt follows visible rows in this window and section`() {
+        let navigation = WindowNavigation()
+        navigation.section = .pads
+        navigation.publishSectionCount("", hasRows: false)
+        #expect(!navigation.canPromptForSelection(in: .pads))
+        navigation.publishSectionCount("", hasRows: true)
+        #expect(navigation.canPromptForSelection(in: .pads))
+        #expect(!navigation.canPromptForSelection(in: .questions))
+        navigation.publishSectionCount("0 pads", hasRows: false)
+        #expect(!navigation.canPromptForSelection(in: .pads))
+    }
+}

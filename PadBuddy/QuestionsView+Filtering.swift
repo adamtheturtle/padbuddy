@@ -9,6 +9,17 @@
 
 import Foundation
 
+extension Question {
+    /// Both single-account and merged lists receive a whitespace-trimmed query.
+    func matchesListSearch(_ query: String) -> Bool {
+        query.isEmpty || title.localizedStandardContains(query)
+            || String(id).contains(query)
+            || ownerEmail.localizedStandardContains(query)
+            || language?.localizedStandardContains(query) == true
+            || authorName?.localizedStandardContains(query) == true
+    }
+}
+
 extension QuestionsView {
     /// Filtered questions arranged by the active sort, memoized once per render by
     /// `refreshSorted()` so the body's several readers (count, ForEach, selection)
@@ -63,11 +74,7 @@ extension QuestionsView {
                     || (draftQuery == "published" && question.isDraft != true)) &&
                 matchesDateFilters(question, now: now) &&
                 // Locale-aware case-insensitive matching (see PadListLogic.matches).
-                (searchQuery.isEmpty
-                    || question.title.localizedCaseInsensitiveContains(searchQuery)
-                    || question.ownerEmail.localizedCaseInsensitiveContains(searchQuery)
-                    || (question.language ?? "").localizedCaseInsensitiveContains(searchQuery)
-                    || (question.authorName ?? "").localizedCaseInsensitiveContains(searchQuery))
+                question.matchesListSearch(searchQuery)
         }
         listCache.sorted = applySort(filtered)
         // `uniquingKeysWith`, not `uniqueKeysWithValues`: duplicate ids do reach this

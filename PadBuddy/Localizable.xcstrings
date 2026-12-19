@@ -8186,32 +8186,22 @@
         }
       }
     },
-    "Last Used" : {
+    "Last updated (newest first)" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "Usado por última vez"
+            "value" : "Actualizado por última vez (más reciente primero)"
           }
         }
       }
     },
-    "Last used (newest first)" : {
+    "Last updated (oldest first)" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "Usado por última vez (más reciente primero)"
-          }
-        }
-      }
-    },
-    "Last used (oldest first)" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Usado por última vez (más antiguo primero)"
+            "value" : "Actualizado por última vez (más antiguo primero)"
           }
         }
       }
