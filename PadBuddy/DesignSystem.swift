@@ -95,7 +95,7 @@ struct StateBadge: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
             .background(Color.green.opacity(ChipContrast.fill(0.22, contrast)), in: Capsule())
-            .foregroundStyle(Color.green)
+            .foregroundStyle(.primary)
             .overlay(Capsule().stroke(Color.green.opacity(ChipContrast.stroke(0.42, contrast)),
                                       lineWidth: ChipContrast.lineWidth(contrast)))
     }

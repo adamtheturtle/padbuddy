@@ -41,7 +41,7 @@ private struct PadRowInfo: View, Equatable {
                     .lineLimit(expandsForDynamicType ? 2 : 1)
                 metadata
                 Text(presentation.owner)
-                    .font(.caption)
+                    .font(.caption.weight(.medium))
                     .foregroundStyle(Color.fastListRowSecondaryLabel)
                     .lineLimit(expandsForDynamicType ? 2 : 1)
             }
@@ -50,6 +50,9 @@ private struct PadRowInfo: View, Equatable {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(presentation.accessibilityLabel)
+        #if os(macOS)
+            .accessibilityAddTraits(.isStaticText)
+        #endif
     }
 
     @ViewBuilder
@@ -74,9 +77,9 @@ private struct PadRowInfo: View, Equatable {
             AccountMetaLabel(account: account)
         }
         if let language = presentation.language {
-            #if os(visionOS)
+            #if os(visionOS) || os(macOS)
                 Text(language)
-                    .font(.caption)
+                    .font(.caption.weight(.medium))
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
                     .foregroundStyle(Color.fastListRowSecondaryLabel)
