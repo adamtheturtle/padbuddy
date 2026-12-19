@@ -251,9 +251,7 @@ extension PadDetailView {
                 }
             }
             if hasActivity {
-                summaryGroup(title: "Activity", systemImage: "clock") {
-                    activityRows
-                }
+                activityDisclosure
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -269,12 +267,19 @@ extension PadDetailView {
             }
             if hasActivity {
                 Divider()
-                summaryGroup(title: "Activity", systemImage: "clock") {
-                    activityRows
-                }
+                activityDisclosure
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var activityDisclosure: some View {
+        DisclosureGroup {
+            activityRows.padding(.top, 6)
+        } label: {
+            Label("Activity", systemImage: "clock")
+                .font(.callout.weight(.medium))
+        }
     }
 
     private var hasOverviewSiblings: Bool {
@@ -302,20 +307,11 @@ extension PadDetailView {
         // the detail pane is too narrow to fit them side by side.
         FlowLayout(spacing: 6, lineSpacing: 6) {
             StateBadge(state: pad.status)
-            // Skip the pad-level language label when a single code card is shown —
-            // that card names the language itself, so repeating it here is redundant.
-            // Keep it when there's no card or several (this summarizes the active one).
-            if let language = pad.language, !language.isEmpty, codeCardCount != 1 {
-                MetaLabel(text: language.coderPadLanguageDisplayName)
-            }
             if let type = pad.interviewType {
                 type.chip
             }
             if pad.isPrivate == true {
                 MetaLabel(text: String(localized: "Private"), systemImage: "lock")
-            }
-            if let exec = pad.executionEnabled, exec {
-                MetaLabel(text: String(localized: "Execution enabled"), systemImage: "play.circle")
             }
             if let team = pad.team {
                 MetaLabel(text: team.name, systemImage: "person.3")
@@ -447,9 +443,7 @@ extension PadDetailView {
         BrowserSettings.openExternally(url)
     }
 
-    /// How many environments actually render a code card (i.e. have files to
-    /// show). When exactly one does, that card's own language chip names the
-    /// language, so the header chip would just repeat it.
+    /// Environments with files that can be shown in the Code pane.
     private var codeCardCount: Int {
         environments.count(where: { !displayFiles(for: $0).isEmpty })
     }
