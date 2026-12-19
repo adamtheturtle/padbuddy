@@ -10,7 +10,7 @@ extension QuestionsView {
         // A wrapping flow layout rather than a horizontal scroll, so the chips
         // reflow onto extra lines as the pane narrows instead of clipping the
         // trailing chips off the edge. Mirrors the pad filter bar.
-        FlowLayout(spacing: 8, lineSpacing: 8) {
+        FilterStrip(more: Text("More filters"), fewer: Text("Fewer filters")) { expanded in
             if let discardedFilterNotice {
                 Label(discardedFilterNotice, systemImage: "exclamationmark.triangle")
                     .font(.caption).foregroundStyle(.orange)
@@ -24,21 +24,31 @@ extension QuestionsView {
                                  formatter: { directory.display($0) },
                                  meEmail: accounts.currentAccount?.userEmail)
                 .measuresFilterBarWidth()
-            FilterChipMenu(title: String(localized: "Type"), icon: "tag",
-                           selected: $typeFilter,
-                           options: InterviewType.allCases.map(\.rawValue),
-                           formatter: questionTypeFilterLabel)
-                .measuresFilterBarWidth()
-            FilterChipMenu(title: String(localized: "Status"), icon: "doc.badge.ellipsis",
-                           selected: $draftFilter, options: ["draft", "published"],
-                           formatter: { $0 == "draft" ? String(localized: "Draft") : String(localized: "Published") })
-                .measuresFilterBarWidth()
-            DateRangeFilterChip(title: String(localized: "Updated"), window: $updatedWindow,
-                                options: PadDateRange.options)
-                .measuresFilterBarWidth()
-            DateRangeFilterChip(title: String(localized: "Created"), window: $createdWindow,
-                                options: PadDateRange.options)
-                .measuresFilterBarWidth()
+            if expanded || typeFilter != nil {
+                FilterChipMenu(title: String(localized: "Type"), icon: "tag",
+                               selected: $typeFilter,
+                               options: InterviewType.allCases.map(\.rawValue),
+                               formatter: questionTypeFilterLabel)
+                    .measuresFilterBarWidth()
+            }
+            if expanded || draftFilter != nil {
+                FilterChipMenu(title: String(localized: "Status"), icon: "doc.badge.ellipsis",
+                               selected: $draftFilter, options: ["draft", "published"],
+                               formatter: {
+                                   $0 == "draft" ? String(localized: "Draft") : String(localized: "Published")
+                               })
+                               .measuresFilterBarWidth()
+            }
+            if expanded || updatedWindow.isActive {
+                DateRangeFilterChip(title: String(localized: "Updated"), window: $updatedWindow,
+                                    options: PadDateRange.options)
+                    .measuresFilterBarWidth()
+            }
+            if expanded || createdWindow.isActive {
+                DateRangeFilterChip(title: String(localized: "Created"), window: $createdWindow,
+                                    options: PadDateRange.options)
+                    .measuresFilterBarWidth()
+            }
             if hasActiveFilters {
                 FilterResetChip(action: clearAllFilters)
                     .help("Reset filters to account defaults (⇧⌘K)")

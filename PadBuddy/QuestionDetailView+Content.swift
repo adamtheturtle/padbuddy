@@ -265,9 +265,7 @@ extension QuestionDetailView {
                         summaryGroup(title: "Properties", systemImage: "slider.horizontal.3") {
                             propertiesRows
                         }
-                        summaryGroup(title: "Activity", systemImage: "clock") {
-                            metaRows
-                        }
+                        questionActivity
                     } else {
                         propertiesRows
                     }
@@ -278,9 +276,7 @@ extension QuestionDetailView {
                             propertiesRows
                         }
                         Divider()
-                        summaryGroup(title: "Activity", systemImage: "clock") {
-                            metaRows
-                        }
+                        questionActivity
                     } else {
                         propertiesRows
                     }
@@ -371,6 +367,15 @@ extension QuestionDetailView {
             || displayableText(question.organizationName) != nil
             || !question.testCases.isEmpty
             || !question.customFiles.isEmpty
+    }
+
+    private var questionActivity: some View {
+        DisclosureGroup {
+            metaRows.padding(.top, 6)
+        } label: {
+            Label("Activity", systemImage: "clock")
+                .font(.callout.weight(.medium))
+        }
     }
 
     var metaRows: some View {

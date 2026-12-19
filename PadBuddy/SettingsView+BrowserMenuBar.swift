@@ -15,7 +15,7 @@ extension SettingsView {
             // Choosing a specific external browser app and opening it in the background
             // are macOS-only; on iPad external links always go to the system default.
             #if os(macOS)
-                Section("Browser Selection") {
+                Section {
                     // Read from state rather than scanned here: `installedBrowsers()`
                     // builds a `Bundle` for every candidate app — reading each one's
                     // Info.plist from disk — plus a `FileManager.displayName` call, and
@@ -38,16 +38,11 @@ extension SettingsView {
                     } label: {
                         Label("Default browser", systemImage: "safari")
                     }
-                }
-                Section {
+
                     Toggle(isOn: $openInBackground) {
                         Label("Open links in background", systemImage: "rectangle.on.rectangle")
                     }
-                } header: {
-                    Text("Link Behavior")
-                } footer: {
-                    Text("Some third-party browsers do not support this.")
-                        .foregroundStyle(.secondary)
+                    .help("Some third-party browsers do not support this.")
                 }
             #endif
         }

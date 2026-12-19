@@ -15702,6 +15702,36 @@
         }
       }
     },
+    "MCP lets connected AI assistants read all usable CoderPad accounts. Restart assistants to apply changes." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCP permite a los asistentes de IA conectados leer todas las cuentas de CoderPad disponibles. Reinicia los asistentes para aplicar los cambios."
+          }
+        }
+      }
+    },
+    "More filters" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más filtros"
+          }
+        }
+      }
+    },
+    "Fewer filters" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menos filtros"
+          }
+        }
+      }
+    },
     "Use the arrow keys to choose from the list" : {
       "localizations" : {
         "es" : {

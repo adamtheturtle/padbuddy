@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adamtheturtle/buddy-kit",
       "state" : {
-        "revision" : "8f7f52f20824be0bb0b44cd29f5f406b9f3e8a13",
-        "version" : "0.25.0"
+        "revision" : "c3da159334f4a0996325183404f094782b1ad0a1",
+        "version" : "0.26.1"
       }
     },
     {
