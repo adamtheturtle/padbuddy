@@ -41,7 +41,7 @@ private struct PadRowInfo: View, Equatable {
                     .lineLimit(expandsForDynamicType ? 2 : 1)
                 metadata
                 Text(presentation.owner)
-                    .font(.caption)
+                    .font(.caption.weight(.medium))
                     .foregroundStyle(Color.fastListRowSecondaryLabel)
                     .lineLimit(expandsForDynamicType ? 2 : 1)
             }
@@ -50,6 +50,9 @@ private struct PadRowInfo: View, Equatable {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(presentation.accessibilityLabel)
+        #if os(macOS)
+            .accessibilityAddTraits(.isStaticText)
+        #endif
     }
 
     @ViewBuilder
@@ -69,14 +72,30 @@ private struct PadRowInfo: View, Equatable {
 
     @ViewBuilder
     private var metadataItems: some View {
-        StateBadge(state: presentation.state)
+        #if os(macOS)
+            if presentation.state == .active {
+                HStack(spacing: 4) {
+                    Circle()
+                        .fill(.green)
+                        .frame(width: 6, height: 6)
+                    Text(presentation.state.label)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.fastListRowPrimaryLabel)
+                }
+                .fixedSize(horizontal: true, vertical: false)
+            } else {
+                StateBadge(state: presentation.state)
+            }
+        #else
+            StateBadge(state: presentation.state)
+        #endif
         if let account {
             AccountMetaLabel(account: account)
         }
         if let language = presentation.language {
-            #if os(visionOS)
+            #if os(visionOS) || os(macOS)
                 Text(language)
-                    .font(.caption)
+                    .font(.caption.weight(.medium))
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
                     .foregroundStyle(Color.fastListRowSecondaryLabel)

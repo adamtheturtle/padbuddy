@@ -88,15 +88,9 @@ import XCTest
             return app
         }
 
-        /// Both pad and question rows are a single accessibility element whose label
-        /// starts with the row's title (see `PadRow`/`QuestionRow` — each folds its
-        /// title + metadata into one combined `accessibilityLabel` since the #439
-        /// NSTableView migration), so match on a label prefix rather than a discrete
-        /// `staticTexts[title]`, which the combined element no longer exposes.
         @MainActor
         private func row(_ title: String, in app: XCUIApplication) -> XCUIElement {
-            app.descendants(matching: .any)
-                .matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+            app.browserRow(startingWith: title)
         }
 
         /// The core navigation flow in a single cold launch: the seeded Pads paint, ⌘2

@@ -41,8 +41,7 @@ import XCTest
 
         @MainActor
         private func assertPadList(in app: XCUIApplication) {
-            let pad = app.descendants(matching: .any)
-                .matching(NSPredicate(format: "label BEGINSWITH %@", "Onsite: Senior Backend Engineer")).firstMatch
+            let pad = app.browserRow(startingWith: "Onsite: Senior Backend Engineer")
             XCTAssertTrue(pad.waitForExistence(timeout: 30))
         }
     }

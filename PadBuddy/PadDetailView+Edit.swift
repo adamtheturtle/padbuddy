@@ -144,7 +144,13 @@ extension PadDetailView {
                     .labelsHidden()
                     .toggleStyle(.switch)
             }
-            Button("Edit Interviewer Access and Coaching") { showingAccessEditor = true }
+            Button {
+                showingAccessEditor = true
+            } label: {
+                Label("Access and coaching", systemImage: "person.badge.key")
+            }
+            .help("Edit Interviewer Access and Coaching")
+            .accessibilityLabel("Edit Interviewer Access and Coaching")
             if let restricted = pad.restrictInterviewerAccess {
                 padMetadataRow(label: "Interviewer access",
                                value: restricted ? String(localized: "Restricted", table: "PadAccess")

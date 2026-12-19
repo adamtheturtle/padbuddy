@@ -74,7 +74,7 @@ extension SettingsView {
                 }
             }
 
-            Section("Menu Bar Content") {
+            Section {
                 Stepper(value: $menuBarTopN, in: 0 ... 30, step: 1) {
                     HStack {
                         Label("Recent pads in menu bar", systemImage: "clock")
@@ -85,9 +85,7 @@ extension SettingsView {
                 }
                 .accessibilityLabel("Recent pads in menu bar")
                 .accessibilityValue(Text(menuBarTopN, format: .number))
-            }
 
-            Section("Filtering") {
                 Toggle(isOn: $menuBarStartedOnly) {
                     Label("Show only active pads", systemImage: "bolt.fill")
                 }
