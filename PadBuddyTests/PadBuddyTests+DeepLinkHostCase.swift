@@ -19,6 +19,18 @@ struct DeepLinkHostCaseTests {
         }
     }
 
+    @Test(arguments: ["pads", "questions", "new-pad", "new-question"])
+    func `list and creation links require one unambiguous owner`(_ host: String) throws {
+        let account = Account(name: "Owner", apiKey: "example")
+        let base = "coderpad://\(host)?account=\(account.id)"
+        let valid = try #require(URL(string: base))
+        #expect(try PadBuddyApp.validatedAccountID(fromDeepLink: valid, availableAccounts: [account]) == account.id)
+        let duplicate = try #require(URL(string: base + "&account=\(UUID())"))
+        #expect(throws: PadBuddyApp.DeepLinkAccountError.self) {
+            try PadBuddyApp.validatedAccountID(fromDeepLink: duplicate, availableAccounts: [account])
+        }
+    }
+
     @Test func `widget links resolve stable and legacy account identities`() throws {
         let account = Account(name: "Example", apiKey: "")
         let stable = WidgetAccountIdentity.identifier(for: account)

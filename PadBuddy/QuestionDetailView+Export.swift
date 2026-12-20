@@ -53,12 +53,12 @@ extension QuestionDetailView {
         // platforms — the macOS panel previously took the raw title, so path
         // separators/control characters produced invalid or misleading suggested
         // names (#1162).
-        let fileName = SaveCodePathHelpers.sanitizeComponent(name)
+        let fileName = SaveCodePathHelpers.exportName(name, suffix: ".md")
 
         #if os(macOS)
             let panel = NSSavePanel()
             panel.canCreateDirectories = true
-            panel.nameFieldStringValue = "\(fileName).md"
+            panel.nameFieldStringValue = fileName
             panel.message = String(localized: "Export \"\(name)\" as Markdown")
             guard panel.runModal() == .OK, let url = panel.url else { return }
 
@@ -76,7 +76,7 @@ extension QuestionDetailView {
             pendingExport = PadExportDocument(
                 text: document,
                 contentType: .plainText,
-                defaultName: "\(fileName).md"
+                defaultName: fileName
             )
         #endif
     }

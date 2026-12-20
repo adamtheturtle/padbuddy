@@ -9,6 +9,14 @@ import Testing
 
 @Suite("Code export paths")
 struct CodeExportPathTests {
+    @Test(arguments: [".md", ".zip", "-123", ".swift"])
+    func `export names reserve space for suffixes`(suffix: String) {
+        let name = SaveCodePathHelpers.exportName(String(repeating: "資料/", count: 100), suffix: suffix)
+        #expect(name.utf8.count <= 255)
+        #expect(name.hasSuffix(suffix))
+        #expect(!name.contains("/"))
+    }
+
     @Test
     func `rollback empties a reused destination without deleting it`() throws {
         let parent = FileManager.default.temporaryDirectory

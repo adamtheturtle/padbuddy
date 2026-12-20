@@ -61,7 +61,7 @@ extension FocusedValues {
             guard let archive = Self.zipFileURL(folderName: zipName, files: files) else { return nil }
 
             contentType = .zip
-            defaultName = "\(zipName).zip"
+            defaultName = SaveCodePathHelpers.exportName(zipName, suffix: ".zip")
             data = nil
             archiveURL = archive
         }

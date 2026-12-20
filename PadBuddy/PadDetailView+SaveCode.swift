@@ -6,10 +6,9 @@
 #if os(macOS)
     import AppKit
 #else
-    import UIKit
+    import Foundation
     import UniformTypeIdentifiers
 #endif
-import SwiftUI
 
 extension PadDetailView {
     /// One file to write to disk, with a relative path that preserves any
@@ -62,7 +61,7 @@ extension PadDetailView {
             let prefix: String
             if namespacePerEnvironment {
                 let label = env.language.flatMap { $0.isEmpty ? nil : $0 } ?? "environment"
-                prefix = "\(Self.sanitizeComponent(label))-\(index + 1)/"
+                prefix = SaveCodePathHelpers.exportName(label, suffix: "-\(index + 1)") + "/"
             } else {
                 prefix = ""
             }
@@ -73,8 +72,8 @@ extension PadDetailView {
         }
         if result.isEmpty, let contents = pad.contents, !contents.isEmpty {
             let ext = Self.fileExtension(forLanguage: pad.language)
-            result.append(SavableFile(relativePath: "\(Self.sanitizeComponent(suggestedBaseName)).\(ext)",
-                                      contents: contents))
+            let filename = SaveCodePathHelpers.exportName(suggestedBaseName, suffix: ".\(ext)")
+            result.append(SavableFile(relativePath: filename, contents: contents))
         }
         return Self.withUniqueRelativePaths(result)
     }
@@ -125,7 +124,7 @@ extension PadDetailView {
             panel.canCreateDirectories = true
             // The title is remote content: sanitize the suggested filename like the
             // iOS branch below already does (#1162).
-            panel.nameFieldStringValue = "\(Self.sanitizeComponent(name)).md"
+            panel.nameFieldStringValue = SaveCodePathHelpers.exportName(name, suffix: ".md")
             panel.message = String(localized: "Export \"\(name)\" as Markdown")
             guard panel.runModal() == .OK, let url = panel.url else { return }
 
@@ -149,7 +148,7 @@ extension PadDetailView {
             pendingExport = PadExportDocument(
                 text: document,
                 contentType: .plainText,
-                defaultName: "\(Self.sanitizeComponent(name)).md"
+                defaultName: SaveCodePathHelpers.exportName(name, suffix: ".md")
             )
         #endif
     }

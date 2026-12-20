@@ -236,37 +236,30 @@ struct PadBuddyApp: App {
             return
         }
 
-        switch url.host?.lowercased() {
+        let host = url.host?.lowercased()
+        switch host {
         case "pad":
             openPadDeepLink(url)
 
-        case "pads":
+        case "pads", "questions", "new-pad", "new-question":
             let accounts = AccountsStore.shared
-            let account: UUID?
             do {
-                account = try Self.validatedAccountID(
-                    fromDeepLink: url, availableAccounts: accounts.accounts
-                )
+                let owner = try Self.validatedAccountID(fromDeepLink: url, availableAccounts: accounts.accounts)
+                switch host {
+                case "new-pad":
+                    AppNavigation.shared.routeNewPad(account: owner?.uuidString)
+                case "new-question":
+                    AppNavigation.shared.routeNewQuestion(account: owner)
+                default:
+                    if let owner {
+                        accounts.showAllAccounts = false
+                        accounts.currentAccountID = owner
+                    }
+                    AppNavigation.shared.show(host == "pads" ? .pads : .questions)
+                }
             } catch {
                 AppNavigation.shared.unsupportedDeepLink = UUID()
-                return
             }
-            if let account {
-                AccountsStore.shared.showAllAccounts = false
-                AccountsStore.shared.currentAccountID = account
-            }
-            AppNavigation.shared.show(.pads)
-
-        case "questions":
-            AppNavigation.shared.show(.questions)
-
-        case "new-pad":
-            let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
-            let account = components?.queryItems?.first(where: { $0.name == "account" }).map { $0.value ?? "" }
-            AppNavigation.shared.routeNewPad(account: account)
-
-        case "new-question":
-            AppNavigation.shared.routeNewQuestion()
 
         default:
             AppNavigation.shared.unsupportedDeepLink = UUID()

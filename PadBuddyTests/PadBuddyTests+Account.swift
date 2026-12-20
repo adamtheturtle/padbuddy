@@ -79,6 +79,25 @@ struct AccountRoundTripTests {
         #expect(account.makeClient().apiKey == "live-key")
     }
 
+    @MainActor
+    @Test func `repeated key rotation bounds cached clients and removes retired credentials`() {
+        ClientMemo.removeAll()
+        defer { ClientMemo.removeAll() }
+        var account = Account(name: "Rotating", apiKey: "first")
+        for index in 0 ..< 512 {
+            account.apiKey = "key-\(index)"
+            _ = account.makeClient()
+        }
+        #expect(ClientMemo.count == ClientMemo.capacity)
+        let live = account.makeClient()
+        ClientMemo.retainOnly([.init(baseURL: live.baseURL, apiKey: live.apiKey)])
+        #expect(ClientMemo.count == 1)
+        _ = account.makeClient()
+        #expect(ClientMemo.count == 1)
+        ClientMemo.retainOnly([])
+        #expect(ClientMemo.isEmpty)
+    }
+
     @Test
     func `makeClient memoizes one client per set of credentials (#2111)`() {
         ClientMemo.removeAll()

@@ -17,10 +17,8 @@ import Foundation
 /// re-keyed or re-homed account simply misses and builds a fresh client, so no caller
 /// can be handed a client for credentials the account no longer has. That pair is
 /// already the identity the client-keyed caches use (see ``ClientCacheTeardown``), and
-/// the live `URLSession` is a shared static, so a memoized client behaves exactly like
-/// a freshly built one. Only stored accounts' credentials reach the memo, so it holds
-/// one entry per account plus one per re-key in the session — it bounds itself in
-/// practice, and a stale entry is simply unreachable once its credentials change.
+/// the live session is shared. Account reconciliation drops obsolete credentials.
+/// Bound the memo as well because transient account editors can create clients.
 ///
 /// `makeScreenClient()` deliberately isn't memoized: `ScreenClient` stores three
 /// values and shares its session, so building one is already free.
@@ -35,6 +33,8 @@ enum ClientMemo {
         let isUnauthorizedMock: Bool
     }
 
+    static let capacity = 64
+    private static var insertionOrder: [Recipe] = []
     private static var clients: [Recipe: CoderPadClient] = [:]
 
     /// The memoized client for `recipe`, building and storing one on a miss.
@@ -44,8 +44,16 @@ enum ClientMemo {
         }
 
         let client = build()
+        if insertionOrder.count == capacity {
+            clients.removeValue(forKey: insertionOrder.removeFirst())
+        }
+        insertionOrder.append(recipe)
         clients[recipe] = client
         return client
+    }
+
+    static var isEmpty: Bool {
+        clients.isEmpty
     }
 
     /// How many clients are currently memoized, so tests can prove reuse.
@@ -53,10 +61,17 @@ enum ClientMemo {
         clients.count
     }
 
-    /// Empties the memo, so tests can start from a known state. The app never needs
-    /// to: an entry can only be reused by an account that still has exactly those
-    /// credentials.
+    static func retainOnly(_ live: Set<ClientCacheTeardown.Identity>) {
+        guard !isEmpty else { return }
+
+        clients = clients.filter { _, client in
+            live.contains(.init(baseURL: client.baseURL, apiKey: client.apiKey))
+        }
+        insertionOrder.removeAll { clients[$0] == nil }
+    }
+
     static func removeAll() {
         clients.removeAll()
+        insertionOrder.removeAll()
     }
 }
