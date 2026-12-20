@@ -9,7 +9,17 @@ Tracking issues:
 This checklist is scoped to the parts of the app identified in the platform parity audit.
 It gives each broad issue a concrete definition of done and separates source inspection from device verification.
 
-## Accessibility — completed 2026-12-19
+## Accessibility — completed 2026-12-20
+
+The [macOS 0.6.3 audit](https://github.com/adamtheturtle/padbuddy/actions/runs/50617645588) used an in-memory demo account on a hosted Mac.
+All 13 checkpoints completed.
+The automated audit recorded 285 reports, including repeated elements, matching the category counts for 0.6.2.
+These included 161 description or role reports, 102 contrast reports, 13 action reports and 9 parent and child mismatches.
+Of the contrast reports, 83 failed and 19 nearly passed.
+The compact dark window checks covered empty search results and clearing the search with the keyboard.
+[Issue #5619](https://github.com/adamtheturtle/padbuddy/issues/5619) tracks the remaining reports and manual VoiceOver checks.
+
+### Previous macOS audit for 0.6.2 — 2026-12-19
 
 The [macOS 0.6.2 audit](https://github.com/adamtheturtle/padbuddy/actions/runs/50527271414) ran on a hosted Mac using the in-memory demo account.
 The automated audit recorded 285 reports across 13 checkpoints, including repeat reports on elements that stayed on screen.
