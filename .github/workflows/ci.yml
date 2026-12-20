@@ -581,7 +581,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_27.app
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
 
       # A single test action can boot the simulator while Swift is compiling.
       # Build for a generic destination first to avoid that memory pressure.
@@ -618,7 +618,7 @@ jobs:
       - name: Select Xcode and visionOS simulator
         run: |
           set -euo pipefail
-          sudo xcode-select -s /Applications/Xcode_27.app
+          sudo xcode-select -s /Applications/Xcode_27.2.app
           # Ask the matching runtime for its supported headset. Older device
           # profiles may still be installed but cannot boot current runtimes.
           version="$(xcrun --sdk xrsimulator --show-sdk-version)"
