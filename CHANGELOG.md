@@ -3,6 +3,12 @@
 All notable changes to the CoderPad macOS app are recorded here.
 Versions follow the `v<MARKETING_VERSION>` tags that drive the release pipeline; the build number rises monotonically with every release.
 
+## v0.6.3
+
+- Open pad and question links in the requested account and reject ambiguous account links.
+- Discard obsolete clients after changing account credentials.
+- Keep long export names within file system limits, including Markdown and ZIP extensions.
+
 ## v0.6.2
 
 - Switch saved accounts from the Go menu with Option-Command-1 through Option-Command-9.
