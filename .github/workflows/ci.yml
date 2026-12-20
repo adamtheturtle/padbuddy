@@ -581,7 +581,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_27.app
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
 
       # A single test action can boot the simulator while Swift is compiling.
       # Build for a generic destination first to avoid that memory pressure.
@@ -618,13 +618,19 @@ jobs:
       - name: Select Xcode and visionOS simulator
         run: |
           set -euo pipefail
-          sudo xcode-select -s /Applications/Xcode_27.app
-          simulator_id="$(xcrun simctl list devices available --json \
-            | jq -r '[.devices[][] | select(.name | contains("Apple Vision Pro"))][0].udid // empty')"
-          test -n "$simulator_id" || {
-            echo "::error::No available Apple Vision Pro simulator was found."
-            exit 1
-          }
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          # Ask the matching runtime for its supported headset. Older device
+          # profiles may still be installed but cannot boot current runtimes.
+          version="$(xcrun --sdk xrsimulator --show-sdk-version)"
+          profile="$(xcrun simctl list runtimes available --json | jq -er --arg version "$version" '
+            first(.runtimes[] | select(.isAvailable and .version == $version)
+              | select(.identifier | contains(".xrOS-"))
+              | .identifier as $runtime
+              | .supportedDeviceTypes[] | select(.name | startswith("Apple Vision Pro"))
+              | [$runtime, .identifier] | @tsv)')"
+          read -r runtime device <<< "$profile"
+          echo "Creating $device on $runtime"
+          simulator_id="$(xcrun simctl create "PadBuddy-$GITHUB_RUN_ID-$GITHUB_JOB" "$device" "$runtime")"
           echo "VISION_SIMULATOR_ID=$simulator_id" >> "$GITHUB_ENV"
 
       - name: Download simulator products
@@ -634,7 +640,9 @@ jobs:
 
       - name: Wait for visionOS to finish booting
         timeout-minutes: 10
-        run: xcrun simctl bootstatus "$VISION_SIMULATOR_ID" -b
+        run: |
+          xcrun simctl bootstatus "$VISION_SIMULATOR_ID" -b
+          xcrun simctl listapps "$VISION_SIMULATOR_ID" >/dev/null
 
       - name: Run targeted spatial smoke
         # Leave time for diagnostics even if CoreSimulator stops responding.
@@ -653,6 +661,7 @@ jobs:
           fi
           scripts/run-xcodebuild.sh VisionSmoke.log test-without-building \
             -xctestrun "${plans[0]}" \
+            -destination-timeout 240 \
             -destination "platform=visionOS Simulator,id=${VISION_SIMULATOR_ID}" \
             -parallel-testing-enabled NO \
             -resultBundlePath VisionSmoke.xcresult \
@@ -672,10 +681,12 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      - name: Shut down visionOS simulator
+      - name: Remove temporary visionOS simulator
         if: always() && env.VISION_SIMULATOR_ID != ''
         timeout-minutes: 1
-        run: xcrun simctl shutdown "${VISION_SIMULATOR_ID}" 2>/dev/null || true
+        run: |
+          xcrun simctl shutdown "${VISION_SIMULATOR_ID}" 2>/dev/null || true
+          xcrun simctl delete "${VISION_SIMULATOR_ID}"
 
   visionos-large-text:
     name: visionOS large text
