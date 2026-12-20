@@ -5,7 +5,11 @@ import XCTest
         /// macOS exposes the combined row title and metadata as the value of a
         /// static text element. Other browser rows use their label.
         @MainActor func browserRow(startingWith title: String) -> XCUIElement {
-            let predicate = NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", title, title)
+            // macOS 26 raises an exception if BEGINSWITH sees a numeric control value.
+            let predicate = NSPredicate(
+                format: "label BEGINSWITH %@ OR (elementType == %d AND value BEGINSWITH %@)",
+                title, XCUIElement.ElementType.staticText.rawValue, title
+            )
             return descendants(matching: .any).matching(predicate).firstMatch
         }
 
