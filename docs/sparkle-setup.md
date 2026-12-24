@@ -28,8 +28,7 @@ Until it's set, `release.yml` falls back to publishing in the private repo and l
 
 ## One-time setup (complete)
 
-Setup is complete.
-Use this record when rotating keys.
+Setup is complete. Use this record when rotating keys.
 
 1. **Package added.**
    The `Sparkle` library (sparkle-project/Sparkle, "Up to Next Major") is on the **coderpad** app target, committed to the project file + `Package.resolved`.
