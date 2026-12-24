@@ -101,13 +101,17 @@ Variant text/environment replacements are blocked when original file bodies are 
 A complete project ZIP remains an explicit replacement path.
 Resolved defaults are never written back as a side effect of viewing a question.
 
-Live parent/variant reads still need verification for known project questions authored with structured files and ZIP uploads. Do not create temporary pads for ordinary question viewing or treat website/GraphQL responses as the API-key contract.
+Live parent/variant reads still need verification for known project questions authored with structured files and ZIP uploads.
+
+Do not create temporary pads for ordinary question viewing or treat website/GraphQL responses as the API-key contract.
 
 ## Recorded playback output
 
 The [pad-events endpoint](https://developers.coderpad.io/reference/listpadevents) exposes run events.
 Interview analytics add spoken transcripts, highlights, outlines, and review reports.
-The artifact index offers session/events, AI chats, environment files, and diffs. These do not establish a recorded stdout/stderr contract or run-to-output association.
+The artifact index offers session/events, AI chats, environment files, and diffs.
+
+These do not establish a recorded stdout/stderr contract or run-to-output association.
 
 Investigate whether artifacts supply that missing association before requesting an upstream extension.
 Keep the unavailable-output behavior until an API-key response supplies bounded output associated with the run and environment.

@@ -171,7 +171,9 @@ The organization browser was outside that session's eight screens.
 ### Previous macOS audit — 2026-11-12
 
 Xcode 27 Accessibility Inspector ran against the isolated macOS 0.3.2 release candidate, including the SDK 0.7.2 starter-file changes.
-Element Description, Hit Region, Contrast, Element Detection, Parent/Child, and Action checks were enabled. Inspector reported 298 warnings and 96 duplicates, across ten completed runs; [#5619](https://github.com/adamtheturtle/padbuddy/issues/5619) records their counts and remaining investigation.
+Element Description, Hit Region, Contrast, Element Detection, Parent/Child, and Action checks were enabled.
+
+Inspector reported 298 warnings and 96 duplicates, across ten completed runs; [#5619](https://github.com/adamtheturtle/padbuddy/issues/5619) records their counts and remaining investigation.
 
 | Surface | Action | Contrast | Element Description | Parent/Child |
 |---|---:|---:|---:|---:|
@@ -210,7 +212,10 @@ The New Pad and variant-sheet audits can include their disabled background windo
 
 ### Previous macOS audit — 2026-11-11
 
-Xcode 27 Accessibility Inspector ran against an isolated macOS demo build with Element Description, Hit Region, Contrast, Element Detection, Parent/Child, and Action checks enabled. Run Audit covered the pad list, New Pad with Python Project selected, pad detail, question list and detail, General settings, and Accounts settings. The runs reported 210 warnings, including 92 duplicates; [#5619](https://github.com/adamtheturtle/padbuddy/issues/5619) records the per-surface counts and follow-up work.
+Xcode 27 Accessibility Inspector ran against an isolated macOS demo build with Element Description, Hit Region, Contrast, Element Detection, Parent/Child, and Action checks enabled.
+
+Run Audit covered the pad list, New Pad with Python Project selected, pad detail, question list and detail, General settings, and Accounts settings.
+The runs reported 210 warnings, including 92 duplicates; [#5619](https://github.com/adamtheturtle/padbuddy/issues/5619) records the per-surface counts and follow-up work.
 The findings include secondary-text contrast, SwiftUI container descriptions and parent relationships, custom row roles, and menu action checks.
 The sort menu remained operable despite its action warning; the New Pad scan also included the disabled background window.
 
@@ -232,7 +237,10 @@ Cancelling the form preserves the Questions window title.
 No P0/P1 findings were identified in these inspected macOS surfaces. iPhone/iPad VoiceOver and spatial-window checks remain tracked by the interactive verification issues below.
 
 The release-gate refresh reran the focused accessibility render and layout suites on macOS 26 with Xcode 27 beta.
-Accessibility-size pad/question rows, pad detail, compact Spanish and right-to-left question detail, detail-chip semantics, and FastList accessibility-width policies all passed. Source review also confirmed the new multi-file/ZIP controls expose text labels, progress, validation, cancellation, and error states.
+Accessibility-size pad/question rows, pad detail, compact Spanish and right-to-left question detail, detail-chip semantics, and FastList accessibility-width policies all passed.
+
+Source review also confirmed the new multi-file/ZIP controls expose text labels, progress, validation, cancellation, and error states.
+
 Platform VoiceOver and spatial-window checks remain explicitly tracked by the repository's interactive/visual-verification issues; they are not silently treated as automated coverage.
 
 ### Accessibility Source-Level Checks
