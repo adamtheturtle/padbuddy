@@ -683,7 +683,7 @@ jobs:
 
       - name: Remove temporary visionOS simulator
         if: always() && env.VISION_SIMULATOR_ID != ''
-        timeout-minutes: 1
+        timeout-minutes: 5
         run: |
           xcrun simctl shutdown "${VISION_SIMULATOR_ID}" 2>/dev/null || true
           xcrun simctl delete "${VISION_SIMULATOR_ID}"
